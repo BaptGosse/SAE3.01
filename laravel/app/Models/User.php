@@ -18,9 +18,14 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'name',
+        'firstname',
+        'lastname',
         'email',
         'password',
+        'birth_date',
+        'phone',
+        'address',
+        'medical_doc_path',
     ];
 
     /**
@@ -43,6 +48,19 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'birth_date' => 'date',
         ];
+    }
+
+    public function clubs(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Club::class, 'members')
+            ->withPivot('license_number')
+            ->withTimestamps();
+    }
+
+    public function ownedClubs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Club::class);
     }
 }
