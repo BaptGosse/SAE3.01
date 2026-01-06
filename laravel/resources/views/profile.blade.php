@@ -1,14 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Mon Compte</title>
+    <script src="https://cdn.tailwindcss.com">
+        </script>
 </head>
 <body class="bg-[#fdf8f6] min-h-screen flex justify-center py-12 px-4">
-
-    <div class="w-full max-w-2xl">
+<div class="w-full max-w-4xl">
         <h1 class="text-center text-5xl font-bold text-[#4a342e] mb-10">
             Mon compte
         </h1>
@@ -127,39 +123,101 @@
                 </div>
             </form>
 
-            {{-- History --}}
-            <hr class="my-8 border-gray-100">
+            {{-- History Section --}}
+            <hr class="my-10 border-gray-200">
 
-            <div class="mt-10">
-                <h3 class="font-bold mb-3 text-gray-900 text-lg border-b border-[#4a342e] w-fit pr-4">Historique des raids :</h3>
-                <ul class="space-y-2 text-gray-700 italic">
-                    @forelse($user->teams ?? [] as $team)
-                        @if($team->race && $team->race->raid_id)
-                            <li class="list-disc ml-5">
-                                <span class="font-semibold not-italic text-gray-900">{{ $team->race->race_name }}</span> 
-                                (Équipe: {{ $team->team_name }})
-                            </li>
-                        @endif
-                    @empty
-                        <li class="text-gray-400">Aucun raid enregistré dans l'historique.</li>
-                    @endforelse
-                </ul>
-            </div>
+            <div class="mt-8">
+                <h2 class="text-2xl font-bold text-[#4a342e] mb-6">Historique de vos courses</h2>
 
-            <div class="mt-10">
-                <h3 class="font-bold mb-3 text-gray-900 text-lg border-b border-[#4a342e] w-fit pr-4">Historique des courses :</h3>
-                <ul class="space-y-2 text-gray-700 italic">
-                    @forelse($user->teams ?? [] as $team)
-                        @if($team->race)
-                            <li class="list-disc ml-5">
-                                <span class="font-semibold not-italic text-gray-900">{{ $team->race->race_name }}</span> 
-                                — Temps : {{ $team->team_total_time ?? '--' }} min
-                            </li>
-                        @endif
-                    @empty
-                        <li class="text-gray-400">Aucune course enregistrée dans l'historique.</li>
-                    @endforelse
-                </ul>
+                @if($participations->isEmpty())
+                    <div class="text-center py-8 text-gray-500">
+                        <p class="text-lg">Vous n'avez participé à aucune course pour le moment.</p>
+                    </div>
+                @else
+                    {{-- Boucle sur chaque raid --}}
+                    @foreach($participations as $raidId => $teams)
+                        @php
+                            $firstTeam = $teams->first();
+                            $raid = $firstTeam->race->raid ?? null;
+                        @endphp
+
+                        {{-- En-tête du raid --}}
+                        <div class="mb-8">
+                            <div class="bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white px-6 py-4 rounded-t-lg shadow-md">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-xl font-bold">{{ $raid->raid_name ?? 'Raid inconnu' }}</h3>
+                                        @if($raid)
+                                            <p class="text-sm text-gray-200 mt-1">
+                                                📍 {{ $raid->raid_address }} 
+                                                <span class="mx-2">•</span>
+                                                📅 {{ \Carbon\Carbon::parse($raid->raid_start)->format('d/m/Y') }}
+                                            </p>
+                                        @endif
+                                    </div>
+                                    <span class="bg-white text-[#4a342e] px-3 py-1 rounded-full text-sm font-semibold">
+                                        {{ $teams->count() }} course{{ $teams->count() > 1 ? 's' : '' }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {{-- Tableau des courses de ce raid --}}
+                            <div class="overflow-x-auto rounded-b-lg border border-t-0 border-gray-200 shadow-sm">
+                                <table class="w-full">
+                                    <thead class="bg-gray-100 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Course</th>
+                                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Équipe</th>
+                                            <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Points</th>
+                                            <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Temps</th>
+                                            <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Classement</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        @foreach($teams as $team)
+                                        <tr class="hover:bg-gray-50 transition">
+                                            <td class="px-4 py-3 text-sm text-gray-900">
+                                                <div class="font-medium">{{ $team->race->race_name ?? 'Course introuvable' }}</div>
+                                                <div class="text-xs text-gray-500">{{ $team->race->race_difficulty ?? '' }}</div>
+                                            </td>
+                                            <td class="px-4 py-3 text-sm text-gray-900">
+                                                {{ $team->team_name ?? 'Nom d\'équipe introuvable' }}
+                                            </td>
+                                            <td class="px-4 py-3 text-center">
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                    {{ $team->team_total_point ?? 0 }} pts
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-3 text-center text-sm text-gray-600">
+                                                {{ $team->formatted_time ?? '00:00:00' }}
+                                            </td>
+                                            <td class="px-4 py-3 text-center">
+                                                @if($team->rank == 1)
+                                                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-yellow-400 text-yellow-900 font-bold text-lg shadow-md">
+                                                        🏆
+                                                    </span>
+                                                @elseif($team->rank == 2)
+                                                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 text-gray-800 font-bold text-sm shadow-sm">
+                                                        {{ $team->rank }}
+                                                    </span>
+                                                @elseif($team->rank == 3)
+                                                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-orange-400 text-orange-900 font-bold text-sm shadow-sm">
+                                                        {{ $team->rank }}
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 text-gray-600 font-semibold text-sm">
+                                                        {{ $team->rank }}
+                                                    </span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    @endforeach
+                @endif
             </div>
         </div>
     </div>

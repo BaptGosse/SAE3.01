@@ -65,5 +65,3 @@ Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) 
 
     return Redirect::back();
 })->name('logs.delete');
-
-Route::get('/my-results', [App\Http\Controllers\ResultsController::class, 'index'])->name('results')->middleware('auth');
