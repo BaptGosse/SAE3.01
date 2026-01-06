@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Member extends Model
+{
+    protected $table = 'vik_member';
+
+    public $incrementing = false;
+
+    protected $primaryKey = ['club_id', 'user_id'];
+
+    protected $fillable = [
+        'user_id',
+        'club_id',
+        'license_number',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class, 'club_id', 'club_id');
+    }
+}
