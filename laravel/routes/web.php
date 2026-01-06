@@ -22,6 +22,17 @@ Route::prefix('/auth')->group(function () {
     Route::post('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'store']);
 });
 
+// Team routes
+Route::middleware('auth')->group(function () {
+    Route::get('/teams/create', [App\Http\Controllers\TeamController::class, 'create'])->name('teams.create');
+    Route::post('/teams', [App\Http\Controllers\TeamController::class, 'store'])->name('teams.store');
+    Route::get('/teams/{id}', [App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
+});
+
+// API routes for team member search
+Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
+
+
 Route::middleware('auth')->group(function () {
     // Display profile
     Route::get('/dashboard', [ProfileController::class, 'show'])->name('dashboard');
