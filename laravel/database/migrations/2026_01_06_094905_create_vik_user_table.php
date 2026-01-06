@@ -19,7 +19,7 @@ return new class extends Migration
             $table->date('user_birth_date');
             $table->integer('user_phone');
             $table->string('user_email', 32)->unique();
-            $table->string('user_meidcal_doc_path', 32)->nullable();
+            $table->string('user_medical_doc_path', 32)->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

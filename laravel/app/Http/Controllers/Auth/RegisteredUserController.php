@@ -36,12 +36,16 @@ class RegisteredUserController extends Controller
             $user = User::query()->create([
                 'user_id' => $userId,
                 'user_firstname' => $request->firstname,
-                'user_name' => $request->lastname,
+                'user_name' => strtoupper($request->lastname),
                 'user_email' => $request->email,
                 'user_password' => $request->password,
                 'user_birth_date' => $request->birth_date,
-                'user_phone' => $request->phone ? (int) str_replace([' ', '.', '-'], '', $request->phone) : 0,
-                'user_meidcal_doc_path' => null,
+                'user_phone' => $request->phone ? str_replace([' ', '.', '-'], '', $request->phone) : null,
+                'user_address' => $request->address,
+                'user_city' => $request->city,
+                'user_postal_code' => $request->postal_code,
+                'user_country' => $request->country ?? 'France',
+                'user_medical_doc_path' => null,
             ]);
 
             // Attribuer automatiquement le rôle "Coureur" (ID 5)

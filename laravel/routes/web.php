@@ -5,9 +5,14 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+use App\Http\Controllers\ProfileController;
+
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RaidController;
+
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
 
 Route::prefix('/auth')->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('login');
@@ -26,6 +31,29 @@ Route::prefix("/race")->as("race.")->group(function () {
     Route::post('/participate/{id}/register-team', [SignupRaceController::class, 'registerTeam'])
         ->name('register.team');
 })->middleware("auth");
+// Team routes
+Route::middleware('auth')->group(function () {
+    Route::get('/teams/create', [App\Http\Controllers\TeamController::class, 'create'])->name('teams.create');
+    Route::post('/teams', [App\Http\Controllers\TeamController::class, 'store'])->name('teams.store');
+    Route::get('/teams/{id}', [App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
+});
+
+// API routes for team member search
+Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
+
+
+Route::middleware('auth')->group(function () {
+    // Display profile
+    Route::get('/dashboard', [ProfileController::class, 'show'])->name('dashboard');
+    
+    // Update profile
+    Route::get('/dashboard/modifier', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/dashboard', [ProfileController::class, 'update'])->name('profile.update');
+    
+    // Remove account
+    Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::resource('raids', RaidController::class)->except(['show']);
+});
 
 Route::get('/logs/{file}', function (string $file) {
     if ($file === 'laravel') {

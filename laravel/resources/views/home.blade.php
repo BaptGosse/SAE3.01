@@ -20,8 +20,18 @@
                     <a href="#" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
                         Mon calendrier
                     </a>
+                    
+                    @if(auth()->user()->isClubManager())
+                        <a href="{{ route('raids.index') }}" class="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700 transition">
+                            Mes Raids
+                        </a>
+                        <a href="{{ route('raids.create') }}" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 transition">
+                            Créer un Raid
+                        </a>
+                    @endif
                 </div>
             @endauth
+            
 
             @guest
                 <h1 class="text-4xl md:text-5xl font-bold mb-4">
@@ -39,6 +49,17 @@
                     </a>
                 </div>
             @endguest
+            <div class=" py-10 border-b border-gray-100">
+        <div class="container mx-auto px-6 text-center max-w-4xl">
+            <h2 class="text-2xl md:text-3xl font-bold text-white-800 mb-3">
+                Votre portail dédié aux <span class="text-green-700">Sports Nature</span>
+            </h2>
+            <p class="text-lg text-white-600 leading-relaxed">
+                Bienvenue sur la plateforme officielle d'inscription. Que vous soyez un orienteur débutant ou un raideur confirmé, trouvez facilement votre prochaine épreuve. 
+                Consultez le calendrier, constituez votre équipe et <span class="font-semibold text-white-800">inscrivez-vous en quelques clics</span> aux Raids et Courses d'Orientation de la région.
+            </p>
+        </div>
+    </div>
         </div>
     </div>
 
@@ -103,9 +124,10 @@
                         <p class="text-gray-600 text-sm mb-4">
                             📍 {{ $raid->raid_address ?? 'Lieu à définir' }}
                         </p>
-                        <a href="#" class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
-                            Voir le détail
-                        </a>
+                        <a href="{{ route('raid.show', $raid->raid_id) }}" 
+                            class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
+                                Voir le détail
+                            </a>
                     </div>
                 </div>
             @endforeach
