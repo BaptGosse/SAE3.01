@@ -8,21 +8,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Club extends Model
 {
+    protected $table = 'vik_club';
+
+    protected $primaryKey = 'club_id';
+
     protected $fillable = [
         'user_id',
-        'name',
-        'address',
-        'postal_code',
+        'club_name',
+        'club_address',
+        'club_zipcode',
     ];
 
     public function owner(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'members')
+        return $this->belongsToMany(User::class, 'vik_member', 'club_id', 'user_id')
             ->withPivot('license_number')
             ->withTimestamps();
     }

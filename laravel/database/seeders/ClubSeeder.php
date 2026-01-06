@@ -16,43 +16,46 @@ class ClubSeeder extends Seeder
     {
         // Créer un utilisateur système pour les clubs si nécessaire
         $systemUser = User::query()->firstOrCreate(
-            ['email' => 'system@orientation.fr'],
+            ['user_email' => 'system@orientation.fr'],
             [
-                'firstname' => 'Système',
-                'lastname' => 'Administrateur',
-                'password' => Hash::make('password'),
-                'birth_date' => '1990-01-01',
-                'phone' => '0000000000',
-                'address' => 'Adresse système',
+                'user_id' => 'USR000',
+                'user_firstname' => 'Système',
+                'user_lastname' => 'Administrateur',
+                'user_pwd' => Hash::make('password'),
+                'user_birthdate' => '1990-01-01',
+                'user_phone' => '0000000000',
             ]
         );
 
+        // Attribuer le rôle admin
+        if (! $systemUser->roles()->where('vik_has.role_id', 1)->exists()) {
+            $systemUser->roles()->attach(1);
+        }
+
         $clubs = [
-            ['name' => 'Balise 77', 'address' => 'Seine-et-Marne', 'postal_code' => '77000'],
-            ['name' => 'CO Amiens', 'address' => 'Amiens', 'postal_code' => '80000'],
-            ['name' => 'COCS - Compiègne', 'address' => 'Compiègne', 'postal_code' => '60200'],
-            ['name' => 'CRCO - Reims', 'address' => 'Reims', 'postal_code' => '51100'],
-            ['name' => 'Lutèce CO Paris', 'address' => 'Paris', 'postal_code' => '75000'],
-            ['name' => 'OE42 - Saint-Étienne', 'address' => 'Saint-Étienne', 'postal_code' => '42000'],
-            ['name' => 'NOSE - Nancy', 'address' => 'Nancy', 'postal_code' => '54000'],
-            ['name' => 'Talant Sport Orientation', 'address' => 'Talant', 'postal_code' => '21240'],
-            ['name' => 'ASUL CO - Lyon', 'address' => 'Lyon', 'postal_code' => '69000'],
-            ['name' => 'TOAC Orientation', 'address' => 'Toulouse', 'postal_code' => '31000'],
-            ['name' => 'Raidlinks 06', 'address' => 'Nice', 'postal_code' => '06000'],
-            ['name' => 'Azimut 91', 'address' => 'Essonne', 'postal_code' => '91000'],
-            ['name' => 'COCS Lille', 'address' => 'Lille', 'postal_code' => '59000'],
-            ['name' => 'COBuhl', 'address' => 'Buhl', 'postal_code' => '68530'],
-            ['name' => 'ABOrienteering', 'address' => 'Besançon', 'postal_code' => '25000'],
+            ['club_name' => 'Balise 77', 'club_address' => 'Seine-et-Marne', 'club_zipcode' => '77000'],
+            ['club_name' => 'CO Amiens', 'club_address' => 'Amiens', 'club_zipcode' => '80000'],
+            ['club_name' => 'COCS - Compiègne', 'club_address' => 'Compiègne', 'club_zipcode' => '60200'],
+            ['club_name' => 'CRCO - Reims', 'club_address' => 'Reims', 'club_zipcode' => '51100'],
+            ['club_name' => 'Lutèce CO Paris', 'club_address' => 'Paris', 'club_zipcode' => '75000'],
+            ['club_name' => 'OE42 - Saint-Étienne', 'club_address' => 'Saint-Étienne', 'club_zipcode' => '42000'],
+            ['club_name' => 'NOSE - Nancy', 'club_address' => 'Nancy', 'club_zipcode' => '54000'],
+            ['club_name' => 'Talant Sport Orientation', 'club_address' => 'Talant', 'club_zipcode' => '21240'],
+            ['club_name' => 'ASUL CO - Lyon', 'club_address' => 'Lyon', 'club_zipcode' => '69000'],
+            ['club_name' => 'TOAC Orientation', 'club_address' => 'Toulouse', 'club_zipcode' => '31000'],
+            ['club_name' => 'Raidlinks 06', 'club_address' => 'Nice', 'club_zipcode' => '06000'],
+            ['club_name' => 'Azimut 91', 'club_address' => 'Essonne', 'club_zipcode' => '91000'],
+            ['club_name' => 'COCS Lille', 'club_address' => 'Lille', 'club_zipcode' => '59000'],
+            ['club_name' => 'COBuhl', 'club_address' => 'Buhl', 'club_zipcode' => '68530'],
+            ['club_name' => 'ABOrienteering', 'club_address' => 'Besançon', 'club_zipcode' => '25000'],
         ];
 
         foreach ($clubs as $clubData) {
             Club::query()->firstOrCreate(
-                ['name' => $clubData['name']],
-                [
-                    'user_id' => $systemUser->id,
-                    'address' => $clubData['address'],
-                    'postal_code' => $clubData['postal_code'],
-                ]
+                ['club_name' => $clubData['club_name']],
+                array_merge($clubData, [
+                    'user_id' => $systemUser->user_id,
+                ])
             );
         }
     }

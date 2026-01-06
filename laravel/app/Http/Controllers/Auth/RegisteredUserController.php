@@ -30,20 +30,27 @@ class RegisteredUserController extends Controller
         DB::beginTransaction();
 
         try {
+            // Générer un ID utilisateur unique
+            $userId = 'USR'.str_pad((string) (User::count() + 1), 3, '0', STR_PAD_LEFT);
+
             $user = User::query()->create([
-                'firstname' => $request->firstname,
-                'lastname' => $request->lastname,
-                'email' => $request->email,
-                'password' => $request->password,
-                'birth_date' => $request->birth_date,
-                'phone' => $request->phone,
-                'address' => $request->address,
+                'user_id' => $userId,
+                'user_firstname' => $request->firstname,
+                'user_lastname' => $request->lastname,
+                'user_email' => $request->email,
+                'user_pwd' => $request->password,
+                'user_birthdate' => $request->birth_date,
+                'user_phone' => $request->phone ?? '',
+                'user_medical_certificate' => null,
             ]);
+
+            // Attribuer automatiquement le rôle "Coureur" (ID 5)
+            $user->roles()->attach(5);
 
             // Si l'utilisateur est licencié, créer l'entrée dans vik_member
             if ($request->boolean('is_licensed') && $request->filled('club_id') && $request->filled('license_number')) {
                 Member::query()->create([
-                    'user_id' => $user->id,
+                    'user_id' => $user->user_id,
                     'club_id' => $request->club_id,
                     'license_number' => $request->license_number,
                 ]);

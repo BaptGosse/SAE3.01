@@ -32,7 +32,7 @@
                                 value="{{ old('lastname') }}"
                                 required
                                 autocomplete="family-name"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('lastname') border-red-500 @enderror"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('lastname') border-red-500 @enderror"
                             >
                             @error('lastname')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -51,7 +51,7 @@
                                 required
                                 autofocus
                                 autocomplete="given-name"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('firstname') border-red-500 @enderror"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('firstname') border-red-500 @enderror"
                             >
                             @error('firstname')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -71,7 +71,7 @@
                             value="{{ old('email') }}"
                             required
                             autocomplete="email"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('email') border-red-500 @enderror"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('email') border-red-500 @enderror"
                         >
                         @error('email')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -90,33 +90,11 @@
                             placeholder="JJ/MM/AAAA"
                             value="{{ old('birth_date') }}"
                             required
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('birth_date') border-red-500 @enderror"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('birth_date') border-red-500 @enderror"
                         >
                         @error('birth_date')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
-                    </div>
-
-                    <!-- Téléphone -->
-                    <div>
-                        <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
-                            Téléphone <span class="text-red-500">*</span>
-                        </label>
-                        <input
-                            id="phone"
-                            type="tel"
-                            name="phone"
-                            value="{{ old('phone') }}"
-                            required
-                            placeholder="06 12 34 56 78"
-                            autocomplete="tel"
-                            pattern="0[1-9][0-9]{8}"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('phone') border-red-500 @enderror"
-                        >
-                        @error('phone')
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                        <p class="mt-1 text-xs text-gray-500">Format : 10 chiffres commençant par 0</p>
                     </div>
 
                     <!-- Adresse -->
@@ -132,7 +110,7 @@
                             required
                             autocomplete="off"
                             placeholder="Ex: 6 tchekhov paris, ou 6 rue anton tchekhov 75018"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('address') border-red-500 @enderror"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('address') border-red-500 @enderror"
                         >
                         <div id="address-suggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
                         @error('address')
@@ -147,32 +125,79 @@
                             <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
                                 Mot de passe <span class="text-red-500">*</span>
                             </label>
-                            <input
-                                id="password"
-                                type="password"
-                                name="password"
-                                required
-                                autocomplete="new-password"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('password') border-red-500 @enderror"
-                            >
+                            <div class="relative">
+                                <input
+                                    id="password"
+                                    type="password"
+                                    name="password"
+                                    required
+                                    autocomplete="new-password"
+                                    class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('password') border-red-500 @enderror"
+                                >
+                                <button
+                                    type="button"
+                                    onclick="togglePassword('password', 'togglePasswordIcon')"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                                >
+                                    <svg id="togglePasswordIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                             @error('password')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
-                            <p class="mt-1 text-xs text-gray-500">Minimum 8 caractères</p>
+
+                            <!-- Requirements du mot de passe -->
+                            <div id="password-requirements" class="mt-2 space-y-1 text-xs">
+                                <div id="req-length" class="flex items-center gap-1 text-gray-500">
+                                    <span class="req-icon">○</span>
+                                    <span>Au moins 8 caractères</span>
+                                </div>
+                                <div id="req-uppercase" class="flex items-center gap-1 text-gray-500">
+                                    <span class="req-icon">○</span>
+                                    <span>Au moins 1 majuscule</span>
+                                </div>
+                                <div id="req-lowercase" class="flex items-center gap-1 text-gray-500">
+                                    <span class="req-icon">○</span>
+                                    <span>Au moins 1 minuscule</span>
+                                </div>
+                                <div id="req-number" class="flex items-center gap-1 text-gray-500">
+                                    <span class="req-icon">○</span>
+                                    <span>Au moins 1 chiffre</span>
+                                </div>
+                                <div id="req-special" class="flex items-center gap-1 text-gray-500">
+                                    <span class="req-icon">○</span>
+                                    <span>Au moins 1 caractère spécial (!@#$%^&*...)</span>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
                             <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-2">
                                 Confirmer le mot de passe <span class="text-red-500">*</span>
                             </label>
-                            <input
-                                id="password_confirmation"
-                                type="password"
-                                name="password_confirmation"
-                                required
-                                autocomplete="new-password"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            >
+                            <div class="relative">
+                                <input
+                                    id="password_confirmation"
+                                    type="password"
+                                    name="password_confirmation"
+                                    required
+                                    autocomplete="new-password"
+                                    class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]"
+                                >
+                                <button
+                                    type="button"
+                                    onclick="togglePassword('password_confirmation', 'togglePasswordConfirmIcon')"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                                >
+                                    <svg id="togglePasswordConfirmIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -188,7 +213,7 @@
                                     {{ old('is_licensed') ? 'checked' : '' }}
                                     class="sr-only peer"
                                 >
-                                <div class="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-[#3c883c]/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#3c883c]"></div>
                             </label>
                             <span class="text-sm font-medium text-gray-700">
                                 J'ai une licence de course d'orientation
@@ -209,7 +234,7 @@
                                     name="license_number"
                                     value="{{ old('license_number') }}"
                                     placeholder="Ex: 123456789"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('license_number') border-red-500 @enderror"
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('license_number') border-red-500 @enderror"
                                     disabled
                                 >
                                 @error('license_number')
@@ -224,7 +249,7 @@
                                 <select
                                     id="club_id"
                                     name="club_id"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('club_id') border-red-500 @enderror"
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('club_id') border-red-500 @enderror"
                                     disabled
                                 >
                                     <option value="">Sélectionnez un club</option>
@@ -244,14 +269,14 @@
                     <div class="flex flex-col gap-4">
                         <button
                             type="submit"
-                            class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/50 font-medium transition"
+                            class="w-full bg-[#3c883c] text-white py-2 px-4 rounded-lg hover:bg-[#2d6b2d] focus:ring-4 focus:ring-[#3c883c]/50 font-medium transition"
                         >
                             S'inscrire
                         </button>
 
                         <p class="text-center text-sm text-gray-600">
                             Vous avez déjà un compte ?
-                            <a href="{{ route('login') }}" class="text-blue-600 hover:text-blue-800 font-medium">
+                            <a href="{{ route('login') }}" class="text-[#3c883c] hover:text-[#2d6b2d] font-medium">
                                 Se connecter
                             </a>
                         </p>
@@ -262,6 +287,62 @@
     </div>
 
     <script>
+        // Toggle visibilité mot de passe
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                `;
+            } else {
+                input.type = 'password';
+                icon.innerHTML = `
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                `;
+            }
+        }
+
+        // Validation en temps réel des requirements du mot de passe
+        const passwordInput = document.getElementById('password');
+
+        passwordInput.addEventListener('input', function() {
+            const value = this.value;
+
+            // Au moins 8 caractères
+            updateRequirement('req-length', value.length >= 8);
+
+            // Au moins 1 majuscule
+            updateRequirement('req-uppercase', /[A-Z]/.test(value));
+
+            // Au moins 1 minuscule
+            updateRequirement('req-lowercase', /[a-z]/.test(value));
+
+            // Au moins 1 chiffre
+            updateRequirement('req-number', /[0-9]/.test(value));
+
+            // Au moins 1 caractère spécial
+            updateRequirement('req-special', /[!@#$%^&*(),.?":{}|<>]/.test(value));
+        });
+
+        function updateRequirement(id, met) {
+            const element = document.getElementById(id);
+            const icon = element.querySelector('.req-icon');
+
+            if (met) {
+                element.classList.remove('text-gray-500');
+                element.classList.add('text-green-600');
+                icon.textContent = '✓';
+            } else {
+                element.classList.remove('text-green-600');
+                element.classList.add('text-gray-500');
+                icon.textContent = '○';
+            }
+        }
+
         // Toggle des champs de licence
         const isLicensedCheckbox = document.getElementById('is_licensed');
         const licenseFields = document.getElementById('license-fields');
@@ -318,7 +399,7 @@
                         if (data.features && data.features.length > 0) {
                             data.features.forEach((feature, index) => {
                                 const div = document.createElement('div');
-                                div.className = 'px-4 py-3 hover:bg-blue-50 cursor-pointer border-b border-gray-100 last:border-b-0';
+                                div.className = 'px-4 py-3 hover:bg-[#e8f5e8] cursor-pointer border-b border-gray-100 last:border-b-0';
                                 div.innerHTML = `
                                     <div class="font-medium text-gray-900">${feature.properties.name || feature.properties.label}</div>
                                     <div class="text-sm text-gray-600">${feature.properties.postcode || ''} ${feature.properties.city || ''}</div>
@@ -378,9 +459,9 @@
         function setActive(suggestions) {
             suggestions.forEach((s, i) => {
                 if (i === currentFocus) {
-                    s.classList.add('bg-blue-50');
+                    s.classList.add('bg-[#e8f5e8]');
                 } else {
-                    s.classList.remove('bg-blue-50');
+                    s.classList.remove('bg-[#e8f5e8]');
                 }
             });
         }
@@ -389,14 +470,54 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
     <script>
-        // Calendrier de date de naissance en français
-        flatpickr("#birth_date", {
+        // Calendrier de date de naissance en français avec auto-slashing
+        const fp = flatpickr("#birth_date", {
             dateFormat: "Y-m-d",
             altInput: true,
             altFormat: "d/m/Y",
             locale: "fr",
             maxDate: "today",
-            allowInput: true
+            allowInput: true,
+            onReady: function(selectedDates, dateStr, instance) {
+                // Ajoute l'auto-slashing sur l'input alternatif (celui visible)
+                const altInput = instance.altInput;
+
+                altInput.addEventListener('input', function(e) {
+                    // Récupère uniquement les chiffres
+                    let value = this.value.replace(/\D/g, '');
+
+                    // Limite à 8 chiffres
+                    if (value.length > 8) {
+                        value = value.slice(0, 8);
+                    }
+
+                    // Formate avec les slashes
+                    let formatted = '';
+                    if (value.length >= 1) {
+                        formatted = value.slice(0, 2);
+                    }
+                    if (value.length >= 3) {
+                        formatted += '/' + value.slice(2, 4);
+                    }
+                    if (value.length >= 5) {
+                        formatted += '/' + value.slice(4, 8);
+                    }
+
+                    // Sauvegarde la position du curseur
+                    const cursorPos = this.selectionStart;
+                    const oldLength = this.value.length;
+
+                    // Met à jour la valeur
+                    this.value = formatted;
+
+                    // Réajuste le curseur si nécessaire
+                    if (formatted.length > oldLength) {
+                        this.setSelectionRange(cursorPos + 1, cursorPos + 1);
+                    } else {
+                        this.setSelectionRange(cursorPos, cursorPos);
+                    }
+                });
+            }
         });
     </script>
 </body>

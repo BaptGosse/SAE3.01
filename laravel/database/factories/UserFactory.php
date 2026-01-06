@@ -23,15 +23,17 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        static $counter = 1;
+
         return [
-            'firstname' => fake()->firstName(),
-            'lastname' => fake()->lastName(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'birth_date' => fake()->date('Y-m-d', '-18 years'),
-            'phone' => '06'.fake()->numerify('########'),
-            'address' => fake()->address(),
+            'user_id' => 'USR'.str_pad((string) $counter++, 3, '0', STR_PAD_LEFT),
+            'user_firstname' => fake()->firstName(),
+            'user_lastname' => fake()->lastName(),
+            'user_email' => fake()->unique()->safeEmail(),
+            'user_pwd' => static::$password ??= Hash::make('password'),
+            'user_birthdate' => fake()->date('Y-m-d', '-18 years'),
+            'user_phone' => fake()->numerify('06########'),
+            'user_medical_certificate' => null,
             'remember_token' => Str::random(10),
         ];
     }

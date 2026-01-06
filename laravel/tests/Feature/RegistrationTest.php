@@ -23,19 +23,18 @@ class RegistrationTest extends TestCase
             'firstname' => 'John',
             'lastname' => 'Doe',
             'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'birth_date' => '1990-01-15',
-            'phone' => '0612345678',
             'address' => '6 rue Anton Tchekhov, 75018 Paris',
             'is_licensed' => '0',
         ]);
 
         // Vérifier que l'utilisateur a été créé avec les bonnes données
-        $this->assertDatabaseHas('users', [
-            'firstname' => 'John',
-            'lastname' => 'Doe',
-            'email' => 'test@example.com',
+        $this->assertDatabaseHas('vik_user', [
+            'user_firstname' => 'John',
+            'user_lastname' => 'Doe',
+            'user_email' => 'test@example.com',
         ]);
 
         $this->assertAuthenticated();
@@ -48,10 +47,9 @@ class RegistrationTest extends TestCase
             'firstname' => '',
             'lastname' => 'Doe',
             'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
@@ -65,10 +63,9 @@ class RegistrationTest extends TestCase
             'firstname' => 'John',
             'lastname' => 'Doe',
             'email' => '',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
@@ -82,10 +79,9 @@ class RegistrationTest extends TestCase
             'firstname' => 'John',
             'lastname' => 'Doe',
             'email' => 'not-an-email',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
@@ -95,16 +91,15 @@ class RegistrationTest extends TestCase
 
     public function test_registration_requires_unique_email(): void
     {
-        User::factory()->create(['email' => 'test@example.com']);
+        User::factory()->create(['user_email' => 'test@example.com']);
 
         $response = $this->post('/auth/register', [
             'firstname' => 'John',
             'lastname' => 'Doe',
             'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
@@ -121,7 +116,6 @@ class RegistrationTest extends TestCase
             'password' => '',
             'password_confirmation' => '',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
@@ -135,10 +129,9 @@ class RegistrationTest extends TestCase
             'firstname' => 'John',
             'lastname' => 'Doe',
             'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'different-password',
+            'password' => 'Password123!',
+            'password_confirmation' => 'DifferentPass123!',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
@@ -152,10 +145,9 @@ class RegistrationTest extends TestCase
             'firstname' => 'John',
             'lastname' => 'Doe',
             'email' => 'test@example.com',
-            'password' => 'short',
-            'password_confirmation' => 'short',
+            'password' => 'Short1!',
+            'password_confirmation' => 'Short1!',
             'birth_date' => '1990-01-01',
-            'phone' => '0612345678',
             'address' => '6 rue Test',
         ]);
 
