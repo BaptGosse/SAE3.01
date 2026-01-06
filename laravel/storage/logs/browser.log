@@ -1,0 +1,1 @@
+[2026-01-06 10:47:55] local.DEBUG: [vite] server connection lost. Polling for restart... {"url":"http://127.0.0.1:8004/auth/register","user_agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36","timestamp":"2026-01-06T10:47:55.564Z"} 
