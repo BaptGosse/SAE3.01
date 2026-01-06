@@ -17,6 +17,7 @@ class HomeController extends Controller
                 
                 $data = $raids->getCollection()->transform(function ($raid) {
                     return [
+                        'id' => $raid->raid_id, // <--- AJOUTE CETTE LIGNE (L'ID EST CRUCIAL)
                         'name' => $raid->raid_name,
                         'address' => $raid->raid_address ?? 'Lieu à définir',
                         'date' => $raid->raid_start->format('d/m/Y'),
@@ -68,5 +69,12 @@ class HomeController extends Controller
         $races = $racesQuery->orderBy('race_start', 'asc')->paginate(3, ['*'], 'page_races');
 
         return view('home', compact('raids', 'races'));
+    }
+
+    public function show($id)
+    {
+        $raid = Raid::with('races')->findOrFail($id);
+
+        return view('raid.show', compact('raid'));
     }
 }

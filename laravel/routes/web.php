@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\HomeController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
 
 Route::prefix('/auth')->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('login');
