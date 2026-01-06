@@ -1,19 +1,14 @@
 @extends('layouts.app')
 
 @section('content')
-    
-    <div style="background: red; color: white; padding: 10px; z-index: 9999; position: relative;">
-        DEBUG : Laravel a trouvé {{ count($raids) }} raids et {{ count($races) }} courses.
-    </div>
 
-    {{-- === ZONE HERO (Bannière du haut) === --}}
     <div class="relative bg-green-800 text-white overflow-hidden">
-        {{-- Image de fond (optionnel, sinon fond vert uni) --}}
         <img src="{{ asset('images/orientation.gif') }}"
          alt="Animation course d'orientation" 
          class="absolute inset-0 w-full h-full object-cover">
+         <div class="absolute inset-0 bg-black/50"></div>
         
-        <div class="relative container mx-auto px-6 py-16 text-center md:text-left">
+        <div class="relative container mx-auto px-6 py-16 text-center md:text-left z-10">
             @auth
                 <h1 class="text-4xl md:text-5xl font-bold mb-4">
                     Bonjour {{ auth()->user()->user_firstname }} !
@@ -29,7 +24,6 @@
             @endauth
 
             @guest
-                {{-- CAS 2 : VISITEUR --}}
                 <h1 class="text-4xl md:text-5xl font-bold mb-4">
                     Course d'orientation & Raids
                 </h1>
@@ -48,59 +42,93 @@
         </div>
     </div>
 
-    {{-- === ZONE CONTENU === --}}
-    <div class="container mx-auto px-6 py-12">
+    <div class="bg-gray-100 border-b border-gray-200 py-6">
+        <div class="container mx-auto px-6">
+            <form method="GET" action="{{ route('home') }}" class="flex flex-col md:flex-row gap-4 items-end">
+                
+                <div class="flex-1 w-full">
+                    <label for="location" class="block text-sm font-bold text-gray-700 mb-1">Où (Ville, Lieu)</label>
+                    <input type="text" name="location" id="location" 
+                           value="{{ request('location') }}" 
+                           placeholder="Ex: Caen, Clécy..."
+                           class="w-full border-gray-300 rounded-md shadow-sm p-2 focus:border-green-500 focus:ring focus:ring-green-200">
+                </div>
 
-        {{-- SECTION 1 : LES RAIDS --}}
+                <div class="w-full md:w-1/4">
+                    <label for="difficulty" class="block text-sm font-bold text-gray-700 mb-1">Difficulté</label>
+                    <select name="difficulty" id="difficulty" 
+                            class="w-full border-gray-300 rounded-md shadow-sm p-2 bg-white focus:border-green-500 focus:ring focus:ring-green-200">
+                        <option value="">Toutes</option>
+                        <option value="Facile" {{ request('difficulty') == 'Facile' ? 'selected' : '' }}>Facile</option>
+                        <option value="Moyen" {{ request('difficulty') == 'Moyen' ? 'selected' : '' }}>Moyen</option>
+                        <option value="Difficile" {{ request('difficulty') == 'Difficile' ? 'selected' : '' }}>Difficile</option>
+                        <option value="Expert" {{ request('difficulty') == 'Expert' ? 'selected' : '' }}>Expert</option>
+                        <option value="Élevée" {{ request('difficulty') == 'Élevée' ? 'selected' : '' }}>Élevée</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="bg-gray-800 text-white px-6 py-2.5 rounded-md font-bold hover:bg-black transition w-full md:w-auto">
+                    Filtrer
+                </button>
+                @if(request()->has('location') || request()->has('difficulty'))
+                    <a href="{{ route('home') }}" class="text-gray-500 underline text-sm pb-3 hover:text-gray-800">
+                        Réinitialiser
+                    </a>
+                @endif
+            </form>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-6 py-12">
+        
         <div class="flex justify-between items-end mb-6">
             <h2 class="text-2xl font-bold text-gray-800">Prochains Raids</h2>
-            <a href="#" class="text-green-700 hover:underline text-sm">Voir tout</a>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-    {{-- CORRECTION 1 : $raid en minuscule ici --}}
-    @forelse($raids as $raid)
-        <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100">
-            
-            {{-- Image du Raid --}}
-            <div class="h-40 bg-gray-200 w-full object-cover relative">
-                @if($raid->raid_image)
-                    {{-- CORRECTION 2 : Ajout de asset('images/...') pour le chemin complet --}}
-                    <img src="{{ asset('images/' . $raid->raid_image) }}" 
-                         alt="{{ $raid->raid_name }}" 
-                         class="w-full h-full object-cover">
-                @else
-                    <div class="flex items-center justify-center h-full text-gray-400">Pas d'image</div>
-                @endif
-                
-                <span class="absolute top-2 right-2 bg-white px-2 py-1 text-xs font-bold rounded text-green-800">
-                    {{ $raid->raid_start->format('d/m/Y') }}
-                </span>
-            </div>
-            
-            <div class="p-5">
-                <h3 class="font-bold text-lg text-gray-900 mb-2">{{ $raid->raid_name }}</h3>
-                <p class="text-gray-600 text-sm mb-4">
-                    📍 {{ $raid->raid_address ?? 'Lieu à définir' }}
-                </p>
-                <a href="#" class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
-                    Voir le détail
-                </a>
-            </div>
+        <div id="raids-container" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            @foreach($raids as $raid)
+                <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100">
+                    <div class="h-40 bg-gray-200 w-full object-cover relative">
+                        <img src="{{ $raid->raid_image ? asset('images/' . $raid->raid_image) : asset('images/default.jpg') }}" 
+                             alt="{{ $raid->raid_name }}" 
+                             class="w-full h-full object-cover"
+                             onerror="this.src='{{ asset('images/default.jpg') }}'">
+                        <span class="absolute top-2 right-2 bg-white px-2 py-1 text-xs font-bold rounded text-green-800">
+                            {{ $raid->raid_start->format('d/m/Y') }}
+                        </span>
+                    </div>
+                    
+                    <div class="p-5">
+                        <h3 class="font-bold text-lg text-gray-900 mb-2">{{ $raid->raid_name }}</h3>
+                        <p class="text-gray-600 text-sm mb-4">
+                            📍 {{ $raid->raid_address ?? 'Lieu à définir' }}
+                        </p>
+                        <a href="#" class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
+                            Voir le détail
+                        </a>
+                    </div>
+                </div>
+            @endforeach
         </div>
-    @empty
-        <p class="text-gray-500 col-span-3">Aucun raid programmé pour l'instant.</p>
-    @endforelse
-</div>
+
+        @if($raids->hasMorePages())
+            <div class="flex justify-center mb-16">
+                <button onclick="loadMore('raids')" id="btn-raids" 
+                        data-page="2" 
+                        data-url="{{ route('home') }}"
+                        class="border border-green-700 text-green-700 px-6 py-2 rounded-full font-bold hover:bg-green-50 transition">
+                    Voir plus de raids
+                </button>
+            </div>
+        @endif
 
 
-        {{-- SECTION 2 : LES COURSES (Races) --}}
         <div class="flex justify-between items-end mb-6">
             <h2 class="text-2xl font-bold text-gray-800">Courses à venir</h2>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            @forelse($races as $race)
+        <div id="races-container" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            @foreach($races as $race)
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:border-green-500 transition relative">
                     <div class="flex justify-between items-start">
                         <div>
@@ -129,10 +157,22 @@
                         @endauth
                     </div>
                 </div>
-            @empty
-                <p class="text-gray-500 col-span-3">Aucune course prévue.</p>
-            @endforelse
+            @endforeach
         </div>
 
+        @if($races->hasMorePages())
+            <div class="flex justify-center mt-8">
+                <button onclick="loadMore('races')" id="btn-races" 
+                        data-page="2" 
+                        data-url="{{ route('home') }}"
+                        class="border border-gray-800 text-gray-800 px-6 py-2 rounded-full font-bold hover:bg-gray-100 transition">
+                    Voir plus de courses
+                </button>
+            </div>
+        @endif
+
     </div>
+
+    @vite(['resources/js/home.js'])
+
 @endsection

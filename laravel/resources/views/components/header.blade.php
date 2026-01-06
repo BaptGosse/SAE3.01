@@ -21,7 +21,7 @@
             <div class="flex items-center gap-2 group cursor-default">
                 <span class="text-white font-medium group-hover:underline">Mon compte</span>
                 <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden">
-                    <img src="{{ auth()->user()->avatar_url ?? asset('images/default-avatar.gif') }}" 
+                    <img src="{{ auth()->user()->avatar_url ?? asset('images/avatar.jpg') }}" 
                          alt="Avatar" class="w-full h-full object-cover">
                 </div>
 </div>
