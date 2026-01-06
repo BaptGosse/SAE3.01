@@ -20,6 +20,15 @@
                     <a href="#" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
                         Mon calendrier
                     </a>
+                    
+                    @if(auth()->user()->isClubManager())
+                        <a href="{{ route('raids.index') }}" class="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700 transition">
+                            Mes Raids
+                        </a>
+                        <a href="{{ route('raids.create') }}" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 transition">
+                            Créer un Raid
+                        </a>
+                    @endif
                 </div>
             @endauth
             
