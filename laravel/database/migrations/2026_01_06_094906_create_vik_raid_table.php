@@ -12,18 +12,19 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_raid', function (Blueprint $table) {
-            $table->id('raid_id');
-            $table->string('user_id', 20);
+            $table->integer('raid_id')->primary();
+            $table->string('user_id', 32);
+            $table->integer('club_id');
             $table->foreign('user_id')->references('user_id')->on('vik_user')->onDelete('cascade');
-            $table->foreignId('race_id')->constrained('vik_race_type', 'race_id')->onDelete('cascade');
-            $table->string('raid_name', 200);
-            $table->dateTime('raid_start_enrollment');
-            $table->dateTime('raid_end_enrollment');
-            $table->dateTime('raid_start_timestamp');
-            $table->dateTime('raid_end_timestamp');
-            $table->string('raid_contact_email');
-            $table->string('raid_url', 255)->nullable();
-            $table->string('raid_location', 200);
+            $table->foreign('club_id')->references('club_id')->on('vik_club')->onDelete('cascade');
+            $table->string('raid_name', 32);
+            $table->dateTime('raid_start_insc');
+            $table->dateTime('raid_end_insc');
+            $table->dateTime('raid_start');
+            $table->dateTime('raid_end');
+            $table->string('raid_contact_info', 64);
+            $table->string('raid_website', 255)->nullable();
+            $table->string('raid_address', 64)->nullable();
             $table->string('raid_image', 255)->nullable();
             $table->timestamps();
         });

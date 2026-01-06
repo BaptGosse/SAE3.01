@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_race_type', function (Blueprint $table) {
-            $table->id('race_id');
-            $table->string('race_label', 100);
+            $table->integer('race_id')->primary();
+            $table->string('race_label', 20);
             $table->timestamps();
         });
     }

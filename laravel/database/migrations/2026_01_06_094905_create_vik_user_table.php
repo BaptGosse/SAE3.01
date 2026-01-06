@@ -12,14 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_user', function (Blueprint $table) {
-            $table->string('user_id', 20)->primary();
-            $table->string('user_pwd');
-            $table->string('user_lastname', 100);
-            $table->string('user_firstname', 100);
-            $table->date('user_birthdate');
-            $table->string('user_phone', 20);
-            $table->string('user_email')->unique();
-            $table->string('user_medical_certificate', 255)->nullable();
+            $table->string('user_id', 32)->primary();
+            $table->string('user_password', 32);
+            $table->string('user_name', 32);
+            $table->string('user_firstname', 32);
+            $table->date('user_birth_date');
+            $table->integer('user_phone');
+            $table->string('user_email', 32)->unique();
+            $table->string('user_meidcal_doc_path', 32)->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

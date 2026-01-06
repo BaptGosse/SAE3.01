@@ -12,16 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_team', function (Blueprint $table) {
-            $table->id('team_id');
-            $table->foreignId('race_id')->constrained('vik_race', 'race_id')->onDelete('cascade');
-            $table->string('user_id', 20);
+            $table->integer('team_id')->primary();
+            $table->integer('race_id');
+            $table->string('user_id', 32);
+            $table->foreign('race_id')->references('race_id')->on('vik_race')->onDelete('cascade');
             $table->foreign('user_id')->references('user_id')->on('vik_user')->onDelete('cascade');
-            $table->string('team_name', 200);
-            $table->string('team_logo', 255)->nullable();
-            $table->integer('team_dossard');
-            $table->decimal('team_payment', 10, 2);
-            $table->integer('team_rank')->nullable();
-            $table->integer('team_time')->nullable();
+            $table->string('team_name', 32);
+            $table->string('team_image', 255)->nullable();
+            $table->integer('team_bib_number');
+            $table->decimal('team_is_paid', 13, 2);
+            $table->integer('team_total_time')->nullable();
+            $table->integer('team_total_point')->nullable();
             $table->timestamps();
         });
     }

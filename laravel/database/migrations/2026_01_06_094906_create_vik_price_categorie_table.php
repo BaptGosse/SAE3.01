@@ -12,11 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_price_categorie', function (Blueprint $table) {
-            $table->id('price_categorie_id');
-            $table->foreignId('race_id')->constrained('vik_race', 'race_id')->onDelete('cascade');
-            $table->decimal('price', 10, 2);
-            $table->integer('min_age');
-            $table->integer('max_age');
+            $table->integer('pric_id')->primary();
+            $table->integer('race_id');
+            $table->foreign('race_id')->references('race_id')->on('vik_race')->onDelete('cascade');
+            $table->integer('pric_amount');
+            $table->integer('pric_min_age');
+            $table->integer('pric_max_age');
             $table->timestamps();
         });
     }

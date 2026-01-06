@@ -28,12 +28,12 @@ class User extends Authenticatable
     protected $fillable = [
         'user_id',
         'user_firstname',
-        'user_lastname',
+        'user_name',
         'user_email',
-        'user_pwd',
-        'user_birthdate',
+        'user_password',
+        'user_birth_date',
         'user_phone',
-        'user_medical_certificate',
+        'user_meidcal_doc_path',
     ];
 
     /**
@@ -42,7 +42,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
-        'user_pwd',
+        'user_password',
         'remember_token',
     ];
 
@@ -54,8 +54,8 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'user_pwd' => 'hashed',
-            'user_birthdate' => 'date',
+            'user_password' => 'hashed',
+            'user_birth_date' => 'date',
         ];
     }
 
@@ -64,7 +64,7 @@ class User extends Authenticatable
      */
     public function getAuthPassword(): mixed
     {
-        return $this->user_pwd;
+        return $this->user_password;
     }
 
     /**
@@ -84,7 +84,7 @@ class User extends Authenticatable
     public function clubs(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Club::class, 'vik_member', 'user_id', 'club_id')
-            ->withPivot('license_number')
+            ->withPivot('memb_license_number')
             ->withTimestamps();
     }
 

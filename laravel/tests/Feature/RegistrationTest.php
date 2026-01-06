@@ -33,7 +33,7 @@ class RegistrationTest extends TestCase
         // Vérifier que l'utilisateur a été créé avec les bonnes données
         $this->assertDatabaseHas('vik_user', [
             'user_firstname' => 'John',
-            'user_lastname' => 'Doe',
+            'user_name' => 'Doe',
             'user_email' => 'test@example.com',
         ]);
 
