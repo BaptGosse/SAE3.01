@@ -12,15 +12,10 @@
             
             <div class="mb-8 flex items-center gap-6">
                 <div class="shrink-0">
-                    @if(isset($user->profile_photo_path) && $user->profile_photo_path)
-                        <img src="{{ asset('storage/' . $user->profile_photo_path) }}" alt="Avatar" class="w-24 h-24 rounded-full object-cover shadow-md">
-                    @else
-                        <div class="w-24 h-24 rounded-full bg-[#4a342e] flex items-center justify-center shadow-md">
-                            <span class="text-white text-3xl font-bold uppercase">
-                                {{ substr($user->user_firstname, 0, 1) }}{{ substr($user->user_name, 0, 1) }}
-                            </span>
-                        </div>
-                    @endif
+                    <img src="{{ ($user->profile_photo_path) ? asset('storage/' . $user->profile_photo_path) : asset('images/avatar.jpg') }}" 
+                        alt="Avatar" 
+                        class="w-24 h-24 rounded-full object-cover shadow-md bg-gray-200"
+                        onerror="this.onerror=null; this.src='{{ asset('images/default-user.jpg') }}';">
                 </div>
                 <div>
                     <p class="font-bold text-3xl text-[#4a342e]">{{ $user->user_firstname }} {{ $user->user_name }}</p>
