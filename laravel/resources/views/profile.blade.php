@@ -1,19 +1,14 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>Mon Compte</title>
-</head>
-<body class="bg-[#fdf8f6] min-h-screen flex justify-center py-12 px-4">
+@extends('layouts.app')
 
+@section('content')
+
+<div class="bg-white min-h-screen flex justify-center py-12 px-4">
     <div class="w-full max-w-2xl">
         <h1 class="text-center text-5xl font-bold text-[#4a342e] mb-10">
             Mon compte
         </h1>
 
-        <div class="bg-white rounded-md shadow-sm p-10 md:p-16">
+        <div class="bg-[#fdf8f6] rounded-md shadow-sm p-10 md:p-16">
             
             <div class="mb-8 flex items-center gap-6">
                 <div class="shrink-0">
@@ -35,7 +30,7 @@
                 </div>
             </div>
 
-            {{-- Form --}}
+            {{-- Formulaire --}}
             <form method="POST" action="{{ route('profile.update') }}">
                 @csrf
                 @method('PATCH')
@@ -65,7 +60,7 @@
                         </div>
                         
                         <div>
-                            <p><span class="font-bold">Adresse :</span> {{ $user->user_address ?? '123 rue Bidon' }}</p>
+                            <p><span class="font-bold">Adresse :</span> {{ $user->user_address ?? 'Non renseignée' }}</p>
                             @if($isEditing ?? false)
                                 <input type="text" name="user_address" value="{{ old('user_address', $user->user_address) }}" class="mt-1 w-full border-gray-300 rounded px-2 py-1 text-sm" placeholder="Nouvelle adresse...">
                             @endif
@@ -103,6 +98,7 @@
                     </div>
                 </div>
 
+                {{-- Boutons d'action --}}
                 <div class="mt-12 flex flex-col items-start gap-4">
                     @if($isEditing ?? false)
                         <button type="submit" class="w-64 py-2 px-4 bg-green-600 text-white rounded-md font-medium hover:bg-green-700 transition shadow-md">
@@ -127,7 +123,7 @@
                 </div>
             </form>
 
-            {{-- History --}}
+            {{-- Historiques --}}
             <hr class="my-8 border-gray-100">
 
             <div class="mt-10">
@@ -166,6 +162,6 @@
 
     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
     <form id="delete-form" action="{{ route('profile.destroy') }}" method="POST" class="hidden">@csrf @method('DELETE')</form>
+</div>
 
-</body>
-</html>
+@endsection
