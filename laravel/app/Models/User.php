@@ -93,9 +93,16 @@ class User extends Authenticatable
         return $this->hasMany(Club::class, 'user_id');
     }
 
-    /**
-     * Check if user has a specific role.
-     */
+    public function teams(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'vik_participates_in', 'user_id', 'team_id');
+    }
+
+    public function club()
+    {
+        return $this->clubs()->limit(1);
+    }
+
     public function hasRole(int|string $role): bool
     {
         if (is_int($role)) {

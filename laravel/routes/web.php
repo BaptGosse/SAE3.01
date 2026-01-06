@@ -3,8 +3,12 @@
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+<<<<<<< laravel/routes/web.php
+use App\Http\Controllers\ProfileController;
+=======
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RaidController;
+>>>>>>> laravel/routes/web.php
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
@@ -18,8 +22,16 @@ Route::prefix('/auth')->group(function () {
     Route::post('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'store']);
 });
 
-// Routes pour la gestion des raids (réservées aux responsables de club)
 Route::middleware('auth')->group(function () {
+    // Display profile
+    Route::get('/dashboard', [ProfileController::class, 'show'])->name('dashboard');
+    
+    // Update profile
+    Route::get('/dashboard/modifier', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/dashboard', [ProfileController::class, 'update'])->name('profile.update');
+    
+    // Remove account
+    Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::resource('raids', RaidController::class)->except(['show']);
 });
 
