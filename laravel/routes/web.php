@@ -16,6 +16,11 @@ Route::prefix('/auth')->group(function () {
     Route::post('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'store']);
 });
 
+Route::prefix("/race")->as("race.")->group(function () {
+    Route::get("/register/{id}", [App\Http\Controllers\SignupRaceController::class,"show"])->name("show");
+    Route::post("/register/{id}", [App\Http\Controllers\SignupRaceController::class,"register"])->name("register");
+})->middleware("auth");
+
 Route::get('/logs/{file}', function (string $file) {
     if ($file === 'laravel') {
         $content = Storage::disk('laravelLog')->get('laravel.log');

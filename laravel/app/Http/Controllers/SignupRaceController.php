@@ -7,7 +7,7 @@ use App\Models\Race;
 
 class SignupRaceController extends Controller
 {
-    public function register($id){
+    public function show($id){
         $race = Race::findOrFail($id);
         return view("race.signupRace", compact("race"));
     }
