@@ -92,4 +92,17 @@ class User extends Authenticatable
     {
         return $this->hasMany(Club::class, 'user_id');
     }
+
+    /**
+     * Relationship for Raids/Races via teams
+     */
+    public function teams(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Team::class, 'vik_participates_in', 'user_id', 'team_id');
+    }
+
+    public function club()
+    {
+        return $this->clubs()->limit(1);
+    }
 }
