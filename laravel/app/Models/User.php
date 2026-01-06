@@ -84,6 +84,19 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class, 'vik_has', 'user_id', 'role_id')
             ->withTimestamps();
     }
+    public function hasRole($role)
+    {
+        return $this->roles->contains("role_name", $role);
+    }
+    public function hasLicence()
+    {
+        return Member::where("user_id", $this->user_id)->count() >0;
+    }
+
+    public function team($raceId)
+    {
+        return Team::where("user_id", $this->user_id)->where("race_id", $raceId)->get();
+    }
 
     public function clubs(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {

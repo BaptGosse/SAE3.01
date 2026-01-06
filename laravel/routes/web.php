@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SignupRaceController;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +23,14 @@ Route::prefix('/auth')->group(function () {
     Route::post('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'store']);
 });
 
+Route::prefix("/race")->as("race.")->group(function () {
+    Route::get("/participate/{id}", [App\Http\Controllers\SignupRaceController::class,"show"])->name("signup");
+    Route::post('/participate/{id}/register', [SignupRaceController::class, 'register'])
+    ->name('register');
+
+    Route::post('/participate/{id}/register-team', [SignupRaceController::class, 'registerTeam'])
+        ->name('register.team');
+})->middleware("auth");
 // Team routes
 Route::middleware('auth')->group(function () {
     Route::get('/teams/create', [App\Http\Controllers\TeamController::class, 'create'])->name('teams.create');
