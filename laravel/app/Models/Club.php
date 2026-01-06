@@ -16,7 +16,7 @@ class Club extends Model
         'user_id',
         'club_name',
         'club_address',
-        'club_zipcode',
+        'club_postal_code',
     ];
 
     public function owner(): BelongsTo
@@ -27,7 +27,7 @@ class Club extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'vik_member', 'club_id', 'user_id')
-            ->withPivot('license_number')
+            ->withPivot('memb_license_number')
             ->withTimestamps();
     }
 }

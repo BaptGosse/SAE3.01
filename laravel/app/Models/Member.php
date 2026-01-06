@@ -16,7 +16,7 @@ class Member extends Model
     protected $fillable = [
         'user_id',
         'club_id',
-        'license_number',
+        'memb_license_number',
     ];
 
     public function user(): BelongsTo

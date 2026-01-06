@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_role', function (Blueprint $table) {
-            $table->id('role_id');
-            $table->string('role_name', 100);
+            $table->integer('role_id')->primary();
+            $table->string('role_name', 32);
             $table->timestamps();
         });
     }

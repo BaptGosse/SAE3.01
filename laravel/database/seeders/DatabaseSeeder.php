@@ -17,7 +17,14 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             RaceTypeSeeder::class,
+            UserSeeder::class,
             ClubSeeder::class,
+            MemberSeeder::class,
+            RaidSeeder::class,
+            RaceSeeder::class,
+            PriceCategorieSeeder::class,
+            TeamSeeder::class,
+            ParticipatesInSeeder::class,
         ]);
     }
 }

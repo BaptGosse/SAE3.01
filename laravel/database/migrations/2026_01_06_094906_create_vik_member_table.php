@@ -12,10 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_member', function (Blueprint $table) {
-            $table->foreignId('club_id')->constrained('vik_club', 'club_id')->onDelete('cascade');
-            $table->string('user_id', 20);
+            $table->integer('club_id');
+            $table->string('user_id', 32);
+            $table->foreign('club_id')->references('club_id')->on('vik_club')->onDelete('cascade');
             $table->foreign('user_id')->references('user_id')->on('vik_user')->onDelete('cascade');
-            $table->bigInteger('license_number');
+            $table->integer('memb_license_number')->nullable();
             $table->primary(['club_id', 'user_id']);
             $table->timestamps();
         });

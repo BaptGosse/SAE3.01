@@ -36,12 +36,12 @@ class RegisteredUserController extends Controller
             $user = User::query()->create([
                 'user_id' => $userId,
                 'user_firstname' => $request->firstname,
-                'user_lastname' => $request->lastname,
+                'user_name' => $request->lastname,
                 'user_email' => $request->email,
-                'user_pwd' => $request->password,
-                'user_birthdate' => $request->birth_date,
-                'user_phone' => $request->phone ?? '',
-                'user_medical_certificate' => null,
+                'user_password' => $request->password,
+                'user_birth_date' => $request->birth_date,
+                'user_phone' => $request->phone ? (int) str_replace([' ', '.', '-'], '', $request->phone) : 0,
+                'user_meidcal_doc_path' => null,
             ]);
 
             // Attribuer automatiquement le rôle "Coureur" (ID 5)
@@ -52,7 +52,7 @@ class RegisteredUserController extends Controller
                 Member::query()->create([
                     'user_id' => $user->user_id,
                     'club_id' => $request->club_id,
-                    'license_number' => $request->license_number,
+                    'memb_license_number' => $request->license_number,
                 ]);
             }
 

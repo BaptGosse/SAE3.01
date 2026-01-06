@@ -12,8 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('vik_has', function (Blueprint $table) {
-            $table->foreignId('role_id')->constrained('vik_role', 'role_id')->onDelete('cascade');
-            $table->string('user_id', 20);
+            $table->integer('role_id');
+            $table->string('user_id', 32);
+            $table->foreign('role_id')->references('role_id')->on('vik_role')->onDelete('cascade');
             $table->foreign('user_id')->references('user_id')->on('vik_user')->onDelete('cascade');
             $table->primary(['role_id', 'user_id']);
             $table->timestamps();

@@ -11,13 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('vik_club', function (Blueprint $table) {
-            $table->id('club_id');
-            $table->string('user_id', 20);
+        Schema::create('vik_participates_in', function (Blueprint $table) {
+            $table->integer('team_id');
+            $table->string('user_id', 32);
+            $table->foreign('team_id')->references('team_id')->on('vik_team')->onDelete('cascade');
             $table->foreign('user_id')->references('user_id')->on('vik_user')->onDelete('cascade');
-            $table->string('club_name', 200);
-            $table->string('club_address', 255);
-            $table->string('club_zipcode', 10);
+            $table->primary(['team_id', 'user_id']);
             $table->timestamps();
         });
     }
@@ -27,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('vik_club');
+        Schema::dropIfExists('vik_participates_in');
     }
 };
