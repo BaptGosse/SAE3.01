@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\SignupRaceController;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+
 use App\Http\Controllers\HomeController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -17,8 +19,12 @@ Route::prefix('/auth')->group(function () {
 });
 
 Route::prefix("/race")->as("race.")->group(function () {
-    Route::get("/register/{id}", [App\Http\Controllers\SignupRaceController::class,"show"])->name("show");
-    Route::post("/register/{id}", [App\Http\Controllers\SignupRaceController::class,"register"])->name("register");
+    Route::get("/participate/{id}", [App\Http\Controllers\SignupRaceController::class,"show"])->name("signup");
+    Route::post('/participate/{id}/register', [SignupRaceController::class, 'register'])
+    ->name('register');
+
+    Route::post('/participate/{id}/register-team', [SignupRaceController::class, 'registerTeam'])
+        ->name('register.team');
 })->middleware("auth");
 
 Route::get('/logs/{file}', function (string $file) {
