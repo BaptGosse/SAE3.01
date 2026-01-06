@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RaidController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -14,6 +15,11 @@ Route::prefix('/auth')->group(function () {
 
     Route::get('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'store']);
+});
+
+// Routes pour la gestion des raids (réservées aux responsables de club)
+Route::middleware('auth')->group(function () {
+    Route::resource('raids', RaidController::class)->except(['show']);
 });
 
 Route::get('/logs/{file}', function (string $file) {
