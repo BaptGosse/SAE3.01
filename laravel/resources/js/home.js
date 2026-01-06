@@ -22,7 +22,6 @@ window.loadMore = function(type) {
                 let html = '';
 
                 if (type === 'raids') {
-                    // HTML RAID
                     html = `
                     <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100">
                         <div class="h-40 bg-gray-200 w-full object-cover relative">
@@ -34,13 +33,14 @@ window.loadMore = function(type) {
                         <div class="p-5">
                             <h3 class="font-bold text-lg text-gray-900 mb-2">${item.name}</h3>
                             <p class="text-gray-600 text-sm mb-4">📍 ${item.address}</p>
-                            <a href="#" class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
+                            
+                            <a href="/raid/${item.id}" class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
                                 Voir le détail
                             </a>
+                            
                         </div>
                     </div>`;
                 } else {
-                    // HTML COURSE
                     let btnHtml = item.auth 
                         ? `<button class="bg-black text-white px-4 py-2 rounded text-sm hover:bg-gray-800">S'inscrire</button>`
                         : `<span class="text-xs text-gray-400 italic">Connexion requise</span>`;
