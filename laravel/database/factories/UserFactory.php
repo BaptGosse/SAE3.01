@@ -33,7 +33,7 @@ class UserFactory extends Factory
             'user_password' => static::$password ??= Hash::make('password'),
             'user_birth_date' => fake()->date('Y-m-d', '-18 years'),
             'user_phone' => fake()->numberBetween(600000000, 799999999),
-            'user_meidcal_doc_path' => null,
+            'user_medical_doc_path' => null,
             'remember_token' => Str::random(10),
         ];
     }

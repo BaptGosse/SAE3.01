@@ -1,27 +1,21 @@
-<!DOCTYPE html>
-<head>
-    <script src="https://cdn.tailwindcss.com">
-        </script>
-</head>
-<body class="bg-[#fdf8f6] min-h-screen flex justify-center py-12 px-4">
-<div class="w-full max-w-4xl">
+@extends('layouts.app')
+
+@section('content')
+
+<div class="bg-white min-h-screen flex justify-center py-12 px-4">
+    <div class="w-full max-w-2xl">
         <h1 class="text-center text-5xl font-bold text-[#4a342e] mb-10">
             Mon compte
         </h1>
 
-        <div class="bg-white rounded-md shadow-sm p-10 md:p-16">
+        <div class="bg-[#fdf8f6] rounded-md shadow-sm p-10 md:p-16">
             
             <div class="mb-8 flex items-center gap-6">
                 <div class="shrink-0">
-                    @if(isset($user->profile_photo_path) && $user->profile_photo_path)
-                        <img src="{{ asset('storage/' . $user->profile_photo_path) }}" alt="Avatar" class="w-24 h-24 rounded-full object-cover shadow-md">
-                    @else
-                        <div class="w-24 h-24 rounded-full bg-[#4a342e] flex items-center justify-center shadow-md">
-                            <span class="text-white text-3xl font-bold uppercase">
-                                {{ substr($user->user_firstname, 0, 1) }}{{ substr($user->user_name, 0, 1) }}
-                            </span>
-                        </div>
-                    @endif
+                    <img src="{{ ($user->profile_photo_path) ? asset('storage/' . $user->profile_photo_path) : asset('images/avatar.jpg') }}" 
+                        alt="Avatar" 
+                        class="w-24 h-24 rounded-full object-cover shadow-md bg-gray-200"
+                        onerror="this.onerror=null; this.src='{{ asset('images/default-user.jpg') }}';">
                 </div>
                 <div>
                     <p class="font-bold text-3xl text-[#4a342e]">{{ $user->user_firstname }} {{ $user->user_name }}</p>
@@ -31,7 +25,7 @@
                 </div>
             </div>
 
-            {{-- Form --}}
+            {{-- Formulaire --}}
             <form method="POST" action="{{ route('profile.update') }}">
                 @csrf
                 @method('PATCH')
@@ -61,7 +55,7 @@
                         </div>
                         
                         <div>
-                            <p><span class="font-bold">Adresse :</span> {{ $user->user_address ?? '123 rue Bidon' }}</p>
+                            <p><span class="font-bold">Adresse :</span> {{ $user->user_address ?? 'Non renseignée' }}</p>
                             @if($isEditing ?? false)
                                 <input type="text" name="user_address" value="{{ old('user_address', $user->user_address) }}" class="mt-1 w-full border-gray-300 rounded px-2 py-1 text-sm" placeholder="Nouvelle adresse...">
                             @endif
@@ -99,6 +93,7 @@
                     </div>
                 </div>
 
+                {{-- Boutons d'action --}}
                 <div class="mt-12 flex flex-col items-start gap-4">
                     @if($isEditing ?? false)
                         <button type="submit" class="w-64 py-2 px-4 bg-green-600 text-white rounded-md font-medium hover:bg-green-700 transition shadow-md">
@@ -123,8 +118,8 @@
                 </div>
             </form>
 
-            {{-- History Section --}}
-            <hr class="my-10 border-gray-200">
+            {{-- Historiques --}}
+            <hr class="my-8 border-gray-100">
 
             <div class="mt-8">
                 <h2 class="text-2xl font-bold text-[#4a342e] mb-6">Historique de vos courses</h2>
@@ -224,6 +219,6 @@
 
     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
     <form id="delete-form" action="{{ route('profile.destroy') }}" method="POST" class="hidden">@csrf @method('DELETE')</form>
+</div>
 
-</body>
-</html>
+@endsection

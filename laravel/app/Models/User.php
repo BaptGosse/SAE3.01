@@ -33,7 +33,11 @@ class User extends Authenticatable
         'user_password',
         'user_birth_date',
         'user_phone',
-        'user_meidcal_doc_path',
+        'user_address',
+        'user_city',
+        'user_postal_code',
+        'user_country',
+        'user_medical_doc_path',
     ];
 
     /**
