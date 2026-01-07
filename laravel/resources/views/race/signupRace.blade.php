@@ -10,45 +10,22 @@
             <h1 class="text-[72px] font-bold text-[#3e2723] tracking-[-2.16px] leading-tight">
                 Inscription à la course
             </h1>
+            @if($race->race_max_team)
+                <p class="text-lg text-gray-600 mt-2">
+                    Équipes inscrites : {{ $teamsCount }} / {{ $race->race_max_team }}
+                    @if($maxTeamsReached)
+                        <span class="ml-2 px-3 py-1 bg-red-100 text-red-700 text-sm rounded-full font-medium">Complet</span>
+                    @elseif($teamsCount >= $race->race_max_team * 0.8)
+                        <span class="ml-2 px-3 py-1 bg-yellow-100 text-yellow-700 text-sm rounded-full font-medium">Bientôt complet</span>
+                    @endif
+                </p>
+            @endif
         </div>
 
         {{-- Form Card --}}
         <div class="bg-white border border-[#d9d9d9] rounded-lg p-7 w-full max-w-[600px]">
             @auth
-                @if (!auth()->user()->hasLicence())
-                    {{-- Formulaire coureur sans licence --}}
-                    <form action="{{ route('race.register', ['id' => $race->race_id]) }}" method="POST" class="space-y-7">
-                        @csrf
-
-                        {{-- PPS Number Field --}}
-                        <div class="space-y-2">
-                            <label for="numero_pps" class="block text-[#1e1e1e] text-[19.15px] font-normal leading-normal">
-                                Numéro PPS
-                            </label>
-                            <input 
-                                type="text" 
-                                id="numero_pps" 
-                                name="numero_pps" 
-                                value="{{ old('numero_pps') }}"
-                                placeholder="PABC123EFG4"
-                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#328132] focus:border-transparent @error('numero_pps') border-red-500 @enderror"
-                            >
-                            @error('numero_pps')
-                                <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                            @enderror
-                        </div>
-                        {{-- Submit Button --}}
-                        <div>
-                            <button 
-                                type="submit" 
-                                class="w-full bg-[#3e2723] text-[#f5f5f5] text-[19.15px] font-normal py-[14.363px] px-4 rounded-lg hover:bg-[#2d1d19] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#3e2723] focus:ring-offset-2"
-                            >
-                                Participer à la course et créer son équipe
-                            </button>
-                        </div>
-                    </form>
-
-                @elseif (auth()->user()->hasRole("Responsable Club") && auth()->user()->team($race->race_id)->isNotEmpty())
+                @if (auth()->user()->hasRole("Responsable Club") && auth()->user()->team($race->race_id)->isNotEmpty())
                     {{-- Formulaire Responsable Club --}}
                     <form action="{{ route('race.register.team', ['id' => $race->race_id]) }}" method="POST" class="space-y-7" id="team-registration-form">
                         @csrf
@@ -152,15 +129,103 @@
                     </script>
 
                 @else
-                    {{-- Cas par défaut --}}
-                    <div class="text-center space-y-4">
-                        <p class="text-gray-600">Vous êtes déjà inscrit ou vous n'avez pas les permissions nécessaires.</p>
-                        <a 
-                            href="{{ route('home') }}" 
-                            class="inline-block bg-[#3e2723] text-[#f5f5f5] text-[19.15px] font-normal py-[14.363px] px-4 rounded-lg hover:bg-[#2d1d19] transition-colors duration-200"
-                        >
-                            Retour à l'accueil
-                        </a>
+                    {{-- Tous les utilisateurs - Créer une équipe --}}
+                    <div class="space-y-6">
+                        @if($maxTeamsReached)
+                            <div class="bg-red-50 border-l-4 border-red-400 p-4">
+                                <div class="flex">
+                                    <div class="flex-shrink-0">
+                                        <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </div>
+                                    <div class="ml-3">
+                                        <h3 class="text-sm font-medium text-red-800">Inscriptions fermées</h3>
+                                        <div class="mt-2 text-sm text-red-700">
+                                            <p>Le nombre maximal d'équipes ({{ $race->race_max_team }}) pour cette course est atteint.</p>
+                                            <p class="mt-2">Il n'est plus possible de créer une nouvelle équipe pour cette course.</p>
+                                        </div>
+                                        <div class="mt-4">
+                                            <a href="{{ route('home') }}" class="inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition">
+                                                Retour à l'accueil
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="text-center space-y-4">
+                                <h2 class="text-2xl font-bold text-gray-800">Comment souhaitez-vous participer ?</h2>
+                                <p class="text-gray-600">Choisissez votre mode de participation pour cette course</p>
+                                @if(!auth()->user()->hasLicence() && !auth()->user()->user_medical_doc_path)
+                                    <div class="bg-yellow-50 border border-yellow-200 px-4 py-3 rounded-lg">
+                                        <p class="text-sm text-yellow-800">
+                                            <strong>Rappel :</strong> Vous n'avez pas de licence. Vous devrez fournir votre numéro PPS (certificat médical) lors de la création de l'équipe ou plus tard avant la course.
+                                        </p>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4">
+                                {{-- Option 1: Créer une nouvelle équipe --}}
+                                <a href="{{ route('teams.create', ['race_id' => $race->race_id]) }}"
+                                   class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#3c883c] hover:bg-green-50 transition group">
+                                <div class="flex items-start gap-4">
+                                    <div class="flex-shrink-0">
+                                        <svg class="w-8 h-8 text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-bold text-gray-900 mb-2">Créer une nouvelle équipe</h3>
+                                        <p class="text-gray-600 text-sm">
+                                            Formez votre propre équipe et invitez d'autres participants à vous rejoindre.
+                                            Vous serez le capitaine de l'équipe.
+                                        </p>
+                                    </div>
+                                    <div class="flex-shrink-0">
+                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </a>
+
+                            {{-- Option 2: Mes équipes existantes --}}
+                            <a href="{{ route('teams.index') }}"
+                               class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#3c883c] hover:bg-green-50 transition group">
+                                <div class="flex items-start gap-4">
+                                    <div class="flex-shrink-0">
+                                        <svg class="w-8 h-8 text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-bold text-gray-900 mb-2">Voir mes équipes</h3>
+                                        <p class="text-gray-600 text-sm">
+                                            Consultez les équipes dont vous êtes capitaine ou membre.
+                                            Vous avez peut-être déjà une équipe pour cette course.
+                                        </p>
+                                    </div>
+                                    <div class="flex-shrink-0">
+                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+
+                            <div class="pt-4 border-t border-gray-200">
+                                <a href="{{ route('home') }}"
+                                   class="text-gray-600 hover:text-gray-800 text-sm flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                                    </svg>
+                                    Retour à l'accueil
+                                </a>
+                            </div>
+                        @endif
                     </div>
                 @endif
             @endauth
