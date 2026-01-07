@@ -220,19 +220,37 @@ class TeamController extends Controller
      */
     public function index(): View
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
 
-        // Équipes où l'utilisateur est capitaine
-        $captainedTeams = Team::with(['race.raid', 'participants'])
-            ->where('user_id', $user->user_id)
+        // Get Race IDs for teams captained by the user
+        $captainedTeamIds = $user->captainedTeams()->pluck('team_id');
+        $captainedRaceIds = $user->captainedTeams()->pluck('race_id')->unique();
+
+        $captainedRaces = Race::whereIn('race_id', $captainedRaceIds)
+            ->with(['raid', 'teams' => function ($query) use ($captainedTeamIds) {
+                // Load the specific team captained by the user for this race
+                $query->whereIn('team_id', $captainedTeamIds)
+                      ->with('participants', 'captain');
+            }])
+            ->orderBy('race_start', 'asc')
             ->get();
 
-        // Équipes où l'utilisateur est membre (participant)
-        $memberTeams = $user->teams()
-            ->with(['race.raid', 'captain', 'participants'])
-            ->get();
+        // Get Race IDs for all teams the user is a member of
+        $memberTeamIds = $user->teams()->pluck('vik_team.team_id');
 
-        return view('team.index', compact('captainedTeams', 'memberTeams', 'user'));
+        $memberRaces = Race::whereHas('teams', function ($query) use ($memberTeamIds) {
+            $query->whereIn('team_id', $memberTeamIds);
+        })
+        ->with(['raid', 'teams' => function ($query) use ($memberTeamIds) {
+            // Get all teams in this race the user is a part of
+            $query->whereIn('team_id', $memberTeamIds)
+                  ->with('participants', 'captain');
+        }])
+        ->orderBy('race_start', 'asc')
+        ->get();
+
+        return view('team.index', compact('captainedRaces', 'memberRaces'));
     }
 
     /**
