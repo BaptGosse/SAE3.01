@@ -16,8 +16,17 @@
     @include('components.header')
 
     <main class="flex-grow flex flex-col items-center py-10 px-4">
+@if(session('success'))
+    <div class="max-w-2xl w-full mx-auto mt-6 p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 border border-green-200" role="alert">
+        <div class="flex items-center">
+            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+            <span class="font-bold">Succès !</span>&nbsp;{{ session('success') }}
+        </div>
+    </div>
+@endif
         
         <h1 class="text-4xl font-bold text-[#44843c] mb-8">Création de votre course</h1>
+
 
         <div class="card w-full max-w-2xl p-8 mb-10">
             <form action="{{ route('race.store') }}" method="POST" class="space-y-4">
@@ -57,6 +66,21 @@
                         </select>
                     </div>
                 </div>
+                                <div>
+    <label class="block font-semibold">Lieu de la course *</label>
+    <input type="text" name="race_address" class="w-full border p-2 rounded" placeholder="Ex: Forêt de Grimbosq" required>
+</div>
+
+<div class="grid grid-cols-2 gap-4">
+    <div>
+        <label class="block font-semibold text-sm">Âge Minimum</label>
+        <input type="number" name="race_min_age" value="0" class="w-full border p-2 rounded">
+    </div>
+    <div>
+        <label class="block font-semibold text-sm">Âge Limite</label>
+        <input type="number" name="race_limit_age" value="99" class="w-full border p-2 rounded">
+    </div>
+</div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
@@ -102,7 +126,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div>
                     <label class="block font-semibold text-sm">Max participants par équipe</label>
                     <input type="number" name="race_max_participant_team" class="w-full border p-2 rounded">
