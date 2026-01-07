@@ -22,6 +22,12 @@
                class="text-white font-medium hover:underline">
                 Mes équipes
             </a>
+            @if(auth()->check() && auth()->user()->isClubManager())
+                <a href="{{ route('club.members.index') }}"
+                   class="text-white font-medium hover:underline">
+                    Gérer les membres du club
+                </a>
+            @endif
             <a href="{{ route('dashboard') }}">
             <div class="flex items-center gap-2 group cursor-default">
                 <span class="text-white font-medium group-hover:underline">Mon compte</span>

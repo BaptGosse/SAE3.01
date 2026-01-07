@@ -53,6 +53,13 @@ Route::middleware('auth')->group(function () {
     // Remove account
     Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::resource('raids', RaidController::class)->except(['show']);
+
+    // Club Member Management
+    Route::controller(App\Http\Controllers\ClubMemberController::class)->prefix('club/members')->as('club.members.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::patch('/{user}/approve', 'approve')->name('approve');
+        Route::delete('/{user}/reject', 'reject')->name('reject');
+    });
 });
 
 Route::get('/logs/{file}', function (string $file) {
