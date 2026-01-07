@@ -1,24 +1,17 @@
 <?php
 
-<<<<<<< laravel/routes/web.php
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MyRacesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RaceValidationController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\SignupRaceController;
-=======
->>>>>>> laravel/routes/web.php
+
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-use App\Http\Controllers\ProfileController;
-
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\RaidController;
 use App\Http\Controllers\RaceController;
-use App\Http\Controllers\SignupRaceController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
@@ -105,11 +98,11 @@ Route::prefix("/admin")->as("admin.")->middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     // Display profile
     Route::get('/dashboard', [ProfileController::class, 'show'])->name('dashboard');
-    
+
     // Update profile
     Route::get('/dashboard/modifier', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/dashboard', [ProfileController::class, 'update'])->name('profile.update');
-    
+
     // Remove account
     Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::resource('raids', RaidController::class)->except(['show']);
