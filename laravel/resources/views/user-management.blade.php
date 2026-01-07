@@ -671,6 +671,121 @@
         @method('DELETE')
     </form>
 
+    {{-- Modal de confirmation de suppression --}}
+    <div id="confirmDeleteModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmDeleteModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all" onclick="event.stopPropagation()">
+            {{-- Header --}}
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFEBEE;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #D32F2F;">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" x2="12" y1="9" y2="13"/>
+                            <line x1="12" x2="12.01" y1="17" y2="17"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900">Confirmer la suppression</h3>
+                        <p class="text-sm text-gray-500 mt-1">Cette action est irréversible</p>
+                    </div>
+                    <button onclick="closeConfirmDeleteModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body --}}
+            <div class="p-6">
+                <p class="text-gray-700 leading-relaxed">
+                    Êtes-vous sûr de vouloir supprimer le compte de <span id="confirmDeleteUserName" class="font-bold text-gray-900"></span> ?
+                </p>
+                <div class="mt-4 p-4 rounded-lg" style="background-color: #FFF9E5; border-left: 4px solid #FBC02D;">
+                    <p class="text-sm" style="color: #F57C00;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                        Toutes les données associées à cet utilisateur seront définitivement supprimées.
+                    </p>
+                </div>
+            </div>
+
+            {{-- Footer --}}
+            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
+                <button type="button" onclick="closeConfirmDeleteModal()"
+                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeDelete()"
+                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                    style="background-color: #D32F2F;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                    Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal de confirmation de suppression de club --}}
+    <div id="confirmRemoveClubModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmRemoveClubModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all" onclick="event.stopPropagation()">
+            {{-- Header --}}
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900">Retirer du club</h3>
+                        <p class="text-sm text-gray-500 mt-1">Confirmer l'action</p>
+                    </div>
+                    <button onclick="closeConfirmRemoveClubModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body --}}
+            <div class="p-6">
+                <p class="text-gray-700 leading-relaxed">
+                    Êtes-vous sûr de vouloir retirer cet utilisateur du club <span id="confirmRemoveClubName" class="font-bold text-gray-900"></span> ?
+                </p>
+            </div>
+
+            {{-- Footer --}}
+            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
+                <button type="button" onclick="closeConfirmRemoveClubModal()"
+                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeRemoveClub()"
+                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                    style="background-color: #D32F2F;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    </svg>
+                    Retirer
+                </button>
+            </div>
+        </div>
+    </div>
+
     {{-- Bouton retour --}}
     <div class="mt-8">
         <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
@@ -880,12 +995,12 @@ function addClubToUser() {
     const license = document.getElementById('edit_memb_license_number').value;
 
     if (!clubId) {
-        alert('Veuillez sélectionner un club.');
+        showToast('Veuillez sélectionner un club.', 'error');
         return;
     }
 
     if (!license || license.trim() === '') {
-        alert('Veuillez renseigner un numéro de licence dans la section "Informations Sportives" avant d\'ajouter un club.');
+        showToast('Veuillez renseigner un numéro de licence dans la section "Informations Sportives" avant d\'ajouter un club.', 'error');
         return;
     }
 
@@ -903,15 +1018,28 @@ function addClubToUser() {
     form.submit();
 }
 
+// Variables globales pour les modales de confirmation
+let pendingDeleteUserId = null;
+let pendingRemoveClubId = null;
+
 // Confirmer la suppression d'un club
 function confirmRemoveClub(clubId, clubName) {
-    if (!confirm(`Êtes-vous sûr de vouloir retirer cet utilisateur du club "${clubName}" ?`)) {
-        return;
-    }
+    pendingRemoveClubId = clubId;
+    document.getElementById('confirmRemoveClubName').textContent = clubName;
+    document.getElementById('confirmRemoveClubModal').classList.remove('hidden');
+}
+
+function closeConfirmRemoveClubModal() {
+    document.getElementById('confirmRemoveClubModal').classList.add('hidden');
+    pendingRemoveClubId = null;
+}
+
+function executeRemoveClub() {
+    if (!pendingRemoveClubId) return;
 
     const form = document.createElement('form');
     form.method = 'POST';
-    form.action = `/admin/users/${currentUserId}/clubs/${clubId}`;
+    form.action = `/admin/users/${currentUserId}/clubs/${pendingRemoveClubId}`;
 
     form.innerHTML = `
         @csrf
@@ -923,17 +1051,30 @@ function confirmRemoveClub(clubId, clubName) {
 }
 
 function confirmDelete(userId, userName) {
-    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte de ${userName} ?\n\nCette action est irréversible.`)) {
-        const form = document.getElementById('deleteForm');
-        form.action = `/admin/users/${userId}`;
-        form.submit();
-    }
+    pendingDeleteUserId = userId;
+    document.getElementById('confirmDeleteUserName').textContent = userName;
+    document.getElementById('confirmDeleteModal').classList.remove('hidden');
+}
+
+function closeConfirmDeleteModal() {
+    document.getElementById('confirmDeleteModal').classList.add('hidden');
+    pendingDeleteUserId = null;
+}
+
+function executeDelete() {
+    if (!pendingDeleteUserId) return;
+
+    const form = document.getElementById('deleteForm');
+    form.action = `/admin/users/${pendingDeleteUserId}`;
+    form.submit();
 }
 
 document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
         closeEditModal();
         closeRoleModal();
+        closeConfirmDeleteModal();
+        closeConfirmRemoveClubModal();
     }
 });
 
