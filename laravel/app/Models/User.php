@@ -85,6 +85,20 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    // public function hasRole($role)
+    // {
+    //    return $this->roles->contains("role_name", $role);
+    // }
+    public function hasLicence()
+    {
+        return Member::where('user_id', $this->user_id)->count() > 0;
+    }
+
+    public function team($raceId)
+    {
+        return Team::where('user_id', $this->user_id)->where('race_id', $raceId)->get();
+    }
+
     public function clubs(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Club::class, 'vik_member', 'user_id', 'club_id')
@@ -100,6 +114,11 @@ class User extends Authenticatable
     public function teams(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Team::class, 'vik_participates_in', 'user_id', 'team_id');
+    }
+
+    public function captainedTeams(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Team::class, 'user_id', 'user_id');
     }
 
     public function club()

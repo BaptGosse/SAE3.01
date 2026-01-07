@@ -169,11 +169,11 @@
                         <span class="text-sm text-gray-600">
                             {{ $race->race_min_participant }} - {{ $race->race_max_participant }} pers/équipe
                         </span>
-                        
+
                         @auth
-                            <button class="bg-black text-white px-4 py-2 rounded text-sm hover:bg-gray-800">
+                            <a href="{{ route('race.signup', $race->race_id) }}" class="bg-black text-white px-4 py-2 rounded text-sm hover:bg-gray-800 inline-block">
                                 S'inscrire
-                            </button>
+                            </a>
                         @else
                             <span class="text-xs text-gray-400 italic">Connexion requise</span>
                         @endauth
