@@ -33,6 +33,11 @@ Route::middleware('auth')->group(function () {
 // API routes for team member search
 Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
 
+Route::prefix("/admin")->as("admin.")->middleware('auth')->group(function () {
+    Route::get("/roles-management", [App\Http\Controllers\RoleManagementController::class, "index"])->name("roles-management");
+    Route::put("/users/{userId}/roles", [App\Http\Controllers\RoleManagementController::class, "updateRoles"])->name("users.roles.update");
+});
+
 
 Route::middleware('auth')->group(function () {
     // Display profile
