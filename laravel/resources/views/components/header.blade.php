@@ -19,7 +19,7 @@
 
         @auth
             <a href="{{ route('teams.index') }}" class="text-white font-medium hover:underline">
-                Mes équipes
+                Mes inscriptions
             </a>
 
             @if(auth()->user()->isClubManager())
@@ -37,7 +37,7 @@
             @if(auth()->user()->isRaceOrganizer())
                 <a href="{{ route('my-races.index') }}"
                    class="text-white font-medium hover:underline border-l border-white/30 pl-6">
-                    Mes courses
+                    Gestion courses
                 </a>
             @endif
 
