@@ -92,6 +92,9 @@ Route::prefix("/admin")->as("admin.")->middleware('auth')->group(function () {
     Route::put("/users/{userId}", [App\Http\Controllers\UserManagementController::class, "update"])->name("users.update");
     Route::delete("/users/{userId}", [App\Http\Controllers\UserManagementController::class, "destroy"])->name("users.destroy");
     Route::put("/users/{userId}/roles", [App\Http\Controllers\UserManagementController::class, "updateRoles"])->name("users.roles.update");
+    Route::post("/users/{userId}/clubs", [App\Http\Controllers\UserManagementController::class, "addClub"])->name("users.clubs.add");
+    Route::delete("/users/{userId}/clubs/{clubId}", [App\Http\Controllers\UserManagementController::class, "removeClub"])->name("users.clubs.remove");
+    Route::put("/users/{userId}/clubs/{clubId}", [App\Http\Controllers\UserManagementController::class, "updateClubLicense"])->name("users.clubs.update");
 });
 
 

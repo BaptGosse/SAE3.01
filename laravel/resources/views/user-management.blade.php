@@ -17,27 +17,17 @@
         <p class="text-gray-600">Administration des utilisateurs et de leurs informations</p>
     </div>
 
-    {{-- Messages de succès --}}
+    {{-- Conteneur des notifications toast --}}
+    <div id="toast-container" class="fixed top-6 right-6 z-50 space-y-4"></div>
+
+    {{-- Messages de succès (affichés comme toast) --}}
     @if(session('success'))
-        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #E8F5E9; border-color: #44843C; color: #2E7D32;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                <polyline points="22 4 12 14.01 9 11.01"/>
-            </svg>
-            {{ session('success') }}
-        </div>
+        <div id="success-notification" class="hidden">{{ session('success') }}</div>
     @endif
 
-    {{-- Messages d'erreur --}}
+    {{-- Messages d'erreur (affichés comme toast) --}}
     @if(session('error'))
-        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #FFEBEE; border-color: #D32F2F; color: #C62828;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="15" x2="9" y1="9" y2="15"/>
-                <line x1="9" x2="15" y1="9" y2="15"/>
-            </svg>
-            {{ session('error') }}
-        </div>
+        <div id="error-notification" class="hidden">{{ session('error') }}</div>
     @endif
 
     {{-- Statistiques rapides --}}
@@ -534,6 +524,63 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- Section de gestion des clubs --}}
+                    <div class="border-t border-gray-200 pt-6 mt-2">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            Gestion des Clubs
+                        </h4>
+
+                        <div id="userClubsList" class="space-y-3 mb-4">
+                            {{-- Les clubs seront chargés dynamiquement ici --}}
+                        </div>
+
+                        <button type="button" onclick="showAddClubForm()"
+                            class="w-full px-4 py-3 border-2 rounded-lg font-bold transition flex items-center justify-center gap-2"
+                            style="border-color: #44843C; color: #44843C; hover:background-color: #F1F8E9;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 12h14"/>
+                                <path d="M12 5v14"/>
+                            </svg>
+                            Ajouter un club
+                        </button>
+
+                        {{-- Formulaire d'ajout de club (caché par défaut) --}}
+                        <div id="addClubForm" class="hidden mt-4 p-4 border-2 border-gray-200 rounded-lg" style="background-color: #F9F9F9;">
+                            <h5 class="font-bold text-gray-900 mb-3">Ajouter un nouveau club</h5>
+
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionner un club</label>
+                                    <select id="new_club_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none">
+                                        <option value="">-- Sélectionner un club --</option>
+                                        @foreach($clubs as $club)
+                                            <option value="{{ $club->club_id }}">{{ $club->club_name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <p class="text-xs text-gray-500 mt-1">Un numéro de licence doit être renseigné dans "Informations Sportives" pour ajouter un club</p>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="hideAddClubForm()"
+                                        class="flex-1 px-3 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
+                                        Annuler
+                                    </button>
+                                    <button type="button" onclick="addClubToUser()"
+                                        class="flex-1 px-3 py-2 text-white rounded-lg font-bold hover:opacity-90 transition"
+                                        style="background-color: #44843C;">
+                                        Ajouter
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="flex gap-3 p-6 bg-gray-50 rounded-b-xl sticky bottom-0">
@@ -671,8 +718,25 @@ function sortTable(columnIndex) {
                 bValue = b.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
                 break;
             case 4:
-                aValue = a.cells[columnIndex].textContent.trim();
-                bValue = b.cells[columnIndex].textContent.trim();
+                // Tri par hiérarchie de rôles
+                const roleHierarchy = {
+                    'Administrateur': 1,
+                    'Responsable Club': 2,
+                    'Responsable Raid': 3,
+                    'Responsable Course': 4,
+                    'Coureur': 5
+                };
+
+                const aRoles = Array.from(a.cells[columnIndex].querySelectorAll('span.inline-flex')).map(span => span.textContent.trim());
+                const bRoles = Array.from(b.cells[columnIndex].querySelectorAll('span.inline-flex')).map(span => span.textContent.trim());
+
+                // Récupérer le rôle le plus élevé (plus petit nombre)
+                aValue = Math.min(...aRoles.map(role => roleHierarchy[role] || 999));
+                bValue = Math.min(...bRoles.map(role => roleHierarchy[role] || 999));
+
+                // Si aucun rôle, mettre à la fin
+                if (aRoles.length === 0) aValue = 999;
+                if (bRoles.length === 0) bValue = 999;
                 break;
             default:
                 aValue = a.cells[columnIndex].textContent.trim();
@@ -726,6 +790,9 @@ function openEditModal(userId) {
                 document.getElementById('edit_memb_license_number').value = '';
             }
 
+            // Charger la liste des clubs de l'utilisateur
+            loadUserClubs(data.user);
+
             document.getElementById('editModal').classList.remove('hidden');
         });
 }
@@ -756,6 +823,105 @@ function closeRoleModal() {
     document.getElementById('roleModal').classList.add('hidden');
 }
 
+// Charger la liste des clubs de l'utilisateur
+let currentUserId = null;
+
+function loadUserClubs(user) {
+    currentUserId = user.user_id;
+    const clubsList = document.getElementById('userClubsList');
+
+    if (!user.clubs || user.clubs.length === 0) {
+        clubsList.innerHTML = `
+            <div class="text-center py-4 text-gray-500 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 opacity-50">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="m15 9-6 6"/>
+                    <path d="m9 9 6 6"/>
+                </svg>
+                Aucun club associé
+            </div>
+        `;
+        return;
+    }
+
+    clubsList.innerHTML = user.clubs.map(club => `
+        <div class="flex items-center justify-between p-3 border-2 border-gray-200 rounded-lg bg-white">
+            <div class="flex-1">
+                <div class="font-bold text-gray-900">${club.club_name}</div>
+            </div>
+            <button type="button" onclick="confirmRemoveClub(${club.club_id}, '${club.club_name}')"
+                class="px-3 py-2 text-white rounded-lg text-sm font-bold hover:opacity-90 transition"
+                style="background-color: #D32F2F;"
+                title="Retirer du club">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+            </button>
+        </div>
+    `).join('');
+}
+
+// Afficher le formulaire d'ajout de club
+function showAddClubForm() {
+    document.getElementById('addClubForm').classList.remove('hidden');
+    document.getElementById('new_club_id').value = '';
+}
+
+// Masquer le formulaire d'ajout de club
+function hideAddClubForm() {
+    document.getElementById('addClubForm').classList.add('hidden');
+}
+
+// Ajouter un club à l'utilisateur
+function addClubToUser() {
+    const clubId = document.getElementById('new_club_id').value;
+    const license = document.getElementById('edit_memb_license_number').value;
+
+    if (!clubId) {
+        alert('Veuillez sélectionner un club.');
+        return;
+    }
+
+    if (!license || license.trim() === '') {
+        alert('Veuillez renseigner un numéro de licence dans la section "Informations Sportives" avant d\'ajouter un club.');
+        return;
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/admin/users/${currentUserId}/clubs`;
+
+    form.innerHTML = `
+        @csrf
+        <input type="hidden" name="club_id" value="${clubId}">
+        <input type="hidden" name="memb_license_number" value="${license}">
+    `;
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Confirmer la suppression d'un club
+function confirmRemoveClub(clubId, clubName) {
+    if (!confirm(`Êtes-vous sûr de vouloir retirer cet utilisateur du club "${clubName}" ?`)) {
+        return;
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/admin/users/${currentUserId}/clubs/${clubId}`;
+
+    form.innerHTML = `
+        @csrf
+        @method('DELETE')
+    `;
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
 function confirmDelete(userId, userName) {
     if (confirm(`Êtes-vous sûr de vouloir supprimer le compte de ${userName} ?\n\nCette action est irréversible.`)) {
         const form = document.getElementById('deleteForm');
@@ -768,6 +934,74 @@ document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
         closeEditModal();
         closeRoleModal();
+    }
+});
+
+// Système de notifications toast
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+
+    const colors = {
+        success: { bg: '#E8F5E9', border: '#44843C', text: '#2E7D32', icon: '#44843C' },
+        error: { bg: '#FFEBEE', border: '#D32F2F', text: '#C62828', icon: '#D32F2F' }
+    };
+
+    const color = colors[type];
+
+    toast.className = 'transform transition-all duration-300 ease-in-out translate-x-full opacity-0';
+    toast.innerHTML = `
+        <div class="flex items-center gap-3 px-6 py-4 rounded-xl shadow-2xl backdrop-blur-sm border-l-4 min-w-[320px] max-w-md"
+             style="background: ${color.bg}; border-color: ${color.border}; color: ${color.text};">
+            <div class="flex-shrink-0">
+                ${type === 'success' ? `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: ${color.icon};">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                ` : `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: ${color.icon};">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" x2="9" y1="9" y2="15"/>
+                        <line x1="9" x2="15" y1="9" y2="15"/>
+                    </svg>
+                `}
+            </div>
+            <p class="flex-1 font-medium text-sm">${message}</p>
+            <button onclick="this.parentElement.parentElement.remove()" class="flex-shrink-0 hover:opacity-70 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" x2="6" y1="6" y2="18"/>
+                    <line x1="6" x2="18" y1="6" y2="18"/>
+                </svg>
+            </button>
+        </div>
+    `;
+
+    container.appendChild(toast);
+
+    // Animation d'entrée
+    setTimeout(() => {
+        toast.classList.remove('translate-x-full', 'opacity-0');
+    }, 10);
+
+    // Auto-suppression après 5 secondes
+    setTimeout(() => {
+        toast.classList.add('translate-x-full', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
+}
+
+// Afficher les notifications au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    const successNotif = document.getElementById('success-notification');
+    const errorNotif = document.getElementById('error-notification');
+
+    if (successNotif) {
+        showToast(successNotif.textContent, 'success');
+    }
+
+    if (errorNotif) {
+        showToast(errorNotif.textContent, 'error');
     }
 });
 </script>
