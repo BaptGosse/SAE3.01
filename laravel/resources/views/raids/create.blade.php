@@ -33,23 +33,41 @@
                     @enderror
                 </div>
 
-                {{-- Club rattaché --}}
+                {{-- Responsable du raid --}}
                 <div class="md:col-span-2">
-                    <label for="club_id" class="block text-sm font-medium text-gray-700 mb-2">
-                        Club rattaché <span class="text-red-500">*</span>
+                    <label for="organizer_search" class="block text-sm font-medium text-gray-700 mb-2">
+                        Responsable du raid <span class="text-red-500">*</span>
                     </label>
-                    <select id="club_id" 
-                            name="club_id" 
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent @error('club_id') border-red-500 @enderror"
-                            required>
-                        <option value="">-- Sélectionnez un club --</option>
-                        @foreach($clubs as $club)
-                            <option value="{{ $club->club_id }}" {{ old('club_id') == $club->club_id ? 'selected' : '' }}>
-                                {{ $club->club_name }} - {{ $club->club_address }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('club_id')
+                    <input type="text" 
+                           id="organizer_search" 
+                           placeholder="Rechercher un utilisateur..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    <input type="hidden" id="organizer_id" name="organizer_id" value="{{ old('organizer_id') }}">
+                    <div id="organizer_results" class="mt-2 border border-gray-200 rounded-lg hidden max-h-48 overflow-y-auto"></div>
+                    <div id="selected_organizer" class="mt-2"></div>
+                    
+                    {{-- Invitation par email si non trouvé --}}
+                    <div id="email_invitation" class="mt-4 hidden">
+                        <p class="text-sm text-gray-600 mb-3">Personne non trouvée ? Invitez-la par email :</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <input type="text" 
+                                   name="organizer_firstname" 
+                                   placeholder="Prénom"
+                                   value="{{ old('organizer_firstname') }}"
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                            <input type="text" 
+                                   name="organizer_lastname" 
+                                   placeholder="Nom"
+                                   value="{{ old('organizer_lastname') }}"
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                            <input type="email" 
+                                   name="organizer_email" 
+                                   placeholder="Email"
+                                   value="{{ old('organizer_email') }}"
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        </div>
+                    </div>
+                    @error('organizer_email')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
                 </div>
@@ -186,7 +204,7 @@
                 {{-- Illustration --}}
                 <div class="md:col-span-2">
                     <label for="raid_image" class="block text-sm font-medium text-gray-700 mb-2">
-                        Illustration
+                        Illustration du raid
                     </label>
                     <input type="file" 
                            id="raid_image" 
@@ -215,4 +233,83 @@
     </form>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('organizer_search');
+    const resultsDiv = document.getElementById('organizer_results');
+    const selectedDiv = document.getElementById('selected_organizer');
+    const organizerIdInput = document.getElementById('organizer_id');
+    const emailInvitationDiv = document.getElementById('email_invitation');
+    let searchTimeout;
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+
+        if (query.length < 2) {
+            resultsDiv.classList.add('hidden');
+            emailInvitationDiv.classList.add('hidden');
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/api/raids/search-organizers?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        resultsDiv.classList.add('hidden');
+                        emailInvitationDiv.classList.remove('hidden');
+                    } else {
+                        emailInvitationDiv.classList.add('hidden');
+                        resultsDiv.innerHTML = data.map(user => `
+                            <div class="p-3 hover:bg-gray-100 cursor-pointer border-b" 
+                                 data-user-id="${user.id}" 
+                                 data-user-name="${user.name}" 
+                                 data-user-email="${user.email}">
+                                <div class="font-medium">${user.name}</div>
+                                <div class="text-sm text-gray-600">${user.email}</div>
+                            </div>
+                        `).join('');
+                        resultsDiv.classList.remove('hidden');
+                        
+                        // Ajouter les événements de clic
+                        resultsDiv.querySelectorAll('[data-user-id]').forEach(div => {
+                            div.addEventListener('click', function() {
+                                const id = this.getAttribute('data-user-id');
+                                const name = this.getAttribute('data-user-name');
+                                const email = this.getAttribute('data-user-email');
+                                selectOrganizer(id, name, email);
+                            });
+                        });
+                    }
+                })
+                .catch(error => console.error('Erreur:', error));
+        }, 300);
+    });
+
+    function selectOrganizer(id, name, email) {
+        organizerIdInput.value = id;
+        selectedDiv.innerHTML = `
+            <div class="flex items-center justify-between bg-green-100 p-3 rounded-lg">
+                <div>
+                    <div class="font-medium text-green-900">${name}</div>
+                    <div class="text-sm text-green-700">${email}</div>
+                </div>
+                <button type="button" class="text-red-600 hover:text-red-800" onclick="clearSelection()">
+                    ✕
+                </button>
+            </div>
+        `;
+        searchInput.value = '';
+        resultsDiv.classList.add('hidden');
+        emailInvitationDiv.classList.add('hidden');
+    }
+
+    window.clearSelection = function() {
+        organizerIdInput.value = '';
+        selectedDiv.innerHTML = '';
+    };
+});
+</script>
 @endsection

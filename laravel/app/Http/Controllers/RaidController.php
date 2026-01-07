@@ -4,45 +4,43 @@ namespace App\Http\Controllers;
 
 use App\Models\Club;
 use App\Models\Raid;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\View\View;
 
 class RaidController extends Controller
 {
-    /**
-     * Display a listing of the raids created by the authenticated user.
-     */
-    public function index()
+    public function index(): View
     {
-        // Vérifier que l'utilisateur est un responsable de club
         if (!Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
-        // Récupérer tous les raids créés par l'utilisateur connecté
-        $raids = Raid::where('user_id', Auth::id())
-            ->with(['club', 'races'])
+        // Récupérer les IDs des clubs dont l'utilisateur est propriétaire
+        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+
+        // Récupérer les raids associés à ces clubs
+        $raids = Raid::query()
+            ->whereIn('club_id', $clubIds)
+            ->with(['club', 'races', 'organizer'])
             ->orderBy('raid_start', 'desc')
             ->get();
 
         return view('raids.index', compact('raids'));
     }
 
-    /**
-     * Show the form for creating a new raid.
-     */
-    public function create()
+    public function create(): View
     {
-        // Vérifier que l'utilisateur est un responsable de club
         if (!Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
-        // Récupérer les clubs gérés par l'utilisateur
         $clubs = Auth::user()->ownedClubs;
 
-        // Si l'utilisateur ne gère aucun club
         if ($clubs->isEmpty()) {
             return redirect()->route('home')
                 ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
@@ -51,33 +49,34 @@ class RaidController extends Controller
         return view('raids.create', compact('clubs'));
     }
 
-    /**
-     * Store a newly created raid in storage.
-     */
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        // Vérifier que l'utilisateur est un responsable de club
         if (!Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
-        // Validation des données
         $validated = $request->validate([
-            'raid_name' => 'required|string|max:32',
-            'club_id' => 'required|exists:vik_club,club_id',
-            'raid_start_insc' => 'required|date|before:raid_end_insc',
-            'raid_end_insc' => 'required|date|before:raid_start',
-            'raid_start' => 'required|date|before:raid_end',
-            'raid_end' => 'required|date|after:raid_start',
-            'raid_contact_info' => 'required|string|max:64',
-            'raid_website' => 'nullable|url|max:255',
-            'raid_address' => 'nullable|string|max:64',
-            'raid_image' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:2048',
+            'raid_name' => ['required', 'string', 'max:32'],
+            'organizer_id' => ['nullable', 'exists:vik_user,user_id'],
+            'organizer_email' => ['nullable', 'email', 'required_without:organizer_id'],
+            'organizer_firstname' => ['nullable', 'string', 'required_with:organizer_email'],
+            'organizer_lastname' => ['nullable', 'string', 'required_with:organizer_email'],
+            'raid_start_insc' => ['required', 'date', 'before:raid_end_insc'],
+            'raid_end_insc' => ['required', 'date', 'before:raid_start'],
+            'raid_start' => ['required', 'date', 'before:raid_end'],
+            'raid_end' => ['required', 'date', 'after:raid_start'],
+            'raid_contact_info' => ['required', 'string', 'max:64'],
+            'raid_website' => ['nullable', 'url', 'max:255'],
+            'raid_address' => ['nullable', 'string', 'max:64'],
+            'raid_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:2048'],
         ], [
             'raid_name.required' => 'Le nom du raid est obligatoire.',
             'raid_name.max' => 'Le nom du raid ne peut pas dépasser 32 caractères.',
-            'club_id.required' => 'Vous devez sélectionner un club.',
-            'club_id.exists' => 'Le club sélectionné n\'existe pas.',
+            'organizer_id.exists' => 'Le responsable sélectionné n\'existe pas.',
+            'organizer_email.email' => 'L\'email doit être valide.',
+            'organizer_email.required_without' => 'Vous devez sélectionner un responsable ou entrer un email.',
+            'organizer_firstname.required_with' => 'Le prénom est obligatoire si vous entrez un email.',
+            'organizer_lastname.required_with' => 'Le nom est obligatoire si vous entrez un email.',
             'raid_start_insc.required' => 'La date de début d\'inscription est obligatoire.',
             'raid_start_insc.before' => 'La date de début d\'inscription doit être avant la date de fin.',
             'raid_end_insc.required' => 'La date de fin d\'inscription est obligatoire.',
@@ -96,27 +95,27 @@ class RaidController extends Controller
             'raid_image.max' => 'L\'image ne peut pas dépasser 2 Mo.',
         ]);
 
-        // Vérifier que le club appartient bien à l'utilisateur
-        $club = Club::findOrFail($validated['club_id']);
-        if ($club->user_id !== Auth::id()) {
-            abort(403, 'Vous ne pouvez créer un raid que pour vos propres clubs.');
+        // Récupérer le premier club du responsable
+        $club = Auth::user()->ownedClubs->first();
+        
+        if (!$club) {
+            return redirect()->route('raids.create')
+                ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
         }
 
-        // Gestion de l'upload de l'image
         $imagePath = null;
         if ($request->hasFile('raid_image')) {
             $file = $request->file('raid_image');
-            // Générer un nom unique pour le fichier
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            // Stocker dans public/images/raids
+            $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $file->move(public_path('images/raids'), $filename);
             $imagePath = $filename;
         }
 
-        // Créer le raid
+        $organizerId = $validated['organizer_id'] ?? Auth::id();
+
         $raid = Raid::create([
-            'user_id' => Auth::id(),
-            'club_id' => $validated['club_id'],
+            'user_id' => $organizerId,
+            'club_id' => $club->club_id,
             'raid_name' => $validated['raid_name'],
             'raid_start_insc' => $validated['raid_start_insc'],
             'raid_end_insc' => $validated['raid_end_insc'],
@@ -128,54 +127,73 @@ class RaidController extends Controller
             'raid_image' => $imagePath,
         ]);
 
+        if (!$validated['organizer_id'] && $validated['organizer_email']) {
+            Mail::to($validated['organizer_email'])->send(
+                new \App\Mail\RaidOrganizerInvitation(
+                    $raid,
+                    [
+                        'firstname' => $validated['organizer_firstname'],
+                        'lastname' => $validated['organizer_lastname'],
+                        'email' => $validated['organizer_email'],
+                    ],
+                    Auth::user()
+                )
+            );
+
+            return redirect()->route('raids.index')
+                ->with('success', 'Le raid a été créé avec succès ! Une invitation a été envoyée à '.$validated['organizer_email'].'.');
+        }
+
         return redirect()->route('raids.index')
             ->with('success', 'Le raid a été créé avec succès !');
     }
 
-    /**
-     * Show the form for editing the specified raid.
-     */
-    public function edit(Raid $raid)
+    public function edit(Raid $raid): View
     {
-        // Vérifier que l'utilisateur est le créateur du raid
-        if ($raid->user_id !== Auth::id()) {
-            abort(403, 'Vous ne pouvez modifier que vos propres raids.');
+        // Vérifier que le raid appartient à un club du responsable connecté
+        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+        
+        if (!$clubIds->contains($raid->club_id)) {
+            abort(403, 'Vous ne pouvez modifier que les raids de vos clubs.');
         }
 
-        // Récupérer les clubs gérés par l'utilisateur
         $clubs = Auth::user()->ownedClubs;
 
         return view('raids.edit', compact('raid', 'clubs'));
     }
 
-    /**
-     * Update the specified raid in storage.
-     */
-    public function update(Request $request, Raid $raid)
+    public function update(Request $request, Raid $raid): RedirectResponse
     {
-        // Vérifier que l'utilisateur est le créateur du raid
-        if ($raid->user_id !== Auth::id()) {
-            abort(403, 'Vous ne pouvez modifier que vos propres raids.');
+        // Vérifier que le raid appartient à un club du responsable connecté
+        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+        
+        if (!$clubIds->contains($raid->club_id)) {
+            abort(403, 'Vous ne pouvez modifier que les raids de vos clubs.');
         }
 
-        // Validation des données
         $validated = $request->validate([
-            'raid_name' => 'required|string|max:32',
-            'club_id' => 'required|exists:vik_club,club_id',
-            'raid_start_insc' => 'required|date|before:raid_end_insc',
-            'raid_end_insc' => 'required|date|before:raid_start',
-            'raid_start' => 'required|date|before:raid_end',
-            'raid_end' => 'required|date|after:raid_start',
-            'raid_contact_info' => 'required|string|max:64',
-            'raid_website' => 'nullable|url|max:255',
-            'raid_address' => 'nullable|string|max:64',
-            'raid_image' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:2048',
-            'remove_image' => 'nullable|boolean',
+            'raid_name' => ['required', 'string', 'max:32'],
+            'organizer_id' => ['nullable', 'exists:vik_user,user_id'],
+            'organizer_email' => ['nullable', 'email', 'required_without:organizer_id'],
+            'organizer_firstname' => ['nullable', 'string', 'required_with:organizer_email'],
+            'organizer_lastname' => ['nullable', 'string', 'required_with:organizer_email'],
+            'raid_start_insc' => ['required', 'date', 'before:raid_end_insc'],
+            'raid_end_insc' => ['required', 'date', 'before:raid_start'],
+            'raid_start' => ['required', 'date', 'before:raid_end'],
+            'raid_end' => ['required', 'date', 'after:raid_start'],
+            'raid_contact_info' => ['required', 'string', 'max:64'],
+            'raid_website' => ['nullable', 'url', 'max:255'],
+            'raid_address' => ['nullable', 'string', 'max:64'],
+            'raid_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
         ], [
             'raid_name.required' => 'Le nom du raid est obligatoire.',
             'raid_name.max' => 'Le nom du raid ne peut pas dépasser 32 caractères.',
-            'club_id.required' => 'Vous devez sélectionner un club.',
-            'club_id.exists' => 'Le club sélectionné n\'existe pas.',
+            'organizer_id.exists' => 'Le responsable sélectionné n\'existe pas.',
+            'organizer_email.email' => 'L\'email doit être valide.',
+            'organizer_email.required_without' => 'Vous devez sélectionner un responsable ou entrer un email.',
+            'organizer_firstname.required_with' => 'Le prénom est obligatoire si vous entrez un email.',
+            'organizer_lastname.required_with' => 'Le nom est obligatoire si vous entrez un email.',
             'raid_start_insc.required' => 'La date de début d\'inscription est obligatoire.',
             'raid_start_insc.before' => 'La date de début d\'inscription doit être avant la date de fin.',
             'raid_end_insc.required' => 'La date de fin d\'inscription est obligatoire.',
@@ -194,69 +212,106 @@ class RaidController extends Controller
             'raid_image.max' => 'L\'image ne peut pas dépasser 2 Mo.',
         ]);
 
-        // Vérifier que le club appartient bien à l'utilisateur
-        $club = Club::findOrFail($validated['club_id']);
-        if ($club->user_id !== Auth::id()) {
-            abort(403, 'Vous ne pouvez associer un raid qu\'à vos propres clubs.');
-        }
-
-        // Gestion de la suppression de l'image
         if ($request->has('remove_image') && $request->remove_image) {
-            if ($raid->raid_image && file_exists(public_path('images/raids/' . $raid->raid_image))) {
-                unlink(public_path('images/raids/' . $raid->raid_image));
+            if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+                unlink(public_path('images/raids/'.$raid->raid_image));
             }
             $validated['raid_image'] = null;
-        }
-        // Gestion de l'upload d'une nouvelle image
-        elseif ($request->hasFile('raid_image')) {
-            // Supprimer l'ancienne image si elle existe
-            if ($raid->raid_image && file_exists(public_path('images/raids/' . $raid->raid_image))) {
-                unlink(public_path('images/raids/' . $raid->raid_image));
+        } elseif ($request->hasFile('raid_image')) {
+            if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+                unlink(public_path('images/raids/'.$raid->raid_image));
             }
-            
+
             $file = $request->file('raid_image');
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $file->move(public_path('images/raids'), $filename);
             $validated['raid_image'] = $filename;
         } else {
-            // Garder l'image actuelle
             unset($validated['raid_image']);
         }
 
-        // Supprimer remove_image des données à mettre à jour
         unset($validated['remove_image']);
+        unset($validated['organizer_email']);
+        unset($validated['organizer_firstname']);
+        unset($validated['organizer_lastname']);
 
-        // Mettre à jour le raid
+        if ($validated['organizer_id']) {
+            $validated['user_id'] = $validated['organizer_id'];
+        }
+        unset($validated['organizer_id']);
+
         $raid->update($validated);
+
+        if (!$request->organizer_id && $request->organizer_email) {
+            Mail::to($request->organizer_email)->send(
+                new \App\Mail\RaidOrganizerInvitation(
+                    $raid,
+                    [
+                        'firstname' => $request->organizer_firstname,
+                        'lastname' => $request->organizer_lastname,
+                        'email' => $request->organizer_email,
+                    ],
+                    Auth::user()
+                )
+            );
+
+            return redirect()->route('raids.index')
+                ->with('success', 'Le raid a été modifié avec succès ! Une invitation a été envoyée à '.$request->organizer_email.'.');
+        }
 
         return redirect()->route('raids.index')
             ->with('success', 'Le raid a été modifié avec succès !');
     }
 
-    /**
-     * Remove the specified raid from storage.
-     */
-    public function destroy(Raid $raid)
+    public function destroy(Raid $raid): RedirectResponse
     {
-        // Vérifier que l'utilisateur est le créateur du raid
-        if ($raid->user_id !== Auth::id()) {
-            abort(403, 'Vous ne pouvez supprimer que vos propres raids.');
+        // Vérifier que le raid appartient à un club du responsable connecté
+        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+        
+        if (!$clubIds->contains($raid->club_id)) {
+            abort(403, 'Vous ne pouvez supprimer que les raids de vos clubs.');
         }
 
-        // Vérifier si le raid a des courses associées
         if ($raid->races()->count() > 0) {
             return redirect()->route('raids.index')
                 ->with('error', 'Impossible de supprimer ce raid car il contient des courses.');
         }
 
-        // Supprimer l'image si elle existe
-        if ($raid->raid_image && file_exists(public_path('images/raids/' . $raid->raid_image))) {
-            unlink(public_path('images/raids/' . $raid->raid_image));
+        if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+            unlink(public_path('images/raids/'.$raid->raid_image));
         }
 
         $raid->delete();
 
         return redirect()->route('raids.index')
             ->with('success', 'Le raid a été supprimé avec succès.');
+    }
+
+    public function searchOrganizers(Request $request): JsonResponse
+    {
+        $query = $request->input('q', '');
+
+        if (strlen($query) < 2) {
+            return response()->json([]);
+        }
+
+        $users = User::query()
+            ->where(function ($q) use ($query) {
+                $q->where('user_firstname', 'LIKE', "%{$query}%")
+                    ->orWhere('user_name', 'LIKE', "%{$query}%")
+                    ->orWhere('user_email', 'LIKE', "%{$query}%");
+            })
+            ->select('user_id', 'user_firstname', 'user_name', 'user_email')
+            ->limit(10)
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'id' => $user->user_id,
+                    'name' => "{$user->user_firstname} {$user->user_name}",
+                    'email' => $user->user_email,
+                ];
+            });
+
+        return response()->json($users);
     }
 }
