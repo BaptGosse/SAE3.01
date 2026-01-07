@@ -23,10 +23,8 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
-        static $counter = 1;
-
         return [
-            'user_id' => 'USR'.str_pad((string) $counter++, 3, '0', STR_PAD_LEFT),
+            'user_id' => 'USR_'.uniqid(), // Use uniqid to ensure unique IDs across tests
             'user_firstname' => fake()->firstName(),
             'user_name' => fake()->lastName(),
             'user_email' => fake()->unique()->safeEmail(),

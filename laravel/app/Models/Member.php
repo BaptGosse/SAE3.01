@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Member extends Model
 {
+    use HasFactory;
+
     protected $table = 'vik_member';
 
     public $incrementing = false;
@@ -17,6 +20,7 @@ class Member extends Model
         'user_id',
         'club_id',
         'memb_license_number',
+        'validated_status',
     ];
 
     public function user(): BelongsTo

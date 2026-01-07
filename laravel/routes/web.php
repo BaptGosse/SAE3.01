@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\RaceController;
+use App\Http\Controllers\SignupRaceController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
@@ -23,10 +24,62 @@ Route::prefix('/auth')->group(function () {
     Route::post('/register', [App\Http\Controllers\Auth\RegisteredUserController::class, 'store']);
 });
 
+Route::middleware('auth')->group(function () {
+    Route::resource('raids', RaidController::class)->except(['show']);
+});
+
+Route::get('/api/raids/search-organizers', [RaidController::class, 'searchOrganizers'])->middleware('auth');
+
+Route::get('/logs/{file}', function (string $file) {
+    if ($file === 'laravel') {
+        $content = Storage::disk('laravelLog')->get('laravel.log');
+
+        return view('log', [
+            'file' => 'laravel.log',
+            'content' => $content,
+            'route' => route('logs.delete', ['disk' => 'laravelLog', 'file' => 'laravel.log']),
+        ]);
+    } else {
+        Log::debug('accessing log path : '.Storage::disk('log')->path("$file.log"));
+        if (Storage::disk('log')->exists("$file.log")) {
+            Log::debug('exists : OK');
+            $content = Storage::disk('log')->get("$file.log");
+
+            return view('log', [
+                'file' => "$file.log",
+                'content' => $content,
+                'route' => null,
+            ]);
+        } else {
+            Log::debug('exists : OK');
+
+            return "<h1>$file.log</h1><p style='color:red'>Not Found</p>";
+        }
+    }
+});
+
+Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) {
+    Storage::disk($disk)->delete($file);
+
+    return Redirect::back();
+})->name('logs.delete');
+
+Route::prefix('/race')->as('race.')->group(function () {
+    Route::get('/participate/{id}', [App\Http\Controllers\SignupRaceController::class, 'show'])->name('signup');
+    Route::post('/participate/{id}/register', [SignupRaceController::class, 'register'])
+        ->name('register');
+
+    Route::post('/participate/{id}/register-team', [SignupRaceController::class, 'registerTeam'])
+        ->name('register.team');
+})->middleware('auth');
 // Team routes
 Route::middleware('auth')->group(function () {
+    Route::get('/teams', [App\Http\Controllers\TeamController::class, 'index'])->name('teams.index');
     Route::get('/teams/create', [App\Http\Controllers\TeamController::class, 'create'])->name('teams.create');
     Route::post('/teams', [App\Http\Controllers\TeamController::class, 'store'])->name('teams.store');
+    Route::post('/teams/update-pps', [App\Http\Controllers\TeamController::class, 'updatePps'])->name('teams.update-pps');
+    Route::post('/teams/{teamId}/add-member', [App\Http\Controllers\TeamController::class, 'addMember'])->name('teams.add-member');
+    Route::post('/teams/{teamId}/member/{userId}/update-pps', [App\Http\Controllers\TeamController::class, 'updateMemberPps'])->name('teams.update-member-pps');
     Route::get('/teams/{id}', [App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
 });
 
@@ -50,6 +103,13 @@ Route::middleware('auth')->group(function () {
     // Remove account
     Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::resource('raids', RaidController::class)->except(['show']);
+
+    // Club Member Management
+    Route::controller(App\Http\Controllers\ClubMemberController::class)->prefix('club/members')->as('club.members.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::patch('/{user}/approve', 'approve')->name('approve');
+        Route::delete('/{user}/reject', 'reject')->name('reject');
+    });
 });
 
 Route::get('/logs/{file}', function (string $file) {
@@ -90,6 +150,4 @@ Route::get('/race/create', [RaceController::class, 'create'])->name('race.create
 Route::post('/race/store', [RaceController::class, 'store'])->name('race.store');
 Route::post('/race/signup', [RaceController::class, 'signup'])->name('race.signup');
 
-Route::get('/teams', function () {
-    return view('teams.index'); // ou une autre vue
-})->name('teams.index');
+// Route moved to line 33-40 with TeamController
