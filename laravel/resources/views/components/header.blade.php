@@ -24,36 +24,36 @@
 
             @if(auth()->user()->isClubManager())
                 <a href="{{ route('raids.index') }}" class="text-white font-medium hover:underline border-l border-white/30 pl-6">
-                    Gestion Club (Raids)
+                    Gestion raids
                 </a>
             @endif
 
             @if(auth()->user()->isRaidOrganizer())
                 <a href="{{ route('raids.organizer') }}" class="text-white font-medium hover:underline border-l border-white/30 pl-6">
-                    Gestion Sportive (Courses)
+                    Gestion sportive (Courses)
                 </a>
             @endif
 
             @if(auth()->user()->isRaceOrganizer())
                 <a href="{{ route('my-races.index') }}"
-                   class="text-white font-medium hover:underline">
+                   class="text-white font-medium hover:underline border-l border-white/30 pl-6">
                     Mes courses
                 </a>
             @endif
 
             @if(auth()->check() && auth()->user()->isClubManager())
                 <a href="{{ route('club.members.index') }}"
-                   class="text-white font-medium hover:underline">
+                   class="text-white font-medium hover:underline border-l border-white/30 pl-6"">
                     Gestion du club
                 </a>
             @endif
 
             <a href="{{ route('dashboard') }}">
                 <div class="flex items-center gap-2 group cursor-default">
-                    <span class="text-white font-medium group-hover:underline">Mon compte</span>
+                    <span class="text-white font-medium hover:underline border-l border-white/30 pl-6">Mon compte</span>
                     <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden">
                         <img src="{{ auth()->user()->profile_photo_path ? asset('storage/' . auth()->user()->profile_photo_path) : asset('images/avatar.jpg') }}"
-                             alt="Avatar" 
+                             alt="Avatar"
                              class="w-full h-full object-cover"
                              onerror="this.src='{{ asset('images/default-user.jpg') }}';">
 
@@ -64,7 +64,7 @@
             <form method="POST" action="{{ route('logout') }}" class="ml-2">
 
                 @csrf
-                <button type="submit" class="text-white text-sm opacity-80 hover:opacity-100 hover:underline">
+                <button type="submit" class="text-white font-medium hover:underline border-l border-white/30 pl-6"">
                     Déconnexion
                 </button>
             </form>
