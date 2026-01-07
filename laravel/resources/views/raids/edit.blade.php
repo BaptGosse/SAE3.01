@@ -5,12 +5,12 @@
     
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">Modifier le raid</h1>
-        <p class="text-gray-600 mt-1">{{ $raid->raid_name }}</p>
+        <p class="text-gray-600 mt-1">Modifiez les informations de votre raid</p>
     </div>
 
-    <form action="{{ route('raids.update', $raid) }}" method="POST" class="bg-white rounded-xl shadow-md p-8">
+    <form action="{{ route('raids.update', $raid) }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl shadow-md p-8">
         @csrf
-        @method('PUT')
+        @method('PATCH')
 
         {{-- Informations générales --}}
         <div class="mb-8">
@@ -34,23 +34,54 @@
                     @enderror
                 </div>
 
-                {{-- Club rattaché --}}
+                {{-- Responsable du raid --}}
                 <div class="md:col-span-2">
-                    <label for="club_id" class="block text-sm font-medium text-gray-700 mb-2">
-                        Club rattaché <span class="text-red-500">*</span>
+                    <label for="organizer_search" class="block text-sm font-medium text-gray-700 mb-2">
+                        Responsable du raid <span class="text-red-500">*</span>
                     </label>
-                    <select id="club_id" 
-                            name="club_id" 
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent @error('club_id') border-red-500 @enderror"
-                            required>
-                        <option value="">-- Sélectionnez un club --</option>
-                        @foreach($clubs as $club)
-                            <option value="{{ $club->club_id }}" {{ old('club_id', $raid->club_id) == $club->club_id ? 'selected' : '' }}>
-                                {{ $club->club_name }} - {{ $club->club_address }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('club_id')
+                    <input type="text" 
+                           id="organizer_search" 
+                           placeholder="Rechercher un utilisateur..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    <input type="hidden" id="organizer_id" name="organizer_id" value="{{ old('organizer_id', $raid->user_id) }}">
+                    <div id="organizer_results" class="mt-2 border border-gray-200 rounded-lg hidden max-h-48 overflow-y-auto"></div>
+                    <div id="selected_organizer" class="mt-2">
+                        @if($raid->organizer)
+                            <div class="flex items-center justify-between bg-green-100 p-3 rounded-lg">
+                                <div>
+                                    <div class="font-medium text-green-900">{{ $raid->organizer->user_firstname }} {{ $raid->organizer->user_name }}</div>
+                                    <div class="text-sm text-green-700">{{ $raid->organizer->user_email }}</div>
+                                </div>
+                                <button type="button" onclick="clearSelection()" 
+                                        class="text-red-600 hover:text-red-800">
+                                    ✕
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                    
+                    {{-- Invitation par email si non trouvé --}}
+                    <div id="email_invitation" class="mt-4 hidden">
+                        <p class="text-sm text-gray-600 mb-3">Personne non trouvée ? Invitez-la par email :</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <input type="text" 
+                                   name="organizer_firstname" 
+                                   placeholder="Prénom"
+                                   value="{{ old('organizer_firstname') }}"
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                            <input type="text" 
+                                   name="organizer_lastname" 
+                                   placeholder="Nom"
+                                   value="{{ old('organizer_lastname') }}"
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                            <input type="email" 
+                                   name="organizer_email" 
+                                   placeholder="Email"
+                                   value="{{ old('organizer_email') }}"
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        </div>
+                    </div>
+                    @error('organizer_email')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
                 </div>
@@ -187,16 +218,35 @@
                 {{-- Illustration --}}
                 <div class="md:col-span-2">
                     <label for="raid_image" class="block text-sm font-medium text-gray-700 mb-2">
-                        Illustration (nom du fichier)
+                        Illustration du raid
                     </label>
-                    <input type="text" 
+                    
+                    @if($raid->raid_image)
+                        <div class="mb-4 flex items-center gap-4">
+                            <img src="{{ asset('images/raids/' . $raid->raid_image) }}" 
+                                 alt="Image actuelle" 
+                                 class="w-32 h-32 object-cover rounded-lg border border-gray-300">
+                            <div>
+                                <p class="text-sm text-gray-600 mb-2">Image actuelle</p>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" 
+                                           name="remove_image" 
+                                           value="1"
+                                           class="rounded border-gray-300 text-red-600 focus:ring-red-500">
+                                    <span class="text-sm text-red-600">Supprimer l'image</span>
+                                </label>
+                            </div>
+                        </div>
+                    @endif
+                    
+                    <input type="file" 
                            id="raid_image" 
                            name="raid_image" 
-                           value="{{ old('raid_image', $raid->raid_image) }}"
-                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent @error('raid_image') border-red-500 @enderror"
-                           maxlength="255"
-                           placeholder="raid-image.jpg">
-                    <p class="text-gray-500 text-xs mt-1">Le fichier doit être placé dans le dossier public/images/</p>
+                           accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent @error('raid_image') border-red-500 @enderror">
+                    <p class="text-gray-500 text-xs mt-1">
+                        {{ $raid->raid_image ? 'Choisir une nouvelle image' : 'Formats acceptés' }} : JPEG, JPG, PNG, GIF, WEBP (max 2 Mo)
+                    </p>
                     @error('raid_image')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
@@ -218,4 +268,83 @@
     </form>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('organizer_search');
+    const resultsDiv = document.getElementById('organizer_results');
+    const selectedDiv = document.getElementById('selected_organizer');
+    const organizerIdInput = document.getElementById('organizer_id');
+    const emailInvitationDiv = document.getElementById('email_invitation');
+    let searchTimeout;
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+
+        if (query.length < 2) {
+            resultsDiv.classList.add('hidden');
+            emailInvitationDiv.classList.add('hidden');
+            return;
+        }
+
+        searchTimeout = setTimeout(() => {
+            fetch(`/api/raids/search-organizers?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        resultsDiv.classList.add('hidden');
+                        emailInvitationDiv.classList.remove('hidden');
+                    } else {
+                        emailInvitationDiv.classList.add('hidden');
+                        resultsDiv.innerHTML = data.map(user => `
+                            <div class="p-3 hover:bg-gray-100 cursor-pointer border-b" 
+                                 data-user-id="${user.id}" 
+                                 data-user-name="${user.name}" 
+                                 data-user-email="${user.email}">
+                                <div class="font-medium">${user.name}</div>
+                                <div class="text-sm text-gray-600">${user.email}</div>
+                            </div>
+                        `).join('');
+                        resultsDiv.classList.remove('hidden');
+                        
+                        // Ajouter les événements de clic
+                        resultsDiv.querySelectorAll('[data-user-id]').forEach(div => {
+                            div.addEventListener('click', function() {
+                                const id = this.getAttribute('data-user-id');
+                                const name = this.getAttribute('data-user-name');
+                                const email = this.getAttribute('data-user-email');
+                                selectOrganizer(id, name, email);
+                            });
+                        });
+                    }
+                })
+                .catch(error => console.error('Erreur:', error));
+        }, 300);
+    });
+
+    function selectOrganizer(id, name, email) {
+        organizerIdInput.value = id;
+        selectedDiv.innerHTML = `
+            <div class="flex items-center justify-between bg-green-100 p-3 rounded-lg">
+                <div>
+                    <div class="font-medium text-green-900">${name}</div>
+                    <div class="text-sm text-green-700">${email}</div>
+                </div>
+                <button type="button" class="text-red-600 hover:text-red-800" onclick="clearSelection()">
+                    ✕
+                </button>
+            </div>
+        `;
+        searchInput.value = '';
+        resultsDiv.classList.add('hidden');
+        emailInvitationDiv.classList.add('hidden');
+    }
+
+    window.clearSelection = function() {
+        organizerIdInput.value = '';
+        selectedDiv.innerHTML = '';
+    };
+});
+</script>
 @endsection

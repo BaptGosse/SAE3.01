@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Raid extends Model
 {
     use HasFactory;
+
     protected $table = 'vik_raid';
 
     protected $primaryKey = 'raid_id';

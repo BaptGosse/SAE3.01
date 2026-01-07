@@ -1,0 +1,162 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
+    <div class="max-w-7xl mx-auto">
+        
+        <div class="mb-8">
+            <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#4a342e] hover:text-[#6b4f45] transition">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Retour
+            </a>
+        </div>
+
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Vérification de la course</h1>
+            <p class="text-xl text-gray-600">{{ $race->race_name }}</p>
+            <p class="text-gray-500 mt-2">{{ $race->raid->raid_name }} - {{ Carbon\Carbon::parse($race->race_start)->format('d/m/Y à H:i') }}</p>
+        </div>
+
+        @if(session('success'))
+            <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6 rounded-lg">
+                <p class="text-green-800 font-semibold">{{ session('success') }}</p>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-lg">
+                <p class="text-red-800 font-semibold">{{ session('error') }}</p>
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="text-center">
+                    <div class="text-4xl font-bold text-[#4a342e] mb-2">{{ $validationResults['teams_count'] }}</div>
+                    <div class="text-gray-600">Équipes inscrites</div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="text-center">
+                    <div class="text-4xl font-bold text-[#4a342e] mb-2">{{ $validationResults['total_participants'] }}</div>
+                    <div class="text-gray-600">Participants totaux</div>
+                    <div class="text-sm text-gray-500 mt-2">
+                        (Min: {{ $race->race_min_participant }} / Max: {{ $race->race_max_participant }})
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="text-center">
+                    @if($validationResults['is_valid'])
+                        <div class="text-4xl mb-2">✅</div>
+                        <div class="text-green-600 font-bold">Course valide</div>
+                    @else
+                        <div class="text-4xl mb-2">⚠️</div>
+                        <div class="text-red-600 font-bold">Problèmes détectés</div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        @if(count($validationResults['errors']) > 0)
+            <div class="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-8">
+                <h2 class="text-2xl font-bold text-red-800 mb-4 flex items-center gap-2">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    Erreurs bloquantes
+                </h2>
+                <ul class="space-y-2">
+                    @foreach($validationResults['errors'] as $error)
+                        <li class="flex items-start gap-2">
+                            <span class="text-red-600 font-bold">•</span>
+                            <span class="text-red-800">{{ $error }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if(count($validationResults['warnings']) > 0)
+            <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6 mb-8">
+                <h2 class="text-2xl font-bold text-yellow-800 mb-4 flex items-center gap-2">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    Avertissements
+                </h2>
+                <ul class="space-y-2">
+                    @foreach($validationResults['warnings'] as $warning)
+                        <li class="flex items-start gap-2">
+                            <span class="text-yellow-600 font-bold">•</span>
+                            <span class="text-yellow-800">{{ $warning }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <h2 class="text-3xl font-bold text-[#4a342e] mb-6">Liste des équipes</h2>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b-2 border-gray-200">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase">Équipe</th>
+                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Capitaine</th>
+                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Participants</th>
+                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Dossard</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        @forelse($race->teams as $team)
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 font-bold text-gray-900">{{ $team->team_name }}</td>
+                            <td class="px-6 py-4 text-center text-gray-700">
+                                {{ $team->captain->user_firstname }} {{ $team->captain->user_name }}
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="inline-block bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-bold text-sm">
+                                    {{ $team->participants->count() }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                @if($team->team_bib_number && !is_numeric($team->team_bib_number))
+                                    <span class="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full font-mono font-bold text-sm">
+                                        {{ $team->team_bib_number }}
+                                    </span>
+                                @else
+                                    <span class="text-gray-400 italic">Non généré</span>
+                                @endif
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-8 text-center text-gray-500">
+                                Aucune équipe inscrite
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($validationResults['is_valid'] && $race->teams->count() > 0)
+                <div class="mt-8 flex justify-center">
+                    <form method="POST" action="{{ route('race.generate-bibs', $race->race_id) }}" onsubmit="return confirm('Confirmer la génération des dossards pour toutes les équipes ?')">
+                        @csrf
+                        <button type="submit" class="px-8 py-4 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white rounded-lg font-bold text-lg hover:opacity-90 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                            🎫 Générer tous les dossards
+                        </button>
+                    </form>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+@endsection

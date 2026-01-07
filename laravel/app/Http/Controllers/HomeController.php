@@ -2,32 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Raid;
 use App\Models\Race;
+use App\Models\Raid;
+use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            
+
             if ($request->has('page_raids')) {
                 $raids = Raid::orderBy('raid_start', 'asc')->paginate(3, ['*'], 'page_raids');
-                
+
                 $data = $raids->getCollection()->transform(function ($raid) {
                     return [
-                        'id' => $raid->raid_id, // <--- AJOUTE CETTE LIGNE (L'ID EST CRUCIAL)
+                        'id' => $raid->raid_id,
                         'name' => $raid->raid_name,
                         'address' => $raid->raid_address ?? 'Lieu à définir',
                         'date' => $raid->raid_start->format('d/m/Y'),
-                        'image' => $raid->raid_image ? asset('images/' . $raid->raid_image) : asset('images/default.jpg'),
+                        'image' => $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/default.jpg'),
+                        
+                        'is_admin' => auth()->check() && auth()->user()->isAdmin(),
                     ];
                 });
 
                 return response()->json([
                     'data' => $data,
-                    'hasMore' => $raids->hasMorePages()
+                    'hasMore' => $raids->hasMorePages(),
                 ]);
             }
 
@@ -38,7 +40,7 @@ class HomeController extends Controller
                     return [
                         'name' => $race->race_name,
                         'difficulty' => $race->race_difficulty,
-                        'participants' => $race->race_min_participant . ' - ' . $race->race_max_participant,
+                        'participants' => $race->race_min_participant.' - '.$race->race_max_participant,
                         'time' => $race->race_start->format('H:i'),
                         'date_day' => $race->race_start->format('d M'),
                         'auth' => auth()->check(),
@@ -47,7 +49,7 @@ class HomeController extends Controller
 
                 return response()->json([
                     'data' => $data,
-                    'hasMore' => $races->hasMorePages()
+                    'hasMore' => $races->hasMorePages(),
                 ]);
             }
         }
@@ -56,7 +58,7 @@ class HomeController extends Controller
         $racesQuery = Race::query();
 
         if ($request->filled('location')) {
-            $search = '%' . $request->location . '%';
+            $search = '%'.$request->location.'%';
             $raidsQuery->where('raid_address', 'like', $search);
             $racesQuery->where('race_address', 'like', $search);
         }
@@ -77,4 +79,14 @@ class HomeController extends Controller
 
         return view('raid.show', compact('raid'));
     }
+
+    public function stats($id){
+    $raid = \App\Models\Raid::with('races.teams.user')->findOrFail($id);
+
+    if (!auth()->user()->isAdmin()) {
+        abort(403, 'Accès non autorisé');
+    }
+
+    return view('raid.stats', compact('raid'));
+}
 }

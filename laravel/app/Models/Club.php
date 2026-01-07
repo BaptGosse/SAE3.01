@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Club extends Model
 {
     use HasFactory;
+
     protected $table = 'vik_club';
 
     protected $primaryKey = 'club_id';

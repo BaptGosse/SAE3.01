@@ -1,0 +1,774 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="container mx-auto px-6 py-8">
+
+    {{-- Header --}}
+    <div class="mb-8">
+        <div class="flex items-center gap-3 mb-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-800">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <h1 class="text-3xl font-bold text-gray-900">Gestion des Utilisateurs</h1>
+        </div>
+        <p class="text-gray-600">Administration des utilisateurs et de leurs informations</p>
+    </div>
+
+    {{-- Messages de succès --}}
+    @if(session('success'))
+        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #E8F5E9; border-color: #44843C; color: #2E7D32;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- Messages d'erreur --}}
+    @if(session('error'))
+        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #FFEBEE; border-color: #D32F2F; color: #C62828;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="15" x2="9" y1="9" y2="15"/>
+                <line x1="9" x2="15" y1="9" y2="15"/>
+            </svg>
+            {{ session('error') }}
+        </div>
+    @endif
+
+    {{-- Statistiques rapides --}}
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #1976D2;">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600 text-sm font-medium">Total Utilisateurs</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->count() }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #D32F2F;">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600 text-sm font-medium">Administrateurs</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isAdmin())->count() }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #D32F2F;">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #FBC02D;">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600 text-sm font-medium">Gestionnaires Club</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isClubManager())->count() }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #5D4037;">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600 text-sm font-medium">Organisateurs Raid</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isRaidOrganizer())->count() }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                    <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #44843C;">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-600 text-sm font-medium">Utilisateurs Licenciés</p>
+                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->hasLicence())->count() }}</p>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                    <rect width="20" height="16" x="2" y="4" rx="2"/>
+                    <path d="M7 15h0M2 9.5h20"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    {{-- Liste des utilisateurs --}}
+    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full" id="usersTable">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(0)">
+                            <div class="flex items-center gap-2">
+                                Utilisateur
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                    <path d="m7 15 5 5 5-5"/>
+                                    <path d="m7 9 5-5 5 5"/>
+                                </svg>
+                            </div>
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(1)">
+                            <div class="flex items-center gap-2">
+                                Email
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                    <path d="m7 15 5 5 5-5"/>
+                                    <path d="m7 9 5-5 5 5"/>
+                                </svg>
+                            </div>
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(2)">
+                            <div class="flex items-center gap-2">
+                                Téléphone
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                    <path d="m7 15 5 5 5-5"/>
+                                    <path d="m7 9 5-5 5 5"/>
+                                </svg>
+                            </div>
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(3)">
+                            <div class="flex items-center gap-2">
+                                Licencié
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                    <path d="m7 15 5 5 5-5"/>
+                                    <path d="m7 9 5-5 5 5"/>
+                                </svg>
+                            </div>
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(4)">
+                            <div class="flex items-center gap-2">
+                                Rôles
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                    <path d="m7 15 5 5 5-5"/>
+                                    <path d="m7 9 5-5 5 5"/>
+                                </svg>
+                            </div>
+                        </th>
+                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @foreach($users as $user)
+                        <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="toggleDetails('user-{{ $user->user_id }}')">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br flex items-center justify-center text-white font-bold" style="background: linear-gradient(135deg, #44843C 0%, #1976D2 100%);">
+                                        {{ strtoupper(substr($user->user_firstname, 0, 1)) }}{{ strtoupper(substr($user->user_name, 0, 1)) }}
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-gray-900">{{ $user->user_firstname }} {{ $user->user_name }}</div>
+                                        <div class="text-sm text-gray-500">ID: {{ $user->user_id }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-2 text-gray-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+                                        <rect width="20" height="16" x="2" y="4" rx="2"/>
+                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                                    </svg>
+                                    <span class="text-sm">{{ $user->user_email }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-2 text-gray-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                    </svg>
+                                    <span class="text-sm">{{ $user->user_phone ?? 'Non renseigné' }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                @if($user->hasLicence())
+                                    @php
+                                        $firstMembership = $user->clubs->first();
+                                        $licenseNumber = $firstMembership ? $firstMembership->pivot->memb_license_number : null;
+                                    @endphp
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white" style="background-color: #44843C;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                                <polyline points="22 4 12 14.01 9 11.01"/>
+                                            </svg>
+                                            Oui
+                                        </span>
+                                        @if($licenseNumber)
+                                            <span class="text-xs text-gray-600 font-mono bg-gray-100 px-2 py-1 rounded">{{ $licenseNumber }}</span>
+                                        @endif
+                                    </div>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <line x1="15" x2="9" y1="9" y2="15"/>
+                                            <line x1="9" x2="15" y1="9" y2="15"/>
+                                        </svg>
+                                        Non
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap gap-2">
+                                    @forelse($user->roles as $role)
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white"
+                                            style="background-color:
+                                            @if($role->role_id === 1) #D32F2F
+                                            @elseif($role->role_id === 2) #FBC02D
+                                            @elseif($role->role_id === 3) #5D4037
+                                            @elseif($role->role_id === 4) #1976D2
+                                            @endif;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                            </svg>
+                                            {{ $role->role_name }}
+                                        </span>
+                                    @empty
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                                            Aucun rôle
+                                        </span>
+                                    @endforelse
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
+                                <div class="flex gap-2 justify-center">
+                                    <button
+                                        onclick="openEditModal('{{ $user->user_id }}')"
+                                        class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
+                                        style="background-color: #1976D2;"
+                                        title="Modifier l'utilisateur">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                            <path d="m15 5 4 4"/>
+                                        </svg>
+                                        Modifier
+                                    </button>
+                                    <button
+                                        onclick="openRoleModal('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}', {{ $user->roles->pluck('role_id')->toJson() }})"
+                                        class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
+                                        style="background-color: #44843C;"
+                                        title="Gérer les rôles">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                        </svg>
+                                        Rôles
+                                    </button>
+                                    <button
+                                        onclick="confirmDelete('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}')"
+                                        class="inline-flex items-center justify-center text-white p-2 rounded-lg transition hover:opacity-90"
+                                        style="background-color: #D32F2F;"
+                                        title="Supprimer le compte">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 6h18"/>
+                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                            <line x1="10" x2="10" y1="11" y2="17"/>
+                                            <line x1="14" x2="14" y1="11" y2="17"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr id="user-{{ $user->user_id }}" class="hidden bg-gray-50">
+                            <td colspan="6" class="px-6 py-6">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {{-- Informations Personnelles --}}
+                                    <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #1976D2;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                                <circle cx="9" cy="7" r="4"/>
+                                            </svg>
+                                            Informations Personnelles
+                                        </h4>
+                                        <dl class="space-y-3 text-sm">
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Date de naissance :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->user_birth_date ? $user->user_birth_date->format('d/m/Y') : 'Non renseignée' }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Adresse :</dt>
+                                                <dd class="font-medium text-gray-900 text-right">{{ $user->user_address ?? 'Non renseignée' }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Ville :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->user_city ?? 'Non renseignée' }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Code postal :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->user_postal_code ?? 'Non renseigné' }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Pays :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->user_country ?? 'Non renseigné' }}</dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+
+                                    {{-- Informations Compte --}}
+                                    <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #44843C;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                                <circle cx="9" cy="7" r="4"/>
+                                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                            </svg>
+                                            Informations Compte
+                                        </h4>
+                                        <dl class="space-y-3 text-sm">
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Membre depuis :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->created_at ? $user->created_at->format('d/m/Y') : 'N/A' }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Dernière MAJ :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->updated_at ? $user->updated_at->format('d/m/Y H:i') : 'N/A' }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Numéro PPS :</dt>
+                                                <dd class="font-medium">
+                                                    @if($user->user_medical_doc_path)
+                                                        <span class="font-mono font-bold px-2 py-1 rounded text-xs" style="background-color: #44843C; color: white;">
+                                                            {{ $user->user_medical_doc_path }}
+                                                        </span>
+                                                    @else
+                                                        <span class="text-white px-2 py-1 rounded text-xs" style="background-color: #FBC02D;">✗ Non renseigné</span>
+                                                    @endif
+                                                </dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Équipes participantes :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->teams->count() }}</dd>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <dt class="text-gray-600">Équipes capitaine :</dt>
+                                                <dd class="font-medium text-gray-900">{{ $user->captainedTeams->count() }}</dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+
+                                    {{-- Clubs et Licences --}}
+                                    <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #5D4037;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                                <path d="M2 12h20"/>
+                                            </svg>
+                                            Clubs & Licences
+                                        </h4>
+                                        @if($user->clubs->count() > 0)
+                                            <div class="space-y-3">
+                                                @foreach($user->clubs as $club)
+                                                    <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                                                        <div class="font-bold text-gray-900 mb-1 flex items-center gap-2">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                                                                <circle cx="12" cy="12" r="10"/>
+                                                            </svg>
+                                                            {{ $club->club_name }}
+                                                        </div>
+                                                        @if($club->pivot->memb_license_number)
+                                                            <div class="text-xs text-gray-600 flex items-center gap-2 mt-2">
+                                                                <span class="text-gray-500">Licence :</span>
+                                                                <span class="font-mono font-bold px-2 py-1 rounded" style="background-color: #44843C; color: white;">
+                                                                    {{ $club->pivot->memb_license_number }}
+                                                                </span>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <div class="text-center py-6 text-gray-500">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 text-gray-400">
+                                                    <circle cx="12" cy="12" r="10"/>
+                                                    <line x1="15" x2="9" y1="9" y2="15"/>
+                                                    <line x1="9" x2="15" y1="9" y2="15"/>
+                                                </svg>
+                                                <p class="text-sm">Aucun club</p>
+                                            </div>
+                                        @endif
+
+                                        @if($user->ownedClubs->count() > 0)
+                                            <div class="mt-4 pt-4 border-t border-gray-200">
+                                                <p class="text-xs font-bold text-gray-700 mb-2">Clubs dont il est propriétaire :</p>
+                                                <div class="space-y-2">
+                                                    @foreach($user->ownedClubs as $ownedClub)
+                                                        <div class="text-xs px-3 py-2 rounded" style="background-color: #FBC02D; color: #5D4037;">
+                                                            <strong>{{ $ownedClub->club_name }}</strong>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Modal de modification d'utilisateur --}}
+    <div id="editModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeEditModal()">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white">
+                <div class="flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                        <path d="m15 5 4 4"/>
+                    </svg>
+                    <h3 class="text-xl font-bold text-gray-900">Modifier l'utilisateur</h3>
+                </div>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editForm" method="POST" action="">
+                @csrf
+                @method('PUT')
+
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Prénom</label>
+                            <input type="text" name="user_firstname" id="edit_user_firstname" required
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Nom</label>
+                            <input type="text" name="user_name" id="edit_user_name" required
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Email</label>
+                        <input type="email" name="user_email" id="edit_user_email" required
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Téléphone</label>
+                        <input type="text" name="user_phone" id="edit_user_phone"
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Adresse</label>
+                        <input type="text" name="user_address" id="edit_user_address"
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Ville</label>
+                            <input type="text" name="user_city" id="edit_user_city"
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Code postal</label>
+                            <input type="text" name="user_postal_code" id="edit_user_postal_code"
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Pays</label>
+                            <input type="text" name="user_country" id="edit_user_country"
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-6 mt-2">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                                <rect width="20" height="16" x="2" y="4" rx="2"/>
+                                <path d="M7 15h0M2 9.5h20"/>
+                            </svg>
+                            Informations Sportives
+                        </h4>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">
+                                    Numéro PPS
+                                    <span class="text-xs font-normal text-gray-500">(Présentation Préalable à la Santé)</span>
+                                </label>
+                                <input type="text" name="user_medical_doc_path" id="edit_user_medical_doc_path"
+                                    placeholder="Ex: PPS123456"
+                                    class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                                <p class="text-xs text-gray-500 mt-1">Laissez vide si non applicable</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">
+                                    Numéro de Licence
+                                    <span class="text-xs font-normal text-gray-500">(Club principal)</span>
+                                </label>
+                                <input type="text" name="memb_license_number" id="edit_memb_license_number"
+                                    placeholder="Ex: 123456"
+                                    class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                                <p class="text-xs text-gray-500 mt-1">Sera associé au premier club de l'utilisateur</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 p-6 bg-gray-50 rounded-b-xl sticky bottom-0">
+                    <button type="button" onclick="closeEditModal()"
+                        class="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
+                        Annuler
+                    </button>
+                    <button type="submit"
+                        class="flex-1 px-4 py-3 text-white rounded-lg font-bold hover:opacity-90 transition"
+                        style="background-color: #1976D2;">
+                        Enregistrer les modifications
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal de gestion des rôles --}}
+    <div id="roleModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeRoleModal()">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <div class="flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                    </svg>
+                    <h3 class="text-xl font-bold text-gray-900">Attribuer des rôles</h3>
+                </div>
+                <button onclick="closeRoleModal()" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="roleForm" method="POST" action="">
+                @csrf
+                @method('PUT')
+
+                <div class="p-6">
+                    <div class="rounded-lg p-4 mb-6" style="background-color: #E8F5E9;">
+                        <p class="text-sm text-gray-700">
+                            <span class="font-bold">Utilisateur :</span>
+                            <span id="modalUserName" style="color: #44843C;"></span>
+                        </p>
+                    </div>
+
+                    <p class="text-sm text-gray-600 mb-4">Sélectionnez les rôles à attribuer à cet utilisateur :</p>
+
+                    <div class="space-y-3">
+                        @foreach($roles as $role)
+                            <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
+                                <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
+                                    class="w-5 h-5 border-gray-300 rounded focus:ring-2"
+                                    style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @elseif($role->role_id === 3) #5D4037 @elseif($role->role_id === 4) #1976D2 @else #44843C @endif;">
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @elseif($role->role_id === 3) #5D4037 @elseif($role->role_id === 4) #1976D2 @else #44843C @endif;">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                        </svg>
+                                        <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                                    </div>
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex gap-3 p-6 bg-gray-50 rounded-b-xl">
+                    <button type="button" onclick="closeRoleModal()"
+                        class="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
+                        Annuler
+                    </button>
+                    <button type="submit"
+                        class="flex-1 px-4 py-3 text-white rounded-lg font-bold hover:opacity-90 transition"
+                        style="background-color: #44843C;">
+                        Enregistrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Formulaire caché pour suppression --}}
+    <form id="deleteForm" method="POST" action="" style="display: none;">
+        @csrf
+        @method('DELETE')
+    </form>
+
+    {{-- Bouton retour --}}
+    <div class="mt-8">
+        <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 19-7-7 7-7"/>
+                <path d="M19 12H5"/>
+            </svg>
+            Retour à l'accueil
+        </a>
+    </div>
+</div>
+
+<script>
+// Fonction de tri du tableau
+let sortDirection = {};
+
+function sortTable(columnIndex) {
+    const table = document.getElementById('usersTable');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr')).filter(row => !row.id.startsWith('user-'));
+
+    if (!sortDirection[columnIndex]) {
+        sortDirection[columnIndex] = 'asc';
+    } else {
+        sortDirection[columnIndex] = sortDirection[columnIndex] === 'asc' ? 'desc' : 'asc';
+    }
+
+    const direction = sortDirection[columnIndex];
+
+    rows.sort((a, b) => {
+        let aValue, bValue;
+
+        switch(columnIndex) {
+            case 0:
+                aValue = a.cells[columnIndex].querySelector('.font-bold').textContent.trim();
+                bValue = b.cells[columnIndex].querySelector('.font-bold').textContent.trim();
+                break;
+            case 1:
+            case 2:
+                aValue = a.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
+                bValue = b.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
+                break;
+            case 3:
+                aValue = a.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
+                bValue = b.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
+                break;
+            case 4:
+                aValue = a.cells[columnIndex].textContent.trim();
+                bValue = b.cells[columnIndex].textContent.trim();
+                break;
+            default:
+                aValue = a.cells[columnIndex].textContent.trim();
+                bValue = b.cells[columnIndex].textContent.trim();
+        }
+
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+            return direction === 'asc'
+                ? aValue.localeCompare(bValue, 'fr')
+                : bValue.localeCompare(aValue, 'fr');
+        } else {
+            return direction === 'asc' ? aValue - bValue : bValue - aValue;
+        }
+    });
+
+    rows.forEach(row => {
+        const userId = row.onclick.toString().match(/user-([^']+)/)[1];
+        const detailsRow = document.getElementById(`user-${userId}`);
+        tbody.appendChild(row);
+        tbody.appendChild(detailsRow);
+    });
+}
+
+function toggleDetails(id) {
+    const element = document.getElementById(id);
+    element.classList.toggle('hidden');
+}
+
+function openEditModal(userId) {
+    fetch(`/admin/users/${userId}/edit`)
+        .then(response => response.json())
+        .then(data => {
+            const form = document.getElementById('editForm');
+            form.action = `/admin/users/${userId}`;
+
+            document.getElementById('edit_user_firstname').value = data.user.user_firstname || '';
+            document.getElementById('edit_user_name').value = data.user.user_name || '';
+            document.getElementById('edit_user_email').value = data.user.user_email || '';
+            document.getElementById('edit_user_phone').value = data.user.user_phone || '';
+            document.getElementById('edit_user_address').value = data.user.user_address || '';
+            document.getElementById('edit_user_city').value = data.user.user_city || '';
+            document.getElementById('edit_user_postal_code').value = data.user.user_postal_code || '';
+            document.getElementById('edit_user_country').value = data.user.user_country || '';
+            document.getElementById('edit_user_medical_doc_path').value = data.user.user_medical_doc_path || '';
+
+            // Charger le numéro de licence du premier club
+            if (data.user.clubs && data.user.clubs.length > 0) {
+                const firstClub = data.user.clubs[0];
+                document.getElementById('edit_memb_license_number').value = firstClub.pivot.memb_license_number || '';
+            } else {
+                document.getElementById('edit_memb_license_number').value = '';
+            }
+
+            document.getElementById('editModal').classList.remove('hidden');
+        });
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').classList.add('hidden');
+}
+
+function openRoleModal(userId, userName, currentRoles) {
+    const modal = document.getElementById('roleModal');
+    const form = document.getElementById('roleForm');
+    const userNameSpan = document.getElementById('modalUserName');
+
+    const actionUrl = "{{ route('admin.users.roles.update', ['userId' => '__USER_ID__']) }}";
+    form.action = actionUrl.replace('__USER_ID__', userId);
+
+    userNameSpan.textContent = userName;
+
+    const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = currentRoles.includes(parseInt(checkbox.value));
+    });
+
+    modal.classList.remove('hidden');
+}
+
+function closeRoleModal() {
+    document.getElementById('roleModal').classList.add('hidden');
+}
+
+function confirmDelete(userId, userName) {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte de ${userName} ?\n\nCette action est irréversible.`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/admin/users/${userId}`;
+        form.submit();
+    }
+}
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeEditModal();
+        closeRoleModal();
+    }
+});
+</script>
+@endsection
