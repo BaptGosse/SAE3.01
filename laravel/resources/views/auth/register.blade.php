@@ -78,23 +78,43 @@
                         @enderror
                     </div>
 
-                    <!-- Date de naissance -->
-                    <div>
-                        <label for="birth_date" class="block text-sm font-medium text-gray-700 mb-2">
-                            Date de naissance <span class="text-red-500">*</span>
-                        </label>
-                        <input
-                            id="birth_date"
-                            type="text"
-                            name="birth_date"
-                            placeholder="JJ/MM/AAAA"
-                            value="{{ old('birth_date') }}"
-                            required
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('birth_date') border-red-500 @enderror"
-                        >
-                        @error('birth_date')
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
+                    <!-- Date de naissance et Téléphone -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="birth_date" class="block text-sm font-medium text-gray-700 mb-2">
+                                Date de naissance <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                id="birth_date"
+                                type="text"
+                                name="birth_date"
+                                placeholder="JJ/MM/AAAA"
+                                value="{{ old('birth_date') }}"
+                                required
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('birth_date') border-red-500 @enderror"
+                            >
+                            @error('birth_date')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">
+                                Téléphone
+                            </label>
+                            <input
+                                id="phone"
+                                type="tel"
+                                name="phone"
+                                value="{{ old('phone') }}"
+                                placeholder="06 12 34 56 78"
+                                autocomplete="tel"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('phone') border-red-500 @enderror"
+                            >
+                            @error('phone')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
                     <!-- Adresse -->
@@ -113,7 +133,18 @@
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('address') border-red-500 @enderror"
                         >
                         <div id="address-suggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
+
+                        <!-- Champs cachés pour la ville et le code postal -->
+                        <input type="hidden" id="city" name="city" value="{{ old('city') }}">
+                        <input type="hidden" id="postal_code" name="postal_code" value="{{ old('postal_code') }}">
+
                         @error('address')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                        @error('city')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                        @error('postal_code')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                         <p class="mt-1 text-xs text-gray-500">Tapez n'importe quel mot de l'adresse (rue, ville, code postal...)</p>
@@ -407,6 +438,11 @@
 
                                 div.addEventListener('click', function() {
                                     addressInput.value = feature.properties.label;
+
+                                    // Remplir les champs cachés
+                                    document.getElementById('city').value = feature.properties.city || '';
+                                    document.getElementById('postal_code').value = feature.properties.postcode || '';
+
                                     addressSuggestions.innerHTML = '';
                                     addressSuggestions.classList.add('hidden');
                                 });

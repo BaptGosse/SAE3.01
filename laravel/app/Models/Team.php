@@ -2,16 +2,20 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 // AJOUT DE CET IMPORT POUR LE FORMATTEUR
-use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Team extends Model
 {
+    use HasFactory;
     protected $table = 'vik_team';
+
     protected $primaryKey = 'team_id';
+
     public $timestamps = false; // Désactivé si tu ne gères pas created_at/updated_at
 
     protected $fillable = [
@@ -38,6 +42,11 @@ class Team extends Model
         return $this->belongsTo(Race::class, 'race_id', 'race_id');
     }
 
+    public function captain(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
     public function participants(): BelongsToMany
     {
         // Suppression de withTimestamps() car ils sont à null dans ta table pivot
@@ -54,17 +63,21 @@ class Team extends Model
                 $seconds = $this->team_total_time; // Nom de colonne en minuscules
 
                 if (is_null($seconds)) {
-                    return "En attente";
+                    return 'En attente';
                 }
 
                 $hours = floor($seconds / 3600);
                 $minutes = floor(($seconds % 3600) / 60);
                 $secs = $seconds % 60;
 
-                $result = "";
-                if ($hours > 0) $result .= "{$hours} h ";
-                if ($minutes > 0 || $hours > 0) $result .= str_pad($minutes, 2, '0', STR_PAD_LEFT) . " min ";
-                $result .= str_pad($secs, 2, '0', STR_PAD_LEFT) . " s";
+                $result = '';
+                if ($hours > 0) {
+                    $result .= "{$hours} h ";
+                }
+                if ($minutes > 0 || $hours > 0) {
+                    $result .= str_pad($minutes, 2, '0', STR_PAD_LEFT).' min ';
+                }
+                $result .= str_pad($secs, 2, '0', STR_PAD_LEFT).' s';
 
                 return $result;
             },
