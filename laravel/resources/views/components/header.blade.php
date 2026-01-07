@@ -34,6 +34,20 @@
                 </a>
             @endif
 
+            @if(auth()->user()->isRaceOrganizer())
+                <a href="{{ route('my-races.index') }}"
+                   class="text-white font-medium hover:underline">
+                    Mes courses
+                </a>
+            @endif
+
+            @if(auth()->check() && auth()->user()->isClubManager())
+                <a href="{{ route('club.members.index') }}"
+                   class="text-white font-medium hover:underline">
+                    Gérer les membres du club
+                </a>
+            @endif
+
             <a href="{{ route('dashboard') }}">
                 <div class="flex items-center gap-2 group cursor-default">
                     <span class="text-white font-medium group-hover:underline">Mon compte</span>
@@ -42,11 +56,13 @@
                              alt="Avatar" 
                              class="w-full h-full object-cover"
                              onerror="this.src='{{ asset('images/default-user.jpg') }}';">
+
                     </div>
                 </div>
             </a>
 
             <form method="POST" action="{{ route('logout') }}" class="ml-2">
+
                 @csrf
                 <button type="submit" class="text-white text-sm opacity-80 hover:opacity-100 hover:underline">
                     Déconnexion

@@ -43,7 +43,8 @@ class RaidController extends Controller
 
     public function create(): View
     {
-        if (!Auth::user()->isClubManager()) {
+        // Vérifier que l'utilisateur est un responsable de club
+        if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
@@ -59,7 +60,8 @@ class RaidController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        if (!Auth::user()->isClubManager()) {
+        // Vérifier que l'utilisateur est un responsable de club
+        if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
@@ -113,7 +115,9 @@ class RaidController extends Controller
         $imagePath = null;
         if ($request->hasFile('raid_image')) {
             $file = $request->file('raid_image');
+            // Générer un nom unique pour le fichier
             $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
+            // Stocker dans public/images/raids
             $file->move(public_path('images/raids'), $filename);
             $imagePath = $filename;
         }
@@ -222,7 +226,10 @@ class RaidController extends Controller
                 unlink(public_path('images/raids/'.$raid->raid_image));
             }
             $validated['raid_image'] = null;
-        } elseif ($request->hasFile('raid_image')) {
+        }
+        // Gestion de l'upload d'une nouvelle image
+        elseif ($request->hasFile('raid_image')) {
+            // Supprimer l'ancienne image si elle existe
             if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
                 unlink(public_path('images/raids/'.$raid->raid_image));
             }
@@ -281,6 +288,7 @@ class RaidController extends Controller
                 ->with('error', 'Impossible de supprimer ce raid car il contient des courses.');
         }
 
+        // Supprimer l'image si elle existe
         if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
             unlink(public_path('images/raids/'.$raid->raid_image));
         }
