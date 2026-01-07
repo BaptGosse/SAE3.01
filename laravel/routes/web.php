@@ -118,6 +118,8 @@ Route::middleware('auth')->group(function () {
     // Club Member Management
     Route::controller(App\Http\Controllers\ClubMemberController::class)->prefix('club/members')->as('club.members.')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/edit/{club}', 'edit')->name('edit');
+        Route::patch('/update/{club}', 'updateClub')->name('update');
         Route::patch('/{user}/approve', 'approve')->name('approve');
         Route::delete('/{user}/reject', 'reject')->name('reject');
     });
