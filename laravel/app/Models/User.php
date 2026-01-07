@@ -121,6 +121,14 @@ class User extends Authenticatable
         return $this->hasMany(Team::class, 'user_id', 'user_id');
     }
 
+    /**
+     * Get races managed by this user.
+     */
+    public function managedRaces(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Race::class, 'user_id', 'user_id');
+    }
+
     public function club()
     {
         return $this->clubs()->limit(1);

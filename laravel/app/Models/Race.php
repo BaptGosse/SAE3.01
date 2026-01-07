@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Race extends Model
 {
     use HasFactory;
+
     protected $table = 'vik_race';
 
     protected $primaryKey = 'race_id';

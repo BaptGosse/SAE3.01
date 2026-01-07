@@ -6,17 +6,17 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-// AJOUT DE CET IMPORT POUR LE FORMATTEUR
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Team extends Model
 {
     use HasFactory;
+
     protected $table = 'vik_team';
 
     protected $primaryKey = 'team_id';
 
-    public $timestamps = false; // Désactivé si tu ne gères pas created_at/updated_at
+    public $timestamps = false;
 
     protected $fillable = [
         'race_id',
@@ -27,18 +27,25 @@ class Team extends Model
         'team_is_paid',
         'team_total_time',
         'team_total_point',
+        'team_presence_checked',
+        'team_documents_verified',
+        'team_payment_verified',
+        'team_bib_distributed',
     ];
 
     protected function casts(): array
     {
         return [
             'team_is_paid' => 'decimal:2',
+            'team_presence_checked' => 'boolean',
+            'team_documents_verified' => 'boolean',
+            'team_payment_verified' => 'boolean',
+            'team_bib_distributed' => 'boolean',
         ];
     }
 
     public function race(): BelongsTo
     {
-        // On s'assure que la clé locale et la clé étrangère correspondent aux minuscules de la BDD
         return $this->belongsTo(Race::class, 'race_id', 'race_id');
     }
 
@@ -49,7 +56,6 @@ class Team extends Model
 
     public function participants(): BelongsToMany
     {
-        // Suppression de withTimestamps() car ils sont à null dans ta table pivot
         return $this->belongsToMany(User::class, 'vik_participates_in', 'team_id', 'user_id');
     }
 
@@ -60,7 +66,7 @@ class Team extends Model
     {
         return Attribute::make(
             get: function () {
-                $seconds = $this->team_total_time; // Nom de colonne en minuscules
+                $seconds = $this->team_total_time;
 
                 if (is_null($seconds)) {
                     return 'En attente';
@@ -82,5 +88,23 @@ class Team extends Model
                 return $result;
             },
         );
+    }
+
+    /**
+     * Vérifier si l'équipe est entièrement validée (jour J)
+     */
+    public function isFullyValidated(): bool
+    {
+        return $this->team_presence_checked
+            && $this->team_documents_verified
+            && $this->team_payment_verified;
+    }
+
+    /**
+     * Vérifier si le dossard peut être distribué
+     */
+    public function canDistributeBib(): bool
+    {
+        return $this->isFullyValidated() && ! $this->team_bib_distributed;
     }
 }

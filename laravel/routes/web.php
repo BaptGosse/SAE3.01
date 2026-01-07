@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MyRacesController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RaceValidationController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\SignupRaceController;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +30,7 @@ Route::prefix('/race')->as('race.')->group(function () {
     Route::post('/participate/{id}/register-team', [SignupRaceController::class, 'registerTeam'])
         ->name('register.team');
 })->middleware('auth');
+
 // Team routes
 Route::middleware('auth')->group(function () {
     Route::get('/teams', [App\Http\Controllers\TeamController::class, 'index'])->name('teams.index');
@@ -53,6 +56,11 @@ Route::middleware('auth')->group(function () {
     // Remove account
     Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::resource('raids', RaidController::class)->except(['show']);
+});
+
+// My Races - Page de gestion des courses
+Route::middleware('auth')->group(function () {
+    Route::get('/my-races', [MyRacesController::class, 'index'])->name('my-races.index');
 });
 
 Route::get('/logs/{file}', function (string $file) {
@@ -88,3 +96,25 @@ Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) 
 
     return Redirect::back();
 })->name('logs.delete');
+
+// Race Validation Routes
+Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
+
+    // #12 - Vérification et génération des dossards
+    Route::get('/{raceId}/validation', [RaceValidationController::class, 'showValidation'])
+        ->name('validation');
+    Route::post('/{raceId}/generate-bibs', [RaceValidationController::class, 'generateBibs'])
+        ->name('generate-bibs');
+
+    // #13 - Validation des dossiers le jour J
+    Route::get('/{raceId}/day-validation', [RaceValidationController::class, 'showDayValidation'])
+        ->name('day-validation');
+    Route::patch('/team/{teamId}/validation', [RaceValidationController::class, 'updateTeamValidation'])
+        ->name('update-team-validation');
+
+    // #14 - Distribution des dossards
+    Route::get('/{raceId}/bib-distribution', [RaceValidationController::class, 'showBibDistribution'])
+        ->name('bib-distribution');
+    Route::post('/team/{teamId}/distribute-bib', [RaceValidationController::class, 'distributeBib'])
+        ->name('distribute-bib');
+});

@@ -16,7 +16,7 @@ class RaidController extends Controller
     public function index()
     {
         // Vérifier que l'utilisateur est un responsable de club
-        if (!Auth::user()->isClubManager()) {
+        if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
@@ -35,7 +35,7 @@ class RaidController extends Controller
     public function create()
     {
         // Vérifier que l'utilisateur est un responsable de club
-        if (!Auth::user()->isClubManager()) {
+        if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
@@ -57,7 +57,7 @@ class RaidController extends Controller
     public function store(Request $request)
     {
         // Vérifier que l'utilisateur est un responsable de club
-        if (!Auth::user()->isClubManager()) {
+        if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
@@ -107,7 +107,7 @@ class RaidController extends Controller
         if ($request->hasFile('raid_image')) {
             $file = $request->file('raid_image');
             // Générer un nom unique pour le fichier
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             // Stocker dans public/images/raids
             $file->move(public_path('images/raids'), $filename);
             $imagePath = $filename;
@@ -202,20 +202,20 @@ class RaidController extends Controller
 
         // Gestion de la suppression de l'image
         if ($request->has('remove_image') && $request->remove_image) {
-            if ($raid->raid_image && file_exists(public_path('images/raids/' . $raid->raid_image))) {
-                unlink(public_path('images/raids/' . $raid->raid_image));
+            if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+                unlink(public_path('images/raids/'.$raid->raid_image));
             }
             $validated['raid_image'] = null;
         }
         // Gestion de l'upload d'une nouvelle image
         elseif ($request->hasFile('raid_image')) {
             // Supprimer l'ancienne image si elle existe
-            if ($raid->raid_image && file_exists(public_path('images/raids/' . $raid->raid_image))) {
-                unlink(public_path('images/raids/' . $raid->raid_image));
+            if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+                unlink(public_path('images/raids/'.$raid->raid_image));
             }
-            
+
             $file = $request->file('raid_image');
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
             $file->move(public_path('images/raids'), $filename);
             $validated['raid_image'] = $filename;
         } else {
@@ -250,8 +250,8 @@ class RaidController extends Controller
         }
 
         // Supprimer l'image si elle existe
-        if ($raid->raid_image && file_exists(public_path('images/raids/' . $raid->raid_image))) {
-            unlink(public_path('images/raids/' . $raid->raid_image));
+        if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+            unlink(public_path('images/raids/'.$raid->raid_image));
         }
 
         $raid->delete();
