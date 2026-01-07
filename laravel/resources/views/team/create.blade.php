@@ -36,6 +36,43 @@
                 @endif
             </div>
 
+            <!-- Messages de session (erreurs et succès) -->
+            @if(session('error'))
+                <div class="bg-red-50 border-l-4 border-red-400 p-6 mb-6">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-red-800">Erreur</h3>
+                            <div class="mt-2 text-sm text-red-700">
+                                <p>{{ session('error') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if(session('success'))
+                <div class="bg-green-50 border-l-4 border-green-400 p-6 mb-6">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-green-800">Succès</h3>
+                            <div class="mt-2 text-sm text-green-700">
+                                <p>{{ session('success') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             @if($maxTeamsReached)
                 <div class="bg-red-50 border-l-4 border-red-400 p-6 mb-6">
                     <div class="flex">
@@ -68,6 +105,7 @@
             <div class="bg-white shadow-md rounded-lg p-8 border border-gray-200"
                  x-data="teamForm()"
                  x-init="init()">
+
                 <form method="POST" action="{{ route('teams.store') }}" @submit="submitForm">
                     @csrf
                     <input type="hidden" name="race_id" value="{{ $race->race_id }}">
@@ -115,9 +153,25 @@
                                  class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                                 <template x-for="user in searchResults" :key="user.id">
                                     <div @click="addParticipant(user)"
-                                         class="px-4 py-3 hover:bg-[#e8f5e8] cursor-pointer border-b border-gray-200 last:border-0">
-                                        <div class="font-medium text-gray-900" x-text="user.name"></div>
-                                        <div class="text-sm text-gray-600" x-text="user.email"></div>
+                                         :class="user.hasScheduleConflict ? 'bg-red-50 border-red-200 cursor-not-allowed opacity-75' : 'hover:bg-[#e8f5e8] cursor-pointer'"
+                                         class="px-4 py-3 border-b border-gray-200 last:border-0">
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex-1">
+                                                <div class="font-medium text-gray-900" x-text="user.name"></div>
+                                                <div class="text-sm text-gray-600" x-text="user.email"></div>
+                                            </div>
+                                            <div x-show="user.hasScheduleConflict" class="ml-2">
+                                                <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        <div x-show="user.hasScheduleConflict" class="mt-2 text-xs text-red-700 flex items-start gap-1">
+                                            <svg class="w-3 h-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                            </svg>
+                                            <span>Conflit d'horaires</span>
+                                        </div>
                                     </div>
                                 </template>
                             </div>
@@ -285,6 +339,7 @@ function teamForm() {
             name: '',
             email: ''
         },
+        raceId: {{ $race->race_id }},
 
         init() {
             // Initialization if needed
@@ -298,7 +353,7 @@ function teamForm() {
 
             this.searching = true;
             try {
-                const response = await fetch(`/api/teams/search-users?q=${encodeURIComponent(this.searchQuery)}`, {
+                const response = await fetch(`/api/teams/search-users?q=${encodeURIComponent(this.searchQuery)}&race_id=${this.raceId}`, {
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'application/json'
@@ -318,6 +373,13 @@ function teamForm() {
             // Check if already added
             if (this.participants.find(p => p.id === user.id)) {
                 alert('Ce participant est déjà dans la liste.');
+                return;
+            }
+
+            // Vérifier les conflits d'horaires
+            if (user.hasScheduleConflict) {
+                const conflictDetails = user.conflictingRaces.map(r => `${r.name} (${r.start} - ${r.end})`).join(', ');
+                alert(`❌ Impossible d'ajouter ${user.name}.\n\nCette personne a un conflit d'horaires avec : ${conflictDetails}`);
                 return;
             }
 

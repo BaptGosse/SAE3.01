@@ -182,4 +182,42 @@ class User extends Authenticatable
     {
         return $this->hasRole(1);
     }
+
+    /**
+     * Get all races the user is registered for.
+     */
+    public function registeredRaces(): \Illuminate\Support\Collection
+    {
+        return $this->teams()
+            ->with('race')
+            ->get()
+            ->pluck('race')
+            ->filter();
+    }
+
+    /**
+     * Check if registering for a race would create a schedule conflict.
+     *
+     * @return array{hasConflict: bool, conflictingRaces: \Illuminate\Database\Eloquent\Collection}
+     */
+    public function hasScheduleConflict(Race $newRace): array
+    {
+        $registeredRaces = $this->registeredRaces();
+
+        $conflictingRaces = $registeredRaces->filter(function (Race $existingRace) use ($newRace) {
+            // Skip if the race doesn't have start/end times
+            if (! $existingRace->race_start || ! $existingRace->race_end || ! $newRace->race_start || ! $newRace->race_end) {
+                return false;
+            }
+
+            // Two time periods overlap if: start1 < end2 AND start2 < end1
+            return $existingRace->race_start < $newRace->race_end
+                && $newRace->race_start < $existingRace->race_end;
+        });
+
+        return [
+            'hasConflict' => $conflictingRaces->isNotEmpty(),
+            'conflictingRaces' => $conflictingRaces,
+        ];
+    }
 }
