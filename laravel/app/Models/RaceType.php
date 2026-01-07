@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class RaceType extends Model
 {
     use HasFactory;
+
     protected $table = 'vik_race_type';
 
     protected $primaryKey = 'race_id';

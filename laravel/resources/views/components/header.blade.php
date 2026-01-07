@@ -22,6 +22,14 @@
                class="text-white font-medium hover:underline">
                 Mes équipes
             </a>
+
+            @if(auth()->user()->isRaceOrganizer())
+                <a href="{{ route('my-races.index') }}"
+                   class="text-white font-medium hover:underline">
+                    Mes courses
+                </a>
+            @endif
+
             @if(auth()->check() && auth()->user()->isClubManager())
                 <a href="{{ route('club.members.index') }}"
                    class="text-white font-medium hover:underline">
@@ -29,14 +37,15 @@
                 </a>
             @endif
             <a href="{{ route('dashboard') }}">
-            <div class="flex items-center gap-2 group cursor-default">
-                <span class="text-white font-medium group-hover:underline">Mon compte</span>
-                <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden">
-                    <img src="{{ auth()->user()->avatar_url ?? asset('images/avatar.jpg') }}"
-                         alt="Avatar" class="w-full h-full object-cover">
+                <div class="flex items-center gap-2 group cursor-default">
+                    <span class="text-white font-medium group-hover:underline">Mon compte</span>
+                    <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden">
+                        <img src="{{ auth()->user()->avatar_url ?? asset('images/avatar.jpg') }}"
+                             alt="Avatar" class="w-full h-full object-cover">
+                    </div>
                 </div>
-            </div>
-        </a>
+            </a>
+
             <form method="POST" action="{{ route('logout') }}" class="ml-4">
                 @csrf
                 <button type="submit" class="text-white text-sm opacity-80 hover:opacity-100">Se déconnecter</button>

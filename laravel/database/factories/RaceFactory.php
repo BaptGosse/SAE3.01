@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Raid;
 use App\Models\RaceType;
+use App\Models\Raid;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
