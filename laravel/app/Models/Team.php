@@ -53,6 +53,11 @@ class Team extends Model
         return $this->belongsToMany(User::class, 'vik_participates_in', 'team_id', 'user_id');
     }
 
+    public function members()
+    {
+        return $this->belongsToMany(User::class, 'vik_participates_in', 'team_id', 'user_id');
+    }
+    
     /**
      * Accesseur pour formater les secondes en HH h MM min SS s
      */
@@ -82,5 +87,10 @@ class Team extends Model
                 return $result;
             },
         );
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 }

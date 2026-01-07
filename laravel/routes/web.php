@@ -16,6 +16,7 @@ use App\Http\Controllers\RaceController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
+Route::get('/raids/{id}/stats', [RaidController::class, 'stats'])->name('raids.stats');
 
 Route::prefix('/auth')->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('login');
