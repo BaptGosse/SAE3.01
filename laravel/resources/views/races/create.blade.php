@@ -16,8 +16,14 @@
     @include('components.header')
 
     <main class="flex-grow flex flex-col items-center py-10 px-4">
+        @if(session('success'))
+    <div class="max-w-2xl mx-auto mt-6 p-4 text-green-700 bg-green-100 border border-green-400 rounded-lg shadow-sm">
+        <span class="font-bold">Succès !</span> {{ session('success') }}
+    </div>
+@endif
         
         <h1 class="text-4xl font-bold text-[#44843c] mb-8">Création de votre course</h1>
+
 
         <div class="card w-full max-w-2xl p-8 mb-10">
             <form action="{{ route('race.store') }}" method="POST" class="space-y-4">
