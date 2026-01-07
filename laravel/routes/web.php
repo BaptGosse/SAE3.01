@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+use App\Http\Controllers\ProfileController;
+
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RaidController;
+use App\Http\Controllers\RaceController;
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
 
@@ -88,3 +94,6 @@ Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) 
 
     return Redirect::back();
 })->name('logs.delete');
+
+Route::get('/race/create', [RaceController::class, 'create'])->name('race.create');
+Route::post('/race/store', [RaceController::class, 'store'])->name('race.store');
