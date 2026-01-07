@@ -17,10 +17,8 @@ class ClubFactory extends Factory
      */
     public function definition(): array
     {
-        static $clubId = 1;
-
         return [
-            'club_id' => $clubId++,
+            'club_id' => $this->faker->unique()->randomNumber(8, true), // Use unique random number
             'user_id' => User::factory(),
             'club_name' => $this->faker->company,
             'club_address' => $this->faker->streetAddress,
