@@ -76,6 +76,27 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
+        // Vérification des conflits d'horaires pour chaque membre
+        $membersWithConflicts = [];
+        foreach ($request->members as $memberId) {
+            $member = User::find($memberId);
+            if ($member) {
+                $scheduleCheck = $member->hasScheduleConflict($race);
+                if ($scheduleCheck['hasConflict']) {
+                    $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                        ->map(fn ($r) => $r->race_name)
+                        ->join(', ');
+                    $membersWithConflicts[] = "{$member->user_firstname} {$member->user_name} (conflit avec : {$conflictingRaceNames})";
+                }
+            }
+        }
+
+        if (! empty($membersWithConflicts)) {
+            return redirect()->back()
+                ->with('error', 'Les membres suivants ont des conflits d\'horaires avec cette course : '.implode('; ', $membersWithConflicts))
+                ->withInput();
+        }
+
         // Vérifier que l'équipe appartient bien à l'utilisateur
         $team = Team::where('team_id', $request->team_id)
             ->where('user_id', auth()->id())
@@ -213,6 +234,18 @@ class SignupRaceController extends Controller
     public function register(Request $request, $id)
     {
         $race = Race::findOrFail($id);
+
+        // Vérification des conflits d'horaires
+        $scheduleCheck = auth()->user()->hasScheduleConflict($race);
+        if ($scheduleCheck['hasConflict']) {
+            $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                ->map(fn ($r) => "{$r->race_name} ({$r->race_start->format('d/m/Y H:i')} - {$r->race_end->format('d/m/Y H:i')})")
+                ->join(', ');
+
+            return redirect()->back()
+                ->with('error', "Vous ne pouvez pas vous inscrire à cette course car elle chevauche les horaires d'une ou plusieurs courses auxquelles vous êtes déjà inscrit : {$conflictingRaceNames}.")
+                ->withInput();
+        }
 
         // Validation du numéro PPS
         $validator = Validator::make($request->all(), [

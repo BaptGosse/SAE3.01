@@ -48,6 +48,30 @@ class TeamController extends Controller
             }
         }
 
+        // Vérifier les conflits d'horaires uniquement pour les participants ajoutés
+        // Le capitaine n'est vérifié que s'il s'ajoute lui-même comme participant
+        $participants = $request->input('participants', []);
+        $membersWithConflicts = [];
+
+        foreach ($participants as $userId) {
+            $user = User::find($userId);
+            if ($user) {
+                $scheduleCheck = $user->hasScheduleConflict($race);
+                if ($scheduleCheck['hasConflict']) {
+                    $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                        ->map(fn ($r) => "{$r->race_name} ({$r->race_start->format('d/m/Y H:i')} - {$r->race_end->format('d/m/Y H:i')})")
+                        ->join(', ');
+                    $membersWithConflicts[] = "{$user->user_firstname} {$user->user_name} (conflit avec : {$conflictingRaceNames})";
+                }
+            }
+        }
+
+        if (! empty($membersWithConflicts)) {
+            return redirect()->back()
+                ->with('error', 'Impossible de créer l\'équipe. Les membres suivants ont des conflits d\'horaires avec cette course : '.implode('; ', $membersWithConflicts))
+                ->withInput();
+        }
+
         DB::beginTransaction();
 
         try {
@@ -130,10 +154,14 @@ class TeamController extends Controller
     public function searchUsers(Request $request): JsonResponse
     {
         $query = $request->input('q', '');
+        $raceId = $request->input('race_id'); // Obtenir l'ID de la course
 
         if (strlen($query) < 2) {
             return response()->json([]);
         }
+
+        // Charger la course si un race_id est fourni
+        $race = $raceId ? Race::find($raceId) : null;
 
         $users = User::query()
             ->where(function ($q) use ($query) {
@@ -144,13 +172,33 @@ class TeamController extends Controller
             ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path')
             ->limit(10)
             ->get()
-            ->map(function ($user) {
+            ->map(function ($user) use ($race) {
+                $hasConflict = false;
+                $conflictingRaces = [];
+
+                // Vérifier les conflits d'horaires si une course est fournie
+                if ($race) {
+                    $scheduleCheck = $user->hasScheduleConflict($race);
+                    $hasConflict = $scheduleCheck['hasConflict'];
+                    if ($hasConflict) {
+                        $conflictingRaces = $scheduleCheck['conflictingRaces']
+                            ->map(fn ($r) => [
+                                'name' => $r->race_name,
+                                'start' => $r->race_start->format('d/m/Y H:i'),
+                                'end' => $r->race_end->format('d/m/Y H:i'),
+                            ])
+                            ->toArray();
+                    }
+                }
+
                 return [
                     'id' => $user->user_id,
                     'name' => "{$user->user_firstname} {$user->user_name}",
                     'email' => $user->user_email,
                     'hasLicense' => $user->hasLicence(),
                     'pps' => $user->user_medical_doc_path ?? '',
+                    'hasScheduleConflict' => $hasConflict,
+                    'conflictingRaces' => $conflictingRaces,
                 ];
             });
 
@@ -289,6 +337,16 @@ class TeamController extends Controller
 
         if ($alreadyMember) {
             return redirect()->back()->with('error', "{$user->user_firstname} {$user->user_name} est déjà membre de cette équipe.");
+        }
+
+        // Vérifier les conflits d'horaires
+        $scheduleCheck = $user->hasScheduleConflict($team->race);
+        if ($scheduleCheck['hasConflict']) {
+            $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                ->map(fn ($r) => "{$r->race_name} ({$r->race_start->format('d/m/Y H:i')} - {$r->race_end->format('d/m/Y H:i')})")
+                ->join(', ');
+
+            return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name} à l'équipe. Ce membre a des conflits d'horaires avec cette course : {$conflictingRaceNames}");
         }
 
         // Vérifier la limite de participants
