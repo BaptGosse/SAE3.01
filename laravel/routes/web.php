@@ -16,6 +16,9 @@ use App\Http\Controllers\RaceController;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
 Route::get('/raids/{id}/stats', [RaidController::class, 'stats'])->name('raids.stats');
+Route::get('/organizer/raids', [App\Http\Controllers\RaidController::class, 'organizerIndex'])->name('raids.organizer');
+Route::get('/race/{race}/edit', [RaceController::class, 'edit'])->name('race.edit');
+Route::put('/race/{race}', [RaceController::class, 'update'])->name('race.update');
 
 Route::prefix('/auth')->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('login');

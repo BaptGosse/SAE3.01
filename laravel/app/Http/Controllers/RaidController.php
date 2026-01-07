@@ -14,22 +14,29 @@ use Illuminate\View\View;
 
 class RaidController extends Controller
 {
-    public function index(): View
+    public function index()
     {
-        // Vérifier que l'utilisateur est un responsable de club
-        if (! Auth::user()->isClubManager()) {
-            abort(403, 'Accès réservé aux responsables de club');
+        $user = Auth::user();
+
+        if (!$user->isClubManager() && !$user->isRaidOrganizer() && !$user->isAdmin()) {
+            abort(403, 'Accès réservé aux responsables ou organisateurs.');
         }
 
-        // Récupérer les IDs des clubs dont l'utilisateur est propriétaire
-        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+        $query = \App\Models\Raid::with(['club', 'races']);
 
-        // Récupérer les raids associés à ces clubs
-        $raids = Raid::query()
-            ->whereIn('club_id', $clubIds)
-            ->with(['club', 'races', 'organizer'])
-            ->orderBy('raid_start', 'desc')
-            ->get();
+        if (!$user->isAdmin()) {
+            $query->where(function ($q) use ($user) {
+                if ($user->isRaidOrganizer()) {
+                    $q->orWhere('user_id', $user->user_id);
+                }
+                if ($user->isClubManager()) {
+                    $myClubIds = $user->ownedClubs->pluck('club_id');
+                    $q->orWhereIn('club_id', $myClubIds);
+                }
+            });
+        }
+
+        $raids = $query->orderBy('raid_start', 'desc')->get();
 
         return view('raids.index', compact('raids'));
     }
@@ -98,7 +105,6 @@ class RaidController extends Controller
             'raid_image.max' => 'L\'image ne peut pas dépasser 2 Mo.',
         ]);
 
-        // Récupérer le premier club du responsable
         $club = Auth::user()->ownedClubs->first();
         
         if (!$club) {
@@ -155,7 +161,6 @@ class RaidController extends Controller
 
     public function edit(Raid $raid): View
     {
-        // Vérifier que le raid appartient à un club du responsable connecté
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
         
         if (!$clubIds->contains($raid->club_id)) {
@@ -169,7 +174,6 @@ class RaidController extends Controller
 
     public function update(Request $request, Raid $raid): RedirectResponse
     {
-        // Vérifier que le raid appartient à un club du responsable connecté
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
         
         if (!$clubIds->contains($raid->club_id)) {
@@ -273,7 +277,6 @@ class RaidController extends Controller
 
     public function destroy(Raid $raid): RedirectResponse
     {
-        // Vérifier que le raid appartient à un club du responsable connecté
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
         
         if (!$clubIds->contains($raid->club_id)) {
@@ -335,9 +338,19 @@ class RaidController extends Controller
         return view('raid.stats', compact('raid'));
     }
 
-    public function user()
+    public function organizerIndex()
     {
-        return $this->belongsTo(User::class, 'user_id', 'user_id');
+        $user = Auth::user();
+
+        if (!$user->isRaidOrganizer() && !$user->isAdmin()) {
+            abort(403, 'Accès réservé aux organisateurs de raid.');
+        }
+
+        $raids = \App\Models\Raid::where('user_id', $user->user_id)
+            ->with(['club', 'races'])
+            ->orderBy('raid_start', 'desc')
+            ->get();
+
+        return view('raids.organizer', compact('raids'));
     }
-    
 }
