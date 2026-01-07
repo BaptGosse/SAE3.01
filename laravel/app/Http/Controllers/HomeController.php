@@ -17,11 +17,13 @@ class HomeController extends Controller
 
                 $data = $raids->getCollection()->transform(function ($raid) {
                     return [
-                        'id' => $raid->raid_id, // <--- AJOUTE CETTE LIGNE (L'ID EST CRUCIAL)
+                        'id' => $raid->raid_id,
                         'name' => $raid->raid_name,
                         'address' => $raid->raid_address ?? 'Lieu à définir',
                         'date' => $raid->raid_start->format('d/m/Y'),
-                        'image' => $raid->raid_image ? asset('images/'.$raid->raid_image) : asset('images/default.jpg'),
+                        'image' => $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/default.jpg'),
+                        
+                        'is_admin' => auth()->check() && auth()->user()->isAdmin(),
                     ];
                 });
 
@@ -77,4 +79,14 @@ class HomeController extends Controller
 
         return view('raid.show', compact('raid'));
     }
+
+    public function stats($id){
+    $raid = \App\Models\Raid::with('races.teams.user')->findOrFail($id);
+
+    if (!auth()->user()->isAdmin()) {
+        abort(403, 'Accès non autorisé');
+    }
+
+    return view('raid.stats', compact('raid'));
+}
 }

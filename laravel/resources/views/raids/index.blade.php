@@ -11,9 +11,10 @@
         </div>
         <a href="{{ route('raids.create') }}" 
            class="bg-green-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-green-700 transition flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus">
-                <path d="M5 12h14"/>
-                <path d="M12 5v14"/>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-circle">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 12h8"/>
+                <path d="M12 8v8"/>
             </svg>
             Créer un nouveau raid
         </a>
@@ -26,30 +27,22 @@
         </div>
     @endif
 
-    {{-- Messages d'erreur --}}
-    @if(session('error'))
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
-            {{ session('error') }}
-        </div>
-    @endif
-
     {{-- Liste des raids --}}
     @forelse($raids as $raid)
         <div class="bg-white rounded-xl shadow-md overflow-hidden mb-4 hover:shadow-lg transition">
-            <div class="flex">
+            <div class="flex flex-col md:flex-row">
                 {{-- Image du raid --}}
                 @if($raid->raid_image)
-                    <div class="w-48 flex-shrink-0">
+                    <div class="md:w-64 md:flex-shrink-0">
                         <img src="{{ asset('images/raids/' . $raid->raid_image) }}" 
                              alt="{{ $raid->raid_name }}"
-                             class="w-full h-full object-cover">
+                             class="w-full h-48 md:h-full object-cover">
                     </div>
                 @else
-                    <div class="w-48 flex-shrink-0 bg-gray-200 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image text-gray-400">
-                            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
-                            <circle cx="9" cy="9" r="2"/>
-                            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                    <div class="md:w-64 md:flex-shrink-0 bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mountain-snow">
+                            <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                            <path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>
                         </svg>
                     </div>
                 @endif
@@ -65,7 +58,15 @@
                                 </span>
                             </div>
                             
-                            <div class="grid grid-cols-2 gap-4 mt-4 text-sm">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
+                                <div class="flex items-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user text-gray-500">
+                                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="12" cy="7" r="4"/>
+                                    </svg>
+                                    <span class="text-gray-500">Responsable :</span>
+                                    <span class="font-medium">{{ $raid->organizer->user_firstname }} {{ $raid->organizer->user_name }}</span>
+                                </div>
                                 <div class="flex items-center gap-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin text-gray-500">
                                         <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
@@ -119,16 +120,24 @@
                                 @endif
                             </div>
 
-                            <div class="mt-4 pt-4 border-t border-gray-200">
+                            <div class="mt-4 pt-4 border-t border-gray-200 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trophy text-gray-500">
+                                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                                    <path d="M4 22h16"/>
+                                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                                </svg>
                                 <span class="text-gray-500 text-sm">Courses associées : </span>
                                 <span class="font-bold text-gray-900">{{ $raid->races->count() }}</span>
                             </div>
                         </div>
 
                         {{-- Actions --}}
-                        <div class="flex gap-2 ml-4">
+                        <div class="flex flex-col gap-2 ml-4">
                             <a href="{{ route('raids.edit', $raid) }}" 
-                               class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition text-sm font-medium flex items-center gap-2">
+                               class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition text-sm font-medium flex items-center gap-2 whitespace-nowrap">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil">
                                     <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
                                     <path d="m15 5 4 4"/>
@@ -140,7 +149,7 @@
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" 
-                                        class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition text-sm font-medium flex items-center gap-2">
+                                        class="w-full bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 transition text-sm font-medium flex items-center gap-2 whitespace-nowrap">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash-2">
                                         <path d="M3 6h18"/>
                                         <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
@@ -158,15 +167,16 @@
         </div>
     @empty
         <div class="bg-gray-50 rounded-xl p-12 text-center">
-            <div class="flex justify-center mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mountain text-gray-400">
-                    <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                </svg>
-            </div>
+            <div class="text-6xl mb-4">🏃</div>
             <h3 class="text-xl font-bold text-gray-700 mb-2">Aucun raid créé</h3>
             <p class="text-gray-600 mb-6">Commencez par créer votre premier raid</p>
             <a href="{{ route('raids.create') }}" 
                class="inline-flex items-center gap-2 bg-green-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-green-700 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-circle">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M8 12h8"/>
+                    <path d="M12 8v8"/>
+                </svg>
                 Créer mon premier raid
             </a>
         </div>
@@ -174,7 +184,7 @@
 
     {{-- Bouton retour --}}
     <div class="mt-8">
-        <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
+        <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition inline-flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left">
                 <path d="m12 19-7-7 7-7"/>
                 <path d="M19 12H5"/>

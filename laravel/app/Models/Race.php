@@ -45,6 +45,9 @@ class Race extends Model
             'race_puce' => 'boolean',
             'race_licprice' => 'decimal:2',
             'race_meal_price' => 'decimal:2',
+            'race_requires_chip' => 'boolean',
+            'race_start_at' => 'datetime',
+            'race_end_at' => 'datetime',
         ];
     }
 
@@ -71,5 +74,17 @@ class Race extends Model
     public function priceCategories(): HasMany
     {
         return $this->hasMany(PriceCategorie::class, 'race_id', 'race_id');
+    }
+
+    public static function getDifficulties(): array {
+        return ['Facile', 'Moyen', 'Difficile', 'Expert', 'Élevé'];
+    }
+
+    public function responsible(): BelongsTo {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function pricings(): HasMany {
+        return $this->hasMany(RacePricing::class, 'race_id', 'race_id');
     }
 }

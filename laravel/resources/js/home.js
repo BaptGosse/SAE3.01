@@ -1,5 +1,3 @@
-
-
 window.loadMore = function(type) {
     const btn = document.getElementById('btn-' + type);
     const container = document.getElementById(type + '-container');
@@ -7,6 +5,9 @@ window.loadMore = function(type) {
     const routeUrl = btn.getAttribute('data-url');
     const originalText = btn.innerText;
     
+    // On définit l'image de secours ici (chemin vers le dossier public)
+    const fallbackImage = '/images/default.jpg'; 
+
     btn.innerText = "Chargement...";
     btn.disabled = true;
 
@@ -22,10 +23,24 @@ window.loadMore = function(type) {
                 let html = '';
 
                 if (type === 'raids') {
+                    // Gestion du bouton Admin
+                    let adminBtn = '';
+                    if (item.is_admin) {
+                        adminBtn = `
+                        <a href="/raids/${item.id}/stats" 
+                           class="block mt-2 text-center w-full bg-gray-900 text-white py-2 rounded hover:bg-gray-700 transition flex items-center justify-center gap-2 text-sm font-bold">
+                            📊 Admin Stats
+                        </a>`;
+                    }
+
+                    // HTML du RAID avec la correction sur l'image (onerror)
                     html = `
                     <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100">
                         <div class="h-40 bg-gray-200 w-full object-cover relative">
-                            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                            <img src="${item.image}" 
+                                 alt="${item.name}" 
+                                 class="w-full h-full object-cover"
+                                 onerror="this.onerror=null; this.src='${fallbackImage}';">
                             <span class="absolute top-2 right-2 bg-white px-2 py-1 text-xs font-bold rounded text-green-800">
                                 ${item.date}
                             </span>
@@ -37,10 +52,11 @@ window.loadMore = function(type) {
                             <a href="/raid/${item.id}" class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
                                 Voir le détail
                             </a>
-                            
+                            ${adminBtn}
                         </div>
                     </div>`;
                 } else {
+                    // HTML des courses (si tu décides de les remettre un jour)
                     let btnHtml = item.auth 
                         ? `<button class="bg-black text-white px-4 py-2 rounded text-sm hover:bg-gray-800">S'inscrire</button>`
                         : `<span class="text-xs text-gray-400 italic">Connexion requise</span>`;
