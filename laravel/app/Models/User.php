@@ -152,6 +152,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if the user owns the given club.
+     */
+    public function ownsClub(Club $club): bool
+    {
+        return $this->user_id === $club->user_id;
+    }
+
+    /**
      * Check if user is a raid organizer.
      */
     public function isRaidOrganizer(): bool

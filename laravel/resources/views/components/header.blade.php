@@ -7,11 +7,11 @@
 
     <div class="flex items-center gap-4">
         @guest
-            <a href="{{ route('login') }}" 
+            <a href="{{ route('login') }}"
                class="bg-white text-gray-800 px-4 py-1.5 rounded-md font-medium hover:bg-gray-100 transition">
                 Connexion
             </a>
-            <a href="{{ route('register') }}" 
+            <a href="{{ route('register') }}"
                class="bg-[#2d1b1b] text-white px-4 py-1.5 rounded-md font-medium hover:bg-black transition">
                 S'inscrire
             </a>
@@ -33,7 +33,7 @@
             @if(auth()->check() && auth()->user()->isClubManager())
                 <a href="{{ route('club.members.index') }}"
                    class="text-white font-medium hover:underline">
-                    Gérer les membres du club
+                    Gestion du club
                 </a>
             @endif
             <a href="{{ route('dashboard') }}">
