@@ -7,6 +7,8 @@ use App\Http\Controllers\RaceValidationController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\SignupRaceController;
 
+use App\Http\Controllers\AdminController;
+
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -180,6 +182,10 @@ Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
         ->name('bib-distribution');
     Route::post('/team/{teamId}/distribute-bib', [RaceValidationController::class, 'distributeBib'])
         ->name('distribute-bib');
+
+    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
+    Route::post('/admin/clubs', [AdminController::class, 'storeClub'])->name('admin.clubs.store');
+    // Route::get('/api/teams/search-users', [AdminController::class, 'searchUsers']);
 });
 Route::get('/race/create', [RaceController::class, 'create'])->name('race.create');
 Route::post('/race/store', [RaceController::class, 'store'])->name('race.store');
