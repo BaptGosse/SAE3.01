@@ -4,6 +4,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\SignupRaceController;
+use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -88,3 +89,9 @@ Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) 
 
     return Redirect::back();
 })->name('logs.delete');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
+    Route::post('/admin/clubs', [AdminController::class, 'storeClub'])->name('admin.clubs.store');
+    Route::get('/api/teams/search-users', [AdminController::class, 'searchUsers']);
+});
