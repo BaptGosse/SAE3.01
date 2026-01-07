@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\RaceController;
+use App\Http\Controllers\SignupRaceController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
@@ -73,8 +74,12 @@ Route::prefix('/race')->as('race.')->group(function () {
 })->middleware('auth');
 // Team routes
 Route::middleware('auth')->group(function () {
+    Route::get('/teams', [App\Http\Controllers\TeamController::class, 'index'])->name('teams.index');
     Route::get('/teams/create', [App\Http\Controllers\TeamController::class, 'create'])->name('teams.create');
     Route::post('/teams', [App\Http\Controllers\TeamController::class, 'store'])->name('teams.store');
+    Route::post('/teams/update-pps', [App\Http\Controllers\TeamController::class, 'updatePps'])->name('teams.update-pps');
+    Route::post('/teams/{teamId}/add-member', [App\Http\Controllers\TeamController::class, 'addMember'])->name('teams.add-member');
+    Route::post('/teams/{teamId}/member/{userId}/update-pps', [App\Http\Controllers\TeamController::class, 'updateMemberPps'])->name('teams.update-member-pps');
     Route::get('/teams/{id}', [App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
 });
 
@@ -140,6 +145,4 @@ Route::get('/race/create', [RaceController::class, 'create'])->name('race.create
 Route::post('/race/store', [RaceController::class, 'store'])->name('race.store');
 Route::post('/race/signup', [RaceController::class, 'signup'])->name('race.signup');
 
-Route::get('/teams', function () {
-    return view('teams.index'); // ou une autre vue
-})->name('teams.index');
+// Route moved to line 33-40 with TeamController
