@@ -90,8 +90,11 @@ Route::middleware('auth')->group(function () {
 Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
 
 Route::prefix("/admin")->as("admin.")->middleware('auth')->group(function () {
-    Route::get("/roles-management", [App\Http\Controllers\RoleManagementController::class, "index"])->name("roles-management");
-    Route::put("/users/{userId}/roles", [App\Http\Controllers\RoleManagementController::class, "updateRoles"])->name("users.roles.update");
+    Route::get("/users-management", [App\Http\Controllers\UserManagementController::class, "index"])->name("users-management");
+    Route::get("/users/{userId}/edit", [App\Http\Controllers\UserManagementController::class, "edit"])->name("users.edit");
+    Route::put("/users/{userId}", [App\Http\Controllers\UserManagementController::class, "update"])->name("users.update");
+    Route::delete("/users/{userId}", [App\Http\Controllers\UserManagementController::class, "destroy"])->name("users.destroy");
+    Route::put("/users/{userId}/roles", [App\Http\Controllers\UserManagementController::class, "updateRoles"])->name("users.roles.update");
 });
 
 

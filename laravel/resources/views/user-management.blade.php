@@ -7,16 +7,19 @@
     <div class="mb-8">
         <div class="flex items-center gap-3 mb-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-800">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
-            <h1 class="text-3xl font-bold text-gray-900">Gestion des Rôles</h1>
+            <h1 class="text-3xl font-bold text-gray-900">Gestion des Utilisateurs</h1>
         </div>
-        <p class="text-gray-600">Administration des utilisateurs et attribution des rôles</p>
+        <p class="text-gray-600">Administration des utilisateurs et de leurs informations</p>
     </div>
 
     {{-- Messages de succès --}}
     @if(session('success'))
-        <div class="bg-green-100 border border-[#44843C] text-green-700 px-4 py-3 rounded mb-6 flex items-center gap-2">
+        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #E8F5E9; border-color: #44843C; color: #2E7D32;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                 <polyline points="22 4 12 14.01 9 11.01"/>
@@ -27,7 +30,7 @@
 
     {{-- Messages d'erreur --}}
     @if(session('error'))
-        <div class="bg-red-100 border border-[#D32F2F] text-red-700 px-4 py-3 rounded mb-6 flex items-center gap-2">
+        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #FFEBEE; border-color: #D32F2F; color: #C62828;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/>
                 <line x1="15" x2="9" y1="9" y2="15"/>
@@ -152,7 +155,7 @@
                         </th>
                         <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(4)">
                             <div class="flex items-center gap-2">
-                                Rôles Actuels
+                                Rôles
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
                                     <path d="m7 15 5 5 5-5"/>
                                     <path d="m7 9 5-5 5 5"/>
@@ -167,7 +170,7 @@
                         <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="toggleDetails('user-{{ $user->user_id }}')">
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#44843C] to-[#1976D2] flex items-center justify-center text-white font-bold">
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br flex items-center justify-center text-white font-bold" style="background: linear-gradient(135deg, #44843C 0%, #1976D2 100%);">
                                         {{ strtoupper(substr($user->user_firstname, 0, 1)) }}{{ strtoupper(substr($user->user_name, 0, 1)) }}
                                     </div>
                                     <div>
@@ -200,7 +203,7 @@
                                         $licenseNumber = $firstMembership ? $firstMembership->pivot->memb_license_number : null;
                                     @endphp
                                     <div class="flex items-center gap-2">
-                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#44843C] text-white">
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white" style="background-color: #44843C;">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                                                 <polyline points="22 4 12 14.01 9 11.01"/>
@@ -225,8 +228,7 @@
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap gap-2">
                                     @forelse($user->roles as $role)
-                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold
-                                            @if($role->role_id === 1) text-white @elseif($role->role_id === 2) text-white @elseif($role->role_id === 3) text-white @elseif($role->role_id === 4) text-white @else bg-gray-100 text-gray-800 @endif"
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white"
                                             style="background-color:
                                             @if($role->role_id === 1) #D32F2F
                                             @elseif($role->role_id === 2) #FBC02D
@@ -246,15 +248,42 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
-                                <button
-                                    onclick="openRoleModal('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}', {{ $user->roles->pluck('role_id')->toJson() }})"
-                                    class="inline-flex items-center gap-2 text-white px-4 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
-                                    style="background-color: #1976D2;">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                                    </svg>
-                                    Gérer les rôles
-                                </button>
+                                <div class="flex gap-2 justify-center">
+                                    <button
+                                        onclick="openEditModal('{{ $user->user_id }}')"
+                                        class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
+                                        style="background-color: #1976D2;"
+                                        title="Modifier l'utilisateur">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                            <path d="m15 5 4 4"/>
+                                        </svg>
+                                        Modifier
+                                    </button>
+                                    <button
+                                        onclick="openRoleModal('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}', {{ $user->roles->pluck('role_id')->toJson() }})"
+                                        class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
+                                        style="background-color: #44843C;"
+                                        title="Gérer les rôles">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                        </svg>
+                                        Rôles
+                                    </button>
+                                    <button
+                                        onclick="confirmDelete('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}')"
+                                        class="inline-flex items-center justify-center text-white p-2 rounded-lg transition hover:opacity-90"
+                                        style="background-color: #D32F2F;"
+                                        title="Supprimer le compte">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 6h18"/>
+                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                            <line x1="10" x2="10" y1="11" y2="17"/>
+                                            <line x1="14" x2="14" y1="11" y2="17"/>
+                                        </svg>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         <tr id="user-{{ $user->user_id }}" class="hidden bg-gray-50">
@@ -314,12 +343,14 @@
                                                 <dd class="font-medium text-gray-900">{{ $user->updated_at ? $user->updated_at->format('d/m/Y H:i') : 'N/A' }}</dd>
                                             </div>
                                             <div class="flex justify-between">
-                                                <dt class="text-gray-600">Document médical :</dt>
+                                                <dt class="text-gray-600">Numéro PPS :</dt>
                                                 <dd class="font-medium">
                                                     @if($user->user_medical_doc_path)
-                                                        <span class="text-white px-2 py-1 rounded text-xs" style="background-color: #44843C;">✓ Fourni</span>
+                                                        <span class="font-mono font-bold px-2 py-1 rounded text-xs" style="background-color: #44843C; color: white;">
+                                                            {{ $user->user_medical_doc_path }}
+                                                        </span>
                                                     @else
-                                                        <span class="text-white px-2 py-1 rounded text-xs" style="background-color: #FBC02D;">✗ Non fourni</span>
+                                                        <span class="text-white px-2 py-1 rounded text-xs" style="background-color: #FBC02D;">✗ Non renseigné</span>
                                                     @endif
                                                 </dd>
                                             </div>
@@ -398,12 +429,134 @@
         </div>
     </div>
 
+    {{-- Modal de modification d'utilisateur --}}
+    <div id="editModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeEditModal()">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white">
+                <div class="flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                        <path d="m15 5 4 4"/>
+                    </svg>
+                    <h3 class="text-xl font-bold text-gray-900">Modifier l'utilisateur</h3>
+                </div>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editForm" method="POST" action="">
+                @csrf
+                @method('PUT')
+
+                <div class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Prénom</label>
+                            <input type="text" name="user_firstname" id="edit_user_firstname" required
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Nom</label>
+                            <input type="text" name="user_name" id="edit_user_name" required
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Email</label>
+                        <input type="email" name="user_email" id="edit_user_email" required
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Téléphone</label>
+                        <input type="text" name="user_phone" id="edit_user_phone"
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Adresse</label>
+                        <input type="text" name="user_address" id="edit_user_address"
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Ville</label>
+                            <input type="text" name="user_city" id="edit_user_city"
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Code postal</label>
+                            <input type="text" name="user_postal_code" id="edit_user_postal_code"
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Pays</label>
+                            <input type="text" name="user_country" id="edit_user_country"
+                                class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-6 mt-2">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                                <rect width="20" height="16" x="2" y="4" rx="2"/>
+                                <path d="M7 15h0M2 9.5h20"/>
+                            </svg>
+                            Informations Sportives
+                        </h4>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">
+                                    Numéro PPS
+                                    <span class="text-xs font-normal text-gray-500">(Présentation Préalable à la Santé)</span>
+                                </label>
+                                <input type="text" name="user_medical_doc_path" id="edit_user_medical_doc_path"
+                                    placeholder="Ex: PPS123456"
+                                    class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                                <p class="text-xs text-gray-500 mt-1">Laissez vide si non applicable</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">
+                                    Numéro de Licence
+                                    <span class="text-xs font-normal text-gray-500">(Club principal)</span>
+                                </label>
+                                <input type="text" name="memb_license_number" id="edit_memb_license_number"
+                                    placeholder="Ex: 123456"
+                                    class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                                <p class="text-xs text-gray-500 mt-1">Sera associé au premier club de l'utilisateur</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 p-6 bg-gray-50 rounded-b-xl sticky bottom-0">
+                    <button type="button" onclick="closeEditModal()"
+                        class="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
+                        Annuler
+                    </button>
+                    <button type="submit"
+                        class="flex-1 px-4 py-3 text-white rounded-lg font-bold hover:opacity-90 transition"
+                        style="background-color: #1976D2;">
+                        Enregistrer les modifications
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     {{-- Modal de gestion des rôles --}}
     <div id="roleModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeRoleModal()">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between p-6 border-b border-gray-200">
                 <div class="flex items-center gap-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
                     </svg>
                     <h3 class="text-xl font-bold text-gray-900">Attribuer des rôles</h3>
@@ -421,10 +574,10 @@
                 @method('PUT')
 
                 <div class="p-6">
-                    <div class="rounded-lg p-4 mb-6" style="background-color: #E3F2FD;">
+                    <div class="rounded-lg p-4 mb-6" style="background-color: #E8F5E9;">
                         <p class="text-sm text-gray-700">
                             <span class="font-bold">Utilisateur :</span>
-                            <span id="modalUserName" style="color: #1976D2;"></span>
+                            <span id="modalUserName" style="color: #44843C;"></span>
                         </p>
                     </div>
 
@@ -433,10 +586,7 @@
                     <div class="space-y-3">
                         @foreach($roles as $role)
                             <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
-                                <input
-                                    type="checkbox"
-                                    name="roles[]"
-                                    value="{{ $role->role_id }}"
+                                <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
                                     class="w-5 h-5 border-gray-300 rounded focus:ring-2"
                                     style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @elseif($role->role_id === 3) #5D4037 @elseif($role->role_id === 4) #1976D2 @else #44843C @endif;">
                                 <div class="flex-1">
@@ -454,14 +604,11 @@
                 </div>
 
                 <div class="flex gap-3 p-6 bg-gray-50 rounded-b-xl">
-                    <button
-                        type="button"
-                        onclick="closeRoleModal()"
+                    <button type="button" onclick="closeRoleModal()"
                         class="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
                         Annuler
                     </button>
-                    <button
-                        type="submit"
+                    <button type="submit"
                         class="flex-1 px-4 py-3 text-white rounded-lg font-bold hover:opacity-90 transition"
                         style="background-color: #44843C;">
                         Enregistrer
@@ -470,6 +617,12 @@
             </form>
         </div>
     </div>
+
+    {{-- Formulaire caché pour suppression --}}
+    <form id="deleteForm" method="POST" action="" style="display: none;">
+        @csrf
+        @method('DELETE')
+    </form>
 
     {{-- Bouton retour --}}
     <div class="mt-8">
@@ -492,7 +645,6 @@ function sortTable(columnIndex) {
     const tbody = table.querySelector('tbody');
     const rows = Array.from(tbody.querySelectorAll('tr')).filter(row => !row.id.startsWith('user-'));
 
-    // Initialiser la direction de tri pour cette colonne
     if (!sortDirection[columnIndex]) {
         sortDirection[columnIndex] = 'asc';
     } else {
@@ -504,25 +656,21 @@ function sortTable(columnIndex) {
     rows.sort((a, b) => {
         let aValue, bValue;
 
-        // Récupérer les valeurs à comparer selon la colonne
         switch(columnIndex) {
-            case 0: // Utilisateur
+            case 0:
                 aValue = a.cells[columnIndex].querySelector('.font-bold').textContent.trim();
                 bValue = b.cells[columnIndex].querySelector('.font-bold').textContent.trim();
                 break;
-            case 1: // Email
+            case 1:
+            case 2:
                 aValue = a.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
                 bValue = b.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
                 break;
-            case 2: // Téléphone
-                aValue = a.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
-                bValue = b.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
-                break;
-            case 3: // Licencié
+            case 3:
                 aValue = a.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
                 bValue = b.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
                 break;
-            case 4: // Rôles
+            case 4:
                 aValue = a.cells[columnIndex].textContent.trim();
                 bValue = b.cells[columnIndex].textContent.trim();
                 break;
@@ -531,7 +679,6 @@ function sortTable(columnIndex) {
                 bValue = b.cells[columnIndex].textContent.trim();
         }
 
-        // Comparer les valeurs
         if (typeof aValue === 'string' && typeof bValue === 'string') {
             return direction === 'asc'
                 ? aValue.localeCompare(bValue, 'fr')
@@ -541,7 +688,6 @@ function sortTable(columnIndex) {
         }
     });
 
-    // Réorganiser les lignes dans le tbody
     rows.forEach(row => {
         const userId = row.onclick.toString().match(/user-([^']+)/)[1];
         const detailsRow = document.getElementById(`user-${userId}`);
@@ -555,36 +701,72 @@ function toggleDetails(id) {
     element.classList.toggle('hidden');
 }
 
+function openEditModal(userId) {
+    fetch(`/admin/users/${userId}/edit`)
+        .then(response => response.json())
+        .then(data => {
+            const form = document.getElementById('editForm');
+            form.action = `/admin/users/${userId}`;
+
+            document.getElementById('edit_user_firstname').value = data.user.user_firstname || '';
+            document.getElementById('edit_user_name').value = data.user.user_name || '';
+            document.getElementById('edit_user_email').value = data.user.user_email || '';
+            document.getElementById('edit_user_phone').value = data.user.user_phone || '';
+            document.getElementById('edit_user_address').value = data.user.user_address || '';
+            document.getElementById('edit_user_city').value = data.user.user_city || '';
+            document.getElementById('edit_user_postal_code').value = data.user.user_postal_code || '';
+            document.getElementById('edit_user_country').value = data.user.user_country || '';
+            document.getElementById('edit_user_medical_doc_path').value = data.user.user_medical_doc_path || '';
+
+            // Charger le numéro de licence du premier club
+            if (data.user.clubs && data.user.clubs.length > 0) {
+                const firstClub = data.user.clubs[0];
+                document.getElementById('edit_memb_license_number').value = firstClub.pivot.memb_license_number || '';
+            } else {
+                document.getElementById('edit_memb_license_number').value = '';
+            }
+
+            document.getElementById('editModal').classList.remove('hidden');
+        });
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').classList.add('hidden');
+}
+
 function openRoleModal(userId, userName, currentRoles) {
     const modal = document.getElementById('roleModal');
     const form = document.getElementById('roleForm');
     const userNameSpan = document.getElementById('modalUserName');
 
-    // Mettre à jour l'action du formulaire
     const actionUrl = "{{ route('admin.users.roles.update', ['userId' => '__USER_ID__']) }}";
     form.action = actionUrl.replace('__USER_ID__', userId);
 
-    // Mettre à jour le nom de l'utilisateur
     userNameSpan.textContent = userName;
 
-    // Décocher toutes les cases
     const checkboxes = form.querySelectorAll('input[type="checkbox"]');
     checkboxes.forEach(checkbox => {
         checkbox.checked = currentRoles.includes(parseInt(checkbox.value));
     });
 
-    // Afficher le modal
     modal.classList.remove('hidden');
 }
 
 function closeRoleModal() {
-    const modal = document.getElementById('roleModal');
-    modal.classList.add('hidden');
+    document.getElementById('roleModal').classList.add('hidden');
 }
 
-// Fermer le modal avec la touche Échap
+function confirmDelete(userId, userName) {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte de ${userName} ?\n\nCette action est irréversible.`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/admin/users/${userId}`;
+        form.submit();
+    }
+}
+
 document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
+        closeEditModal();
         closeRoleModal();
     }
 });
