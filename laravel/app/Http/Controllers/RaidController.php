@@ -314,4 +314,21 @@ class RaidController extends Controller
 
         return response()->json($users);
     }
+
+    public function stats($id)
+    {
+        $raid = \App\Models\Raid::with(['races.teams.user', 'races.teams.members'])->findOrFail($id);
+
+        if (!auth()->user()->isAdmin()) {
+            abort(403);
+        }
+
+        return view('raid.stats', compact('raid'));
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+    
 }

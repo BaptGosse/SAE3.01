@@ -1,15 +1,18 @@
 <?php
 
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\RaidController;
-use App\Http\Controllers\SignupRaceController;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+use App\Http\Controllers\ProfileController;
+
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RaidController;
+use App\Http\Controllers\RaceController;
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
+Route::get('/raids/{id}/stats', [RaidController::class, 'stats'])->name('raids.stats');
 
 Route::prefix('/auth')->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('login');
@@ -70,26 +73,23 @@ Route::prefix('/race')->as('race.')->group(function () {
 })->middleware('auth');
 // Team routes
 Route::middleware('auth')->group(function () {
-    Route::get('/teams', [App\Http\Controllers\TeamController::class, 'index'])->name('teams.index');
     Route::get('/teams/create', [App\Http\Controllers\TeamController::class, 'create'])->name('teams.create');
     Route::post('/teams', [App\Http\Controllers\TeamController::class, 'store'])->name('teams.store');
-    Route::post('/teams/update-pps', [App\Http\Controllers\TeamController::class, 'updatePps'])->name('teams.update-pps');
-    Route::post('/teams/{teamId}/add-member', [App\Http\Controllers\TeamController::class, 'addMember'])->name('teams.add-member');
-    Route::post('/teams/{teamId}/member/{userId}/update-pps', [App\Http\Controllers\TeamController::class, 'updateMemberPps'])->name('teams.update-member-pps');
     Route::get('/teams/{id}', [App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
 });
 
 // API routes for team member search
 Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
 
+
 Route::middleware('auth')->group(function () {
     // Display profile
     Route::get('/dashboard', [ProfileController::class, 'show'])->name('dashboard');
-
+    
     // Update profile
     Route::get('/dashboard/modifier', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/dashboard', [ProfileController::class, 'update'])->name('profile.update');
-
+    
     // Remove account
     Route::delete('/dashboard', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::resource('raids', RaidController::class)->except(['show']);
@@ -128,3 +128,11 @@ Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) 
 
     return Redirect::back();
 })->name('logs.delete');
+
+Route::get('/race/create', [RaceController::class, 'create'])->name('race.create');
+Route::post('/race/store', [RaceController::class, 'store'])->name('race.store');
+Route::post('/race/signup', [RaceController::class, 'signup'])->name('race.signup');
+
+Route::get('/teams', function () {
+    return view('teams.index'); // ou une autre vue
+})->name('teams.index');
