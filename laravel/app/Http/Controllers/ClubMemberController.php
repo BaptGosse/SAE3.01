@@ -19,13 +19,13 @@ class ClubMemberController extends Controller
         $user = Auth::user();
 
         // Manual authorization check
-        if (!$user->isClubManager()) {
+        if (! $user->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club.');
         }
 
         $club = $user->ownedClubs()->first();
 
-        if (!$club) {
+        if (! $club) {
             return redirect()->route('dashboard')->with('error', 'Vous ne gérez aucun club.');
         }
 
@@ -34,7 +34,12 @@ class ClubMemberController extends Controller
             ->with('user')
             ->get();
 
-        return view('club.member_management', compact('pendingMembers', 'club'));
+        $validatedMembers = Member::where('club_id', $club->club_id)
+            ->where('validated_status', 1)
+            ->with('user')
+            ->get();
+
+        return view('club.member_management', compact('pendingMembers', 'validatedMembers', 'club'));
     }
 
     /**
@@ -45,12 +50,12 @@ class ClubMemberController extends Controller
         /** @var \App\Models\User $manager */
         $manager = Auth::user();
 
-        if (!$manager->isClubManager()) {
+        if (! $manager->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club.');
         }
 
         $club = $manager->ownedClubs()->first();
-        if (!$club) {
+        if (! $club) {
             return back()->with('error', 'Vous ne gérez aucun club.');
         }
 
@@ -76,12 +81,12 @@ class ClubMemberController extends Controller
         /** @var \App\Models\User $manager */
         $manager = Auth::user();
 
-        if (!$manager->isClubManager()) {
+        if (! $manager->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club.');
         }
 
         $club = $manager->ownedClubs()->first();
-        if (!$club) {
+        if (! $club) {
             return back()->with('error', 'Vous ne gérez aucun club.');
         }
 
