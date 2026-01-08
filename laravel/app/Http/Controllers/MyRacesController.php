@@ -34,8 +34,12 @@ class MyRacesController extends Controller
             ];
         });
 
+        $groupedByRaid = $racesWithStats->groupBy(function ($item) {
+            return $item['race']->raid_id;
+        });
+
         return view('race.my-races', [
-            'racesWithStats' => $racesWithStats,
+            'groupedByRaid' => $groupedByRaid,
         ]);
     }
 }

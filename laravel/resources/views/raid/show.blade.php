@@ -83,7 +83,7 @@
 
         <div id="epreuves" class="mt-16">
             <h2 class="text-3xl font-bold text-gray-800 mb-8 border-l-4 border-green-600 pl-4">
-                Les Épreuves
+                Les Courses
             </h2>
 
             @if($raid->races->count() > 0)
