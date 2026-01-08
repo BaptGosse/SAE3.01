@@ -32,10 +32,13 @@ class Race extends Model
         'race_min_age',
         'race_limit_age',
         'race_major_age',
+        'race_price_minor',   
+        'race_price_adult',
         'race_min_team',
         'race_max_team',
         'race_max_participant_team',
         'race_meal_price',
+        'race_id_vik_allocate'
     ];
 
     protected function casts(): array

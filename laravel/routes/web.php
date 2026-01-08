@@ -23,6 +23,8 @@ Route::get('/organizer/raids', [App\Http\Controllers\RaidController::class, 'org
 Route::get('/race/{race}/edit', [RaceController::class, 'edit'])->name('race.edit');
 Route::put('/race/{race}', [RaceController::class, 'update'])->name('race.update');
 
+
+
 Route::prefix('/auth')->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'store']);
