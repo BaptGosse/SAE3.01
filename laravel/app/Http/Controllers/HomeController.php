@@ -67,6 +67,17 @@ class HomeController extends Controller
             $racesQuery->where('race_difficulty', $request->difficulty);
         }
 
+        // Filtrer par âge minimum
+        if ($request->filled('min_age')) {
+            $minAge = (int) $request->min_age;
+            $racesQuery->where('race_min_age', '<=', $minAge);
+
+            // Filtrer les raids qui ont au moins une course accessible pour cet âge
+            $raidsQuery->whereHas('races', function ($query) use ($minAge) {
+                $query->where('race_min_age', '<=', $minAge);
+            });
+        }
+
         $raids = $raidsQuery->orderBy('raid_start', 'asc')->paginate(3, ['*'], 'page_raids');
         $races = $racesQuery->orderBy('race_start', 'asc')->paginate(3, ['*'], 'page_races');
 

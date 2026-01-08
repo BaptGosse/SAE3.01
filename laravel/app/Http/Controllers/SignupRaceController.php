@@ -115,6 +115,9 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
+        // Les liaisons majeur-mineur pourront être définies plus tard depuis la page de l'équipe
+        $newResponsibles = [];
+
         try {
             DB::beginTransaction();
 
@@ -175,6 +178,9 @@ class SignupRaceController extends Controller
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $memberId,
+                    'responsible_user_id' => null, // À définir plus tard
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
 
                 $addedMembers++;
@@ -253,6 +259,15 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
+        // Vérifier les règles d'âge
+        $ageValidation = $race->validateAgeRules(collect([auth()->user()]));
+
+        if (! $ageValidation['valid']) {
+            return redirect()->back()
+                ->with('error', 'Impossible de s\'inscrire. '.$ageValidation['error'])
+                ->withInput();
+        }
+
         // Validation du numéro PPS
         $validator = Validator::make($request->all(), [
             'numero_pps' => 'required|string|regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/',
@@ -296,6 +311,7 @@ class SignupRaceController extends Controller
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => auth()->id(),
+                'responsible_user_id' => null, // Pas de responsable pour un solo
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

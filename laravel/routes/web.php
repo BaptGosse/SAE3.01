@@ -1,20 +1,17 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MyRacesController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RaceController;
+use App\Http\Controllers\RaceResultsController;
 use App\Http\Controllers\RaceValidationController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\SignupRaceController;
-use App\Http\Controllers\RaceResultsController;
-
-use App\Http\Controllers\AdminController;
-
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-
-use App\Http\Controllers\RaceController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/raid/{id}', [App\Http\Controllers\HomeController::class, 'show'])->name('raid.show');
@@ -89,6 +86,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/update-pps', [App\Http\Controllers\TeamController::class, 'updatePps'])->name('teams.update-pps');
     Route::post('/teams/{teamId}/add-member', [App\Http\Controllers\TeamController::class, 'addMember'])->name('teams.add-member');
     Route::post('/teams/{teamId}/member/{userId}/update-pps', [App\Http\Controllers\TeamController::class, 'updateMemberPps'])->name('teams.update-member-pps');
+    Route::post('/teams/{teamId}/update-responsibles', [App\Http\Controllers\TeamController::class, 'updateResponsibles'])->name('teams.update-responsibles');
     Route::get('/teams/{id}', [App\Http\Controllers\TeamController::class, 'show'])->name('teams.show');
 });
 
@@ -108,7 +106,6 @@ Route::prefix("/admin")->as("admin.")->middleware(['auth', 'role:Administrateur'
     Route::delete("/users/{userId}/clubs/{clubId}", [App\Http\Controllers\UserManagementController::class, "removeClub"])->name("users.clubs.remove");
     Route::put("/users/{userId}/clubs/{clubId}", [App\Http\Controllers\UserManagementController::class, "updateClubLicense"])->name("users.clubs.update");
 });
-
 
 Route::middleware('auth')->group(function () {
     // Display profile
@@ -139,6 +136,8 @@ Route::middleware('auth')->group(function () {
 
 // Race Validation Routes
 Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
+    // Admin dashboard (backward compatibility)
+    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
 
     // #12 - Vérification et génération des dossards
     Route::get('/{raceId}/validation', [RaceValidationController::class, 'showValidation'])
@@ -157,13 +156,13 @@ Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
         ->name('bib-distribution');
     Route::post('/team/{teamId}/distribute-bib', [RaceValidationController::class, 'distributeBib'])
         ->name('distribute-bib');
-    
+
     // Gestion des résultats
     Route::get('/{raceId}/results', [RaceResultsController::class, 'index'])
         ->name('results.index');
     Route::post('/team/{teamId}/results', [RaceResultsController::class, 'update'])
         ->name('results.update');
-    
+
     // IMPORTANT: Routes CSV avec les bons paramètres
     Route::post('/{raceId}/results/import-csv', [RaceResultsController::class, 'importCsv'])
         ->name('results.import-csv');

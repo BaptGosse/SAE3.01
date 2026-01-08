@@ -100,57 +100,134 @@
             </div>
         @endif
 
-        <div class="bg-white rounded-xl shadow-lg p-8">
-            <h2 class="text-3xl font-bold text-[#5D4037] mb-6">Liste des équipes</h2>
-            
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-50 border-b-2 border-gray-200">
-                        <tr>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase">Équipe</th>
-                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Capitaine</th>
-                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Participants</th>
-                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-600 uppercase">Dossard</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-200">
-                        @forelse($race->teams as $team)
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="px-6 py-4 font-bold text-gray-900">{{ $team->team_name }}</td>
-                            <td class="px-6 py-4 text-center text-gray-700">
-                                {{ $team->captain->user_firstname }} {{ $team->captain->user_name }}
-                            </td>
-                            <td class="px-6 py-4 text-center">
-                                <span class="inline-block bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-bold text-sm">
-                                    {{ $team->participants->count() }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 text-center">
-                                @if($team->team_bib_number && !is_numeric($team->team_bib_number))
-                                    <span class="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full font-mono font-bold text-sm">
-                                        {{ $team->team_bib_number }}
-                                    </span>
-                                @else
-                                    <span class="text-gray-400 italic">Non généré</span>
-                                @endif
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="4" class="px-6 py-8 text-center text-gray-500">
-                                Aucune équipe inscrite
-                            </td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <h2 class="text-3xl font-bold text-[#5D4037] mb-6">Détails des équipes et liaisons majeur-mineur</h2>
+
+            <div class="space-y-6">
+                @forelse($race->teams as $team)
+                    @php
+                        $raceDate = $race->race_start;
+                        $participantsWithAge = $team->participants->map(function ($participant) use ($raceDate) {
+                            $birthDate = \Carbon\Carbon::parse($participant->user_birth_date);
+                            $age = $birthDate->diffInYears($raceDate);
+                            return [
+                                'participant' => $participant,
+                                'age' => $age,
+                                'is_major' => $age >= 18,
+                            ];
+                        });
+
+                        $currentResponsibles = DB::table('vik_participates_in')
+                            ->where('team_id', $team->team_id)
+                            ->get()
+                            ->pluck('responsible_user_id', 'user_id')
+                            ->toArray();
+
+                        $hasMinors = $participantsWithAge->filter(fn($data) => !$data['is_major'])->isNotEmpty();
+                    @endphp
+
+                    <div class="border-2 border-gray-200 rounded-lg overflow-hidden">
+                        <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-xl font-bold text-gray-900">{{ $team->team_name }}</h3>
+                                    <p class="text-sm text-gray-600">Capitaine: {{ $team->captain->user_firstname }} {{ $team->captain->user_name }}</p>
+                                </div>
+                                <div class="text-right">
+                                    @if($team->team_bib_number && !is_numeric($team->team_bib_number))
+                                        <span class="inline-block bg-[#44843C] text-white px-3 py-1 rounded-full font-mono font-bold text-sm">
+                                            {{ $team->team_bib_number }}
+                                        </span>
+                                    @else
+                                        <span class="inline-block bg-gray-200 text-gray-600 px-3 py-1 rounded-full text-sm">
+                                            Pas de dossard
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <table class="w-full">
+                                <thead class="border-b border-gray-200">
+                                    <tr>
+                                        <th class="text-left py-2 text-xs font-bold text-gray-600 uppercase">Participant</th>
+                                        <th class="text-center py-2 text-xs font-bold text-gray-600 uppercase">Âge le jour J</th>
+                                        <th class="text-center py-2 text-xs font-bold text-gray-600 uppercase">Statut</th>
+                                        <th class="text-left py-2 text-xs font-bold text-gray-600 uppercase">Responsable lié</th>
+                                        <th class="text-center py-2 text-xs font-bold text-gray-600 uppercase">PPS/Licence</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    @foreach($participantsWithAge as $data)
+                                        @php
+                                            $participant = $data['participant'];
+                                            $age = $data['age'];
+                                            $isMajor = $data['is_major'];
+                                            $responsibleId = $currentResponsibles[$participant->user_id] ?? null;
+                                            $responsible = $responsibleId ? \App\Models\User::find($responsibleId) : null;
+
+                                            $needsResponsible = false;
+                                            if ($race->race_min_age < 18) {
+                                                if ($race->race_limit_age && $age < $race->race_limit_age) {
+                                                    $needsResponsible = true;
+                                                } elseif ($race->race_limit_age && $race->race_major_age && $age >= $race->race_limit_age && $age < $race->race_major_age && !$participant->hasLicence()) {
+                                                    $needsResponsible = true;
+                                                }
+                                            }
+                                        @endphp
+                                        <tr>
+                                            <td class="py-3">
+                                                <span class="font-semibold text-gray-900">{{ $participant->user_firstname }} {{ $participant->user_name }}</span>
+                                            </td>
+                                            <td class="text-center py-3">
+                                                <span class="font-mono text-gray-700">{{ $age }} ans</span>
+                                            </td>
+                                            <td class="text-center py-3">
+                                                @if($isMajor)
+                                                    <span class="inline-block bg-[#44843C] text-white px-2 py-1 rounded text-xs font-bold">Majeur</span>
+                                                @else
+                                                    <span class="inline-block bg-[#FF9800] text-white px-2 py-1 rounded text-xs font-bold">Mineur</span>
+                                                @endif
+                                            </td>
+                                            <td class="py-3">
+                                                @if($needsResponsible)
+                                                    @if($responsible)
+                                                        <span class="text-[#44843C] font-semibold">✓ {{ $responsible->user_firstname }} {{ $responsible->user_name }}</span>
+                                                    @else
+                                                        <span class="text-red-600 font-semibold">⚠ Aucun responsable lié</span>
+                                                    @endif
+                                                @else
+                                                    <span class="text-gray-400 text-sm">Non requis</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-center py-3">
+                                                @if($participant->user_medical_doc_path)
+                                                    <span class="text-[#44843C]" title="PPS: {{ $participant->user_medical_doc_path }}">✓ PPS</span>
+                                                @elseif($participant->hasLicence())
+                                                    <span class="text-[#44843C]">✓ Licence</span>
+                                                @else
+                                                    <span class="text-gray-400">-</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center py-8 text-gray-500">
+                        Aucune équipe inscrite
+                    </div>
+                @endforelse
             </div>
 
             @if($validationResults['is_valid'] && $race->teams->count() > 0)
                 <div class="mt-8 flex justify-center">
                     <form method="POST" action="{{ route('race.generate-bibs', $race->race_id) }}" onsubmit="return confirm('Confirmer la génération des dossards pour toutes les équipes ?')">
                         @csrf
-                        <button type="submit" class="px-8 py-4 bg-gradient-to-r from-[#5D4037] to-[#5D4037] text-white rounded-lg font-bold text-lg hover:opacity-90 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                        <button type="submit" class="px-8 py-4 bg-[#44843C] text-white rounded-lg font-bold text-lg hover:bg-[#2D5C28] transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                             🎫 Générer tous les dossards
                         </button>
                     </form>

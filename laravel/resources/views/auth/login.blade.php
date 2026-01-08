@@ -84,14 +84,14 @@
                     <div class="flex flex-col gap-4">
                         <button
                             type="submit"
-                            class="w-full bg-[#44843c] text-white py-2 px-4 rounded-lg hover:bg-[#2d6b2d] focus:ring-4 focus:ring-[#44843c]/50 font-medium transition"
+                            class="w-full bg-[#44843c] text-white py-2 px-4 rounded-lg hover:bg-[#2D5C28] focus:ring-4 focus:ring-[#44843c]/50 font-medium transition"
                         >
                             Se connecter
                         </button>
 
                         <p class="text-center text-sm text-gray-600">
                             Vous n'avez pas de compte ?
-                            <a href="{{ route('register') }}" class="text-[#44843c] hover:text-[#2d6b2d] font-medium">
+                            <a href="{{ route('register') }}" class="text-[#44843c] hover:text-[#2D5C28] font-medium">
                                 S'inscrire
                             </a>
                         </p>
