@@ -20,6 +20,7 @@ class Race extends Model
         'race_id_vik_allocate',
         'user_id',
         'race_name',
+        'race_type',
         'race_start',
         'race_end',
         'race_min_participant',

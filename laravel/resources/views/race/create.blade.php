@@ -134,12 +134,12 @@
                             <input type="number" step="0.01" name="race_price_adult" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
-                            <label class="block font-semibold text-sm mb-1">Réduction Licenciés (€)</label>
-                            <input type="number" step="0.01" name="race_licprice" class="w-full border p-2 rounded">
+                            <label class="block font-semibold text-sm mb-1">Réduction Licenciés (€) *</label>
+                            <input type="number" step="0.01" name="race_licprice" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
-                            <label class="block font-semibold text-sm mb-1">Prix Repas (€)</label>
-                            <input type="number" step="0.01" name="race_meal_price" class="w-full border p-2 rounded">
+                            <label class="block font-semibold text-sm mb-1">Prix Repas (€) *</label>
+                            <input type="number" step="0.01" name="race_meal_price" class="w-full border p-2 rounded" required>
                         </div>
                     </div>
                 </div>
