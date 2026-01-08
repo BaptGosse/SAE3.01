@@ -37,14 +37,58 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10" x-data="{ 
-            search: '', 
-            results: [], 
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10" x-data="{
+            search: '',
+            results: [],
             selected: null,
+            showResults: false,
+            isSearching: false,
             async findUsers() {
-                if(this.search.length < 2) return this.results = [];
-                const res = await fetch(`/api/teams/search-users?q=${this.search}`);
-                this.results = await res.json();
+                if(this.search.length < 2) {
+                    this.results = [];
+                    this.showResults = false;
+                    return;
+                }
+
+                this.isSearching = true;
+                try {
+                    const res = await fetch(`/api/teams/search-users?q=${encodeURIComponent(this.search)}`, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    if (!res.ok) {
+                        console.error('HTTP error! status:', res.status);
+                        this.results = [];
+                        this.showResults = false;
+                        return;
+                    }
+
+                    const data = await res.json();
+                    this.results = Array.isArray(data) ? data : [];
+                    this.showResults = true;
+                    console.log('Résultats trouvés:', this.results.length);
+                } catch (error) {
+                    console.error('Erreur recherche utilisateurs:', error);
+                    this.results = [];
+                    this.showResults = false;
+                } finally {
+                    this.isSearching = false;
+                }
+            },
+            selectUser(user) {
+                this.selected = user;
+                this.search = user.name;
+                this.showResults = false;
+                this.results = [];
+            },
+            clearSelection() {
+                this.selected = null;
+                this.search = '';
+                this.showResults = false;
+                this.results = [];
             }
         }">
             {{-- Add Form --}}
@@ -53,16 +97,64 @@
                     <span class="w-2 h-6 bg-[#44843C] rounded-full"></span> Ajouter un Club
                 </h2>
                 
-                <form action="{{ route('admin.clubs.store') }}" method="POST" class="space-y-5">
+                <form action="{{ route('race.admin.clubs.store') }}" method="POST" class="space-y-5">
                     @csrf
                     {{-- ID du responsable caché --}}
                     <input type="hidden" name="responsible_id" :value="selected ? selected.id : ''">
 
                     <div class="relative">
                         <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Responsable *</label>
-                        <input type="text" x-model="search" @input.debounce.300ms="findUsers()" 
-                               class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" 
+                        <input type="text"
+                               x-model="search"
+                               @input.debounce.300ms="findUsers()"
+                               @focus="if (search.length >= 2) findUsers()"
+                               :readonly="selected !== null"
+                               class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843c] transition-all outline-none border cursor-text"
                                placeholder="Chercher par nom ou email...">
+
+                        <!-- Bouton pour effacer la sélection -->
+                        <button type="button"
+                                x-show="selected !== null"
+                                @click="clearSelection()"
+                                class="absolute right-3 top-10 text-gray-400 hover:text-gray-600 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+
+                        <!-- Indicateur de chargement -->
+                        <div x-show="isSearching" class="absolute right-3 top-10">
+                            <svg class="animate-spin h-5 w-5 text-[#44843c]" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+
+                        <!-- Résultats de recherche -->
+                        <div x-show="showResults && results.length > 0 && !selected"
+                             @click.away="showResults = false"
+                             class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+                            <template x-for="user in results" :key="user.id">
+                                <button type="button"
+                                        @click="selectUser(user)"
+                                        class="w-full px-4 py-3 text-left hover:bg-[#e8f5e8] border-b border-gray-100 last:border-0 cursor-pointer transition">
+                                    <div class="font-medium text-gray-900" x-text="user.name"></div>
+                                    <div class="text-sm text-gray-600" x-text="user.email"></div>
+                                </button>
+                            </template>
+                        </div>
+
+                        <!-- Message aucun résultat -->
+                        <div x-show="showResults && results.length === 0 && !isSearching && search.length >= 2"
+                             @click.away="showResults = false"
+                             class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-xl shadow-lg p-4">
+                            <p class="text-gray-500 text-sm text-center">Aucun utilisateur trouvé</p>
+                        </div>
+
+                        <!-- Message si utilisateur sélectionné -->
+                        <p x-show="selected" class="text-xs text-green-600 mt-1 ml-1">
+                            ✓ Responsable sélectionné
+                        </p>
                     </div>
 
                     <div>
@@ -107,4 +199,6 @@
         </div>
     </main>
 </div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 @endsection

@@ -9,3 +9,21 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Curseur pointer pour tous les éléments cliquables */
+button,
+a,
+[type="button"],
+[type="submit"],
+[type="reset"],
+[role="button"],
+label[for],
+select,
+[onclick] {
+    cursor: pointer;
+}
+
+button:disabled,
+[disabled] {
+    cursor: not-allowed;
+}

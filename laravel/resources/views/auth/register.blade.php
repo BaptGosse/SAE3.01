@@ -32,7 +32,7 @@
                                 value="{{ old('lastname') }}"
                                 required
                                 autocomplete="family-name"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('lastname') border-red-500 @enderror"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('lastname') border-red-500 @enderror"
                             >
                             @error('lastname')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -51,7 +51,7 @@
                                 required
                                 autofocus
                                 autocomplete="given-name"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('firstname') border-red-500 @enderror"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('firstname') border-red-500 @enderror"
                             >
                             @error('firstname')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -71,7 +71,7 @@
                             value="{{ old('email') }}"
                             required
                             autocomplete="email"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('email') border-red-500 @enderror"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('email') border-red-500 @enderror"
                         >
                         @error('email')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -91,7 +91,7 @@
                                 placeholder="JJ/MM/AAAA"
                                 value="{{ old('birth_date') }}"
                                 required
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('birth_date') border-red-500 @enderror"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('birth_date') border-red-500 @enderror"
                             >
                             @error('birth_date')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -109,7 +109,7 @@
                                 value="{{ old('phone') }}"
                                 placeholder="06 12 34 56 78"
                                 autocomplete="tel"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('phone') border-red-500 @enderror"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('phone') border-red-500 @enderror"
                             >
                             @error('phone')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -130,7 +130,7 @@
                             required
                             autocomplete="off"
                             placeholder="Ex: 6 tchekhov paris, ou 6 rue anton tchekhov 75018"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('address') border-red-500 @enderror"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('address') border-red-500 @enderror"
                         >
                         <div id="address-suggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
 
@@ -163,7 +163,7 @@
                                     name="password"
                                     required
                                     autocomplete="new-password"
-                                    class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('password') border-red-500 @enderror"
+                                    class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('password') border-red-500 @enderror"
                                 >
                                 <button
                                     type="button"
@@ -216,7 +216,7 @@
                                     name="password_confirmation"
                                     required
                                     autocomplete="new-password"
-                                    class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]"
+                                    class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c]"
                                 >
                                 <button
                                     type="button"
@@ -244,7 +244,7 @@
                                     {{ old('is_licensed') ? 'checked' : '' }}
                                     class="sr-only peer"
                                 >
-                                <div class="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-[#44843C]/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#44843C]"></div>
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-[#44843c]/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#44843c]"></div>
                             </label>
                             <span class="text-sm font-medium text-gray-700">
                                 J'ai une licence de course d'orientation
@@ -265,7 +265,7 @@
                                     name="license_number"
                                     value="{{ old('license_number') }}"
                                     placeholder="Ex: 123456789"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('license_number') border-red-500 @enderror"
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('license_number') border-red-500 @enderror"
                                     disabled
                                 >
                                 @error('license_number')
@@ -280,13 +280,13 @@
                                 <select
                                     id="club_id"
                                     name="club_id"
-                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] @error('club_id') border-red-500 @enderror"
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('club_id') border-red-500 @enderror cursor-pointer focus:outline-none"
                                     disabled
                                 >
                                     <option value="">Sélectionnez un club</option>
-                                    @foreach(\App\Models\Club::orderBy('name')->get() as $club)
-                                        <option value="{{ $club->id }}" {{ old('club_id') == $club->id ? 'selected' : '' }}>
-                                            {{ $club->name }}
+                                    @foreach(\App\Models\Club::orderBy('club_name')->get() as $club)
+                                        <option value="{{ $club->club_id }}" {{ old('club_id') == $club->club_id ? 'selected' : '' }}>
+                                            {{ $club->club_name }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -300,14 +300,14 @@
                     <div class="flex flex-col gap-4">
                         <button
                             type="submit"
-                            class="w-full bg-[#44843C] text-white py-2 px-4 rounded-lg hover:bg-[#2D5C28] focus:ring-4 focus:ring-[#44843C]/50 font-medium transition"
+                            class="w-full bg-[#44843c] text-white py-2 px-4 rounded-lg hover:bg-[#2d5a27] focus:ring-4 focus:ring-[#44843c]/50 font-medium transition cursor-pointer focus:outline-none"
                         >
                             S'inscrire
                         </button>
 
                         <p class="text-center text-sm text-gray-600">
                             Vous avez déjà un compte ?
-                            <a href="{{ route('login') }}" class="text-[#44843C] hover:text-[#2D5C28] font-medium">
+                            <a href="{{ route('login') }}" class="text-[#44843c] hover:text-[#2d6b2d] font-medium">
                                 Se connecter
                             </a>
                         </p>

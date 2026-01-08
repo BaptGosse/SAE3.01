@@ -5,9 +5,9 @@
     <div class="container mx-auto px-6">
         <div class="max-w-6xl mx-auto">
             <!-- Header -->
-            <div class="bg-white shadow-md rounded-lg p-6 mb-6 border border-gray-200">
-                <h1 class="text-3xl font-bold text-gray-900 mb-2">Mes équipes</h1>
-                <p class="text-gray-600">Gérez vos équipes et votre certificat médical (PPS)</p>
+            <div class="bg-white shadow-md rounded-lg p-6 mb-8 border border-gray-200">
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">Mes Inscriptions</h1>
+                <p class="text-gray-600">Retrouvez ici toutes les courses auxquelles vous êtes inscrit, en tant que responsable d'équipe ou participant.</p>
             </div>
 
             @if(session('success'))
@@ -16,173 +16,106 @@
                 </div>
             @endif
 
-            <!-- PPS Section -->
-            @if(!$user->hasLicence())
-                <div class="bg-white shadow-md rounded-lg p-6 mb-6 border border-gray-200">
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Mon certificat médical (PPS)</h2>
+            <!-- 2-column layout: Captain teams | Member teams -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+                <!-- Races where user is captain -->
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">
+                        Courses dont je suis responsable d'équipe ({{ $captainedRaces->count() }})
+                    </h2>
 
-                    @if($user->user_medical_doc_path)
-                        <div class="bg-green-50 border border-green-200 px-4 py-3 rounded-lg mb-4">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <p class="text-sm text-gray-700 mb-1">Votre numéro PPS actuel :</p>
-                                    <p class="font-mono text-lg text-gray-900">{{ $user->user_medical_doc_path }}</p>
+                    @if($captainedRaces->count() > 0)
+                        <div class="space-y-4 sm:space-y-6">
+                            @foreach($captainedRaces as $race)
+                                <div class="bg-white border-2 border-[#44843c]/30 rounded-xl shadow-lg overflow-hidden">
+                                    <div class="bg-[#44843c] p-3 sm:p-4">
+                                        <h3 class="text-base sm:text-xl font-bold text-white">{{ $race->race_name }}</h3>
+                                        <p class="text-xs sm:text-sm text-white/90">{{ $race->raid->raid_name }} - {{ $race->race_start->format('d/m/Y') }}</p>
+                                    </div>
+                                    @foreach($race->teams as $team)
+                                    <div class="p-3 sm:p-4">
+                                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2">
+                                            <h4 class="text-base sm:text-lg font-semibold text-gray-700">{{ $team->team_name }}</h4>
+                                            <a href="{{ route('teams.show', $team->team_id) }}" class="px-4 py-2 bg-[#44843c] text-white text-xs sm:text-sm rounded-lg hover:bg-[#2d5a27] font-medium transition text-center">
+                                                Gérer l'équipe
+                                            </a>
+                                        </div>
+                                        <div class="mt-3 pt-3 border-t border-gray-200">
+                                            <p class="text-xs font-medium text-gray-700 mb-2">Participants :</p>
+                                            <div class="flex flex-wrap gap-2">
+                                                @foreach($team->participants as $participant)
+                                                    <div class="px-3 py-1 bg-gray-100 border border-gray-300 rounded-full text-xs">
+                                                        {{ $participant->user_firstname }} {{ $participant->user_name }}
+                                                        @if($participant->user_id === $team->captain->user_id)
+                                                            <span class="font-bold text-[#44843c]">(Responsable)</span>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @endforeach
                                 </div>
-                                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                </svg>
-                            </div>
+                            @endforeach
                         </div>
                     @else
-                        <div class="bg-yellow-50 border border-yellow-200 px-4 py-3 rounded-lg mb-4">
-                            <div class="flex items-center gap-2">
-                                <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                </svg>
-                                <p class="text-sm text-yellow-800">Vous n'avez pas encore ajouté votre numéro PPS.</p>
-                            </div>
+                        <div class="text-center bg-white rounded-lg shadow-md border p-6 sm:p-8">
+                            <p class="text-sm sm:text-base text-gray-600">Vous n'êtes responsable d'aucune équipe pour le moment.</p>
+                            <a href="{{ route('home') }}" class="mt-4 inline-block px-4 sm:px-6 py-2 bg-[#44843c] text-white text-sm rounded-lg hover:bg-[#2d5a27] font-medium transition">
+                                Inscrire mon équipe
+                            </a>
                         </div>
                     @endif
-
-                    <form method="POST" action="{{ route('teams.update-pps') }}" class="flex gap-3">
-                        @csrf
-                        <div class="flex-1">
-                            <input type="text"
-                                   name="pps"
-                                   value="{{ old('pps', $user->user_medical_doc_path) }}"
-                                   required
-                                   pattern="^P[A-Z]{3}\d{3}[A-Z]{3}\d$"
-                                   placeholder="PABC123EFG4"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]">
-                            @error('pps')
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-                            <p class="text-xs text-gray-500 mt-1">Format : P + 3 lettres + 3 chiffres + 3 lettres + 1 chiffre</p>
-                        </div>
-                        <button type="submit" class="px-6 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium transition">
-                            {{ $user->user_medical_doc_path ? 'Mettre à jour' : 'Ajouter' }}
-                        </button>
-                    </form>
                 </div>
-            @endif
 
-            <!-- Teams where user is captain -->
-            <div class="bg-white shadow-md rounded-lg p-6 mb-6 border border-gray-200">
-                <h2 class="text-xl font-semibold text-gray-900 mb-4">
-                    Équipes dont je suis capitaine ({{ $captainedTeams->count() }})
-                </h2>
+                <!-- Races where user is member -->
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">
+                        Courses dont je suis participant ({{ $memberRaces->count() }})
+                    </h2>
 
-                @if($captainedTeams->count() > 0)
-                    <div class="space-y-4">
-                        @foreach($captainedTeams as $team)
-                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:border-[#44843C] transition">
-                                <div class="flex items-center justify-between mb-3">
-                                    <div>
-                                        <h3 class="text-lg font-semibold text-gray-900">{{ $team->team_name }}</h3>
-                                        <p class="text-sm text-gray-600">{{ $team->race->raid->raid_name }} - {{ $team->race->race_name }}</p>
+                    @if($memberRaces->count() > 0)
+                        <div class="space-y-4 sm:space-y-6">
+                            @foreach($memberRaces as $race)
+                                <div class="bg-white border border-gray-300 rounded-xl shadow-md overflow-hidden">
+                                    <div class="bg-gray-100 p-3 sm:p-4 border-b border-gray-300">
+                                        <h3 class="text-base sm:text-lg font-semibold text-gray-800">{{ $race->race_name }}</h3>
+                                        <p class="text-xs sm:text-sm text-gray-600">{{ $race->raid->raid_name }} - {{ $race->race_start->format('d/m/Y') }}</p>
                                     </div>
-                                    <a href="{{ route('teams.show', $team->team_id) }}"
-                                       class="px-4 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] text-sm font-medium transition">
-                                        Voir l'équipe
-                                    </a>
-                                </div>
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-600">
-                                    <div>
-                                        <span class="font-medium">Date:</span> {{ $team->race->race_start->format('d/m/Y') }}
-                                    </div>
-                                    <div>
-                                        <span class="font-medium">Dossard:</span> #{{ $team->team_bib_number }}
-                                    </div>
-                                    <div>
-                                        <span class="font-medium">Membres:</span> {{ $team->participants->count() }}
-                                    </div>
-                                </div>
-                                @if($team->participants->count() > 0)
-                                    <div class="mt-3 pt-3 border-t border-gray-200">
-                                        <p class="text-xs font-medium text-gray-700 mb-2">Membres :</p>
-                                        <div class="flex flex-wrap gap-2">
-                                            @foreach($team->participants as $participant)
-                                                <div class="px-3 py-1 bg-white border border-gray-200 rounded-full text-xs">
-                                                    {{ $participant->user_firstname }} {{ $participant->user_name }}
-                                                    @if(!$participant->hasLicence() && !$participant->user_medical_doc_path)
-                                                        <span class="text-red-600 ml-1" title="PPS manquant">⚠</span>
-                                                    @endif
-                                                </div>
-                                            @endforeach
+                                    @foreach($race->teams as $team)
+                                    <div class="p-3 sm:p-4">
+                                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2">
+                                            <div>
+                                                <h4 class="text-sm sm:text-md font-semibold text-gray-700">{{ $team->team_name }}</h4>
+                                                <p class="text-xs text-gray-500 mt-1">
+                                                    Responsable d'équipe : {{ $team->captain->user_firstname }} {{ $team->captain->user_name }}
+                                                </p>
+                                            </div>
+                                            <a href="{{ route('teams.show', $team->team_id) }}" class="px-4 py-2 bg-gray-600 text-white text-xs sm:text-sm rounded-lg hover:bg-gray-700 font-medium transition text-center">
+                                                Voir l'équipe
+                                            </a>
+                                        </div>
+                                        <div class="mt-3 pt-3 border-t border-gray-200">
+                                            <p class="text-xs font-medium text-gray-700 mb-2">Participants :</p>
+                                            <div class="flex flex-wrap gap-2">
+                                                @foreach($team->participants as $participant)
+                                                    <div class="px-3 py-1 bg-white border border-gray-300 rounded-full text-xs">
+                                                        {{ $participant->user_firstname }} {{ $participant->user_name }}
+                                                    </div>
+                                                @endforeach
+                                            </div>
                                         </div>
                                     </div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="text-center py-8">
-                        <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                        </svg>
-                        <p class="text-gray-600">Vous n'êtes capitaine d'aucune équipe pour le moment.</p>
-                        <a href="{{ route('home') }}" class="mt-4 inline-block px-6 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium transition">
-                            Créer une équipe
-                        </a>
-                    </div>
-                @endif
-            </div>
-
-            <!-- Teams where user is member -->
-            <div class="bg-white shadow-md rounded-lg p-6 border border-gray-200">
-                <h2 class="text-xl font-semibold text-gray-900 mb-4">
-                    Équipes dont je suis membre ({{ $memberTeams->count() }})
-                </h2>
-
-                @if($memberTeams->count() > 0)
-                    <div class="space-y-4">
-                        @foreach($memberTeams as $team)
-                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:border-[#44843C] transition">
-                                <div class="flex items-center justify-between mb-3">
-                                    <div>
-                                        <h3 class="text-lg font-semibold text-gray-900">{{ $team->team_name }}</h3>
-                                        <p class="text-sm text-gray-600">{{ $team->race->raid->raid_name }} - {{ $team->race->race_name }}</p>
-                                        <p class="text-xs text-gray-500 mt-1">
-                                            Capitaine : {{ $team->captain->user_firstname }} {{ $team->captain->user_name }}
-                                        </p>
-                                    </div>
-                                    <a href="{{ route('teams.show', $team->team_id) }}"
-                                       class="px-4 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] text-sm font-medium transition">
-                                        Voir l'équipe
-                                    </a>
+                                    @endforeach
                                 </div>
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-600">
-                                    <div>
-                                        <span class="font-medium">Date:</span> {{ $team->race->race_start->format('d/m/Y') }}
-                                    </div>
-                                    <div>
-                                        <span class="font-medium">Dossard:</span> #{{ $team->team_bib_number }}
-                                    </div>
-                                    <div>
-                                        <span class="font-medium">Membres:</span> {{ $team->participants->count() }}
-                                    </div>
-                                </div>
-                                @if(!$user->hasLicence() && !$user->user_medical_doc_path)
-                                    <div class="mt-3 pt-3 border-t border-gray-200">
-                                        <div class="bg-yellow-50 border border-yellow-200 px-3 py-2 rounded-lg flex items-center gap-2">
-                                            <svg class="w-4 h-4 text-yellow-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                            </svg>
-                                            <p class="text-xs text-yellow-800">Attention : Votre PPS est manquant. Veuillez l'ajouter ci-dessus.</p>
-                                        </div>
-                                    </div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="text-center py-8">
-                        <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                        </svg>
-                        <p class="text-gray-600">Vous n'êtes membre d'aucune équipe pour le moment.</p>
-                    </div>
-                @endif
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="text-center bg-white rounded-lg shadow-md border p-6 sm:p-8">
+                            <p class="text-sm sm:text-base text-gray-600">Vous n'êtes inscrit dans aucune autre équipe.</p>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
     </div>

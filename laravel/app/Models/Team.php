@@ -63,7 +63,7 @@ class Team extends Model
     {
         return $this->belongsToMany(User::class, 'vik_participates_in', 'team_id', 'user_id');
     }
-    
+
     /**
      * Accesseur pour formater les secondes en HH h MM min SS s
      */
@@ -112,6 +112,33 @@ class Team extends Model
     {
         return $this->isFullyValidated() && ! $this->team_bib_distributed;
     }
+
+    /**
+     * Vérifier si l'équipe est complète (nombre minimal de participants atteint)
+     */
+    public function isComplete(): bool
+    {
+        $minParticipants = $this->race->race_min_participant ?? 1;
+
+        return $this->participants()->count() >= $minParticipants;
+    }
+
+    /**
+     * Vérifier si les inscriptions du raid sont closes
+     */
+    public function isRegistrationClosed(): bool
+    {
+        return $this->race->raid->raid_end_insc && now()->isAfter($this->race->raid->raid_end_insc);
+    }
+
+    /**
+     * Vérifier si l'équipe est invalide (inscriptions closes ET équipe incomplète)
+     */
+    public function isInvalid(): bool
+    {
+        return $this->isRegistrationClosed() && ! $this->isComplete();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id', 'user_id');

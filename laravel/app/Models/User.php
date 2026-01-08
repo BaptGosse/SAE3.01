@@ -213,6 +213,11 @@ class User extends Authenticatable
         $registeredRaces = $this->registeredRaces();
 
         $conflictingRaces = $registeredRaces->filter(function (Race $existingRace) use ($newRace) {
+            // Skip if it's the same race (don't compare with itself)
+            if ($existingRace->race_id === $newRace->race_id) {
+                return false;
+            }
+
             // Skip if the race doesn't have start/end times
             if (! $existingRace->race_start || ! $existingRace->race_end || ! $newRace->race_start || ! $newRace->race_end) {
                 return false;
@@ -227,5 +232,16 @@ class User extends Authenticatable
             'hasConflict' => $conflictingRaces->isNotEmpty(),
             'conflictingRaces' => $conflictingRaces,
         ];
+    }
+
+    /**
+     * Check if the user is a participant in any team for the given race.
+     * Returns true if the user is in vik_participates_in for any team in this race.
+     */
+    public function isParticipantInRace(int|string $raceId): bool
+    {
+        return $this->teams()
+            ->where('vik_team.race_id', $raceId)
+            ->exists();
     }
 }
