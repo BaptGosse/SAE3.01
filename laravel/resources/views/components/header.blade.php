@@ -146,7 +146,7 @@
                     Administration
                 </a>
             @endif
-
+            @auth
             <a href="{{ route('dashboard') }}">
                 <div class="flex items-center gap-2 group cursor-default">
                     <span class="text-white font-medium hover:underline border-l border-white/30 pl-6">Mon compte</span>
