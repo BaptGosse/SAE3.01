@@ -46,7 +46,7 @@
                     @if(auth()->user()->isRaidOrganizer())
                         <a href="{{ route('raids.organizer') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
-                            Gestion des courses
+                            Organiser des courses
                         </a>
                     @endif
 
