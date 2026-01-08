@@ -36,7 +36,14 @@ class TeamController extends Controller
     public function store(CreateTeamRequest $request): RedirectResponse
     {
         // Vérifier si le nombre maximal d'équipes est atteint
-        $race = Race::findOrFail($request->race_id);
+        $race = Race::with('raid')->findOrFail($request->race_id);
+
+        // Vérifier si la date de clôture des inscriptions du raid est passée
+        if ($race->raid->raid_end_insc && now()->isAfter($race->raid->raid_end_insc)) {
+            return redirect()->back()
+                ->with('error', 'Les inscriptions pour ce raid sont clôturées. Création d\'équipe impossible.')
+                ->withInput();
+        }
 
         if ($race->race_max_team !== null) {
             $currentTeamsCount = Team::where('race_id', $race->race_id)->count();
@@ -48,14 +55,20 @@ class TeamController extends Controller
             }
         }
 
-        // Vérifier les conflits d'horaires uniquement pour les participants ajoutés
-        // Le capitaine n'est vérifié que s'il s'ajoute lui-même comme participant
+        // Vérifier les conflits d'horaires et si déjà participant pour les participants ajoutés
         $participants = $request->input('participants', []);
         $membersWithConflicts = [];
+        $membersAlreadyParticipant = [];
 
         foreach ($participants as $userId) {
             $user = User::find($userId);
             if ($user) {
+                // Vérifier si déjà participant (non responsable) à cette course
+                if ($user->isParticipantInRace($race->race_id)) {
+                    $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
+                }
+
+                // Vérifier les conflits d'horaires
                 $scheduleCheck = $user->hasScheduleConflict($race);
                 if ($scheduleCheck['hasConflict']) {
                     $conflictingRaceNames = $scheduleCheck['conflictingRaces']
@@ -64,6 +77,12 @@ class TeamController extends Controller
                     $membersWithConflicts[] = "{$user->user_firstname} {$user->user_name} (conflit avec : {$conflictingRaceNames})";
                 }
             }
+        }
+
+        if (! empty($membersAlreadyParticipant)) {
+            return redirect()->back()
+                ->with('error', 'Impossible de créer l\'équipe. Les membres suivants sont déjà inscrits en tant que participants à cette course : '.implode(', ', $membersAlreadyParticipant).'. Ils ne peuvent pas rejoindre une autre équipe.')
+                ->withInput();
         }
 
         if (! empty($membersWithConflicts)) {
@@ -140,6 +159,13 @@ class TeamController extends Controller
                 $successMessage .= ' Attention : '.count($participantsWithoutPps).' participant(s) doivent encore ajouter leur PPS : '.implode(', ', $participantsWithoutPps).'.';
             }
 
+            // Avertir si l'équipe est incomplète
+            $team->load('race');
+            if (! $team->isComplete()) {
+                $minParticipants = $race->race_min_participant ?? 1;
+                $successMessage .= " L'équipe est actuellement incomplète ({$team->participants()->count()}/{$minParticipants} participants minimum).";
+            }
+
             return redirect()->route('teams.show', $team->team_id)
                 ->with('success', $successMessage);
         } catch (\Exception $e) {
@@ -172,9 +198,15 @@ class TeamController extends Controller
             ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path')
             ->limit(10)
             ->get()
-            ->map(function ($user) use ($race) {
+            ->map(function ($user) use ($race, $raceId) {
                 $hasConflict = false;
                 $conflictingRaces = [];
+                $isAlreadyParticipant = false;
+
+                // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
+                if ($raceId) {
+                    $isAlreadyParticipant = $user->isParticipantInRace($raceId);
+                }
 
                 // Vérifier les conflits d'horaires si une course est fournie
                 if ($race) {
@@ -199,6 +231,7 @@ class TeamController extends Controller
                     'pps' => $user->user_medical_doc_path ?? '',
                     'hasScheduleConflict' => $hasConflict,
                     'conflictingRaces' => $conflictingRaces,
+                    'isAlreadyParticipant' => $isAlreadyParticipant,
                 ];
             });
 
@@ -210,7 +243,7 @@ class TeamController extends Controller
      */
     public function show(string $id): View
     {
-        $team = Team::with(['race.raid', 'captain', 'participants'])->findOrFail($id);
+        $team = Team::with(['race.raid', 'race', 'captain', 'participants'])->findOrFail($id);
 
         return view('team.show', compact('team'));
     }
@@ -231,7 +264,7 @@ class TeamController extends Controller
             ->with(['raid', 'teams' => function ($query) use ($captainedTeamIds) {
                 // Load the specific team captained by the user for this race
                 $query->whereIn('team_id', $captainedTeamIds)
-                      ->with('participants', 'captain');
+                    ->with('participants', 'captain');
             }])
             ->orderBy('race_start', 'asc')
             ->get();
@@ -242,13 +275,13 @@ class TeamController extends Controller
         $memberRaces = Race::whereHas('teams', function ($query) use ($memberTeamIds) {
             $query->whereIn('team_id', $memberTeamIds);
         })
-        ->with(['raid', 'teams' => function ($query) use ($memberTeamIds) {
-            // Get all teams in this race the user is a part of
-            $query->whereIn('team_id', $memberTeamIds)
-                  ->with('participants', 'captain');
-        }])
-        ->orderBy('race_start', 'asc')
-        ->get();
+            ->with(['raid', 'teams' => function ($query) use ($memberTeamIds) {
+                // Get all teams in this race the user is a part of
+                $query->whereIn('team_id', $memberTeamIds)
+                    ->with('participants', 'captain');
+            }])
+            ->orderBy('race_start', 'asc')
+            ->get();
 
         return view('team.index', compact('captainedRaces', 'memberRaces'));
     }
@@ -327,11 +360,16 @@ class TeamController extends Controller
      */
     public function addMember(Request $request, string $teamId): RedirectResponse
     {
-        $team = Team::with('race')->findOrFail($teamId);
+        $team = Team::with('race.raid')->findOrFail($teamId);
 
         // Vérifier que l'utilisateur est le capitaine
         if ($team->user_id !== Auth::id()) {
             return redirect()->back()->with('error', 'Seul le capitaine peut ajouter des membres à l\'équipe.');
+        }
+
+        // Vérifier si la date de clôture des inscriptions du raid est passée
+        if ($team->race->raid->raid_end_insc && now()->isAfter($team->race->raid->raid_end_insc)) {
+            return redirect()->back()->with('error', 'Les inscriptions pour ce raid sont clôturées. Ajout de membre impossible.');
         }
 
         // Validation
@@ -406,6 +444,16 @@ class TeamController extends Controller
             // Avertir si le PPS est manquant
             if (! $user->hasLicence() && ! $user->user_medical_doc_path) {
                 $message .= ' Attention : ce membre doit encore ajouter son numéro PPS.';
+            }
+
+            // Informer sur le statut de l'équipe
+            $team->load('race');
+            if ($team->isComplete()) {
+                $message .= ' L\'équipe est maintenant complète !';
+            } else {
+                $minParticipants = $team->race->race_min_participant ?? 1;
+                $currentCount = $team->participants()->count() + 1; // +1 car on vient d'ajouter un membre
+                $message .= " L'équipe a {$currentCount}/{$minParticipants} participants minimum.";
             }
 
             return redirect()->back()->with('success', $message);

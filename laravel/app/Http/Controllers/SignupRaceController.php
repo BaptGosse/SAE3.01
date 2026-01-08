@@ -22,6 +22,12 @@ class SignupRaceController extends Controller
         $teamsCount = Team::where('race_id', $race->race_id)->count();
         $maxTeamsReached = $race->race_max_team !== null && $teamsCount >= $race->race_max_team;
 
+        // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
+        $isAlreadyParticipant = false;
+        if (auth()->check()) {
+            $isAlreadyParticipant = auth()->user()->isParticipantInRace($race->race_id);
+        }
+
         // Récupérer l'équipe sélectionnée si elle existe
         $selectedTeamId = $request->get('selected_team') ?? old('team_id');
         $selectedTeam = null;
@@ -47,7 +53,7 @@ class SignupRaceController extends Controller
             }
         }
 
-        return view('race.signupRace', compact('race', 'selectedTeamId', 'availableMembers', 'teamsCount', 'maxTeamsReached'));
+        return view('race.signupRace', compact('race', 'selectedTeamId', 'availableMembers', 'teamsCount', 'maxTeamsReached', 'isAlreadyParticipant'));
     }
 
     /**

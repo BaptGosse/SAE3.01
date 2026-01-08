@@ -5,7 +5,7 @@
     
     <div class="mb-8 border-b border-gray-200 pb-4">
         <h1 class="text-3xl font-bold text-[#44843c]">Espace Organisateur</h1>
-        <p class="text-gray-600 mt-2">Gérez ici les épreuves (courses) des raids dont vous êtes responsable.</p>
+        <p class="text-gray-600 mt-2">Gérez ici les courses des raids dont vous êtes responsable.</p>
     </div>
 
     @if($raids->isEmpty())
@@ -40,9 +40,9 @@
                             <h3 class="font-bold text-gray-700 uppercase tracking-wide text-sm">Courses configurées</h3>
                             
                             {{-- BOUTON CRÉER UNE COURSE --}}
-                            <a href="{{ route('race.create', ['raid_id' => $raid->raid_id]) }}" 
-                               class="bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-orange-700 transition flex items-center gap-2">
-                                ⛳ Ajouter une épreuve
+                            <a href="{{ route('race.create', ['raid_id' => $raid->raid_id]) }}"
+                               class="bg-[#44843c] text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#2d5a27] transition flex items-center gap-2">
+                                ⛳ Ajouter une course
                             </a>
                         </div>
 

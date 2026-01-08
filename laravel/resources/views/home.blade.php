@@ -55,7 +55,7 @@
                         Votre portail dédié aux <span class="text-green-700">Sports Nature</span>
                     </h2>
                     <p class="text-lg text-white-600 leading-relaxed">
-                        Bienvenue sur la plateforme officielle d'inscription. Que vous soyez un orienteur débutant ou un raideur confirmé, trouvez facilement votre prochaine épreuve.
+                        Bienvenue sur la plateforme officielle d'inscription. Que vous soyez un orienteur débutant ou un raideur confirmé, trouvez facilement votre prochaine course.
                     </p>
                 </div>
             </div>
