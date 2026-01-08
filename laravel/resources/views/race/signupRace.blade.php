@@ -20,6 +20,32 @@
                     @endif
                 </p>
             @endif
+
+            {{-- Règles d'âge --}}
+            @if($race->race_min_age < 18 && ($race->race_limit_age || $race->race_major_age))
+                <div class="bg-blue-50 border-2 border-blue-500 rounded-lg p-4 mt-4 mx-auto max-w-2xl text-left">
+                    <p class="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Règles d'âge pour cette course
+                    </p>
+                    <div class="space-y-2 text-sm text-blue-800">
+                        <p class="mb-2"><strong>Âge minimum :</strong> {{ $race->race_min_age }} ans</p>
+                        <ul class="space-y-1 list-disc list-inside ml-2">
+                            @if($race->race_limit_age)
+                                <li><strong>{{ $race->race_min_age }}-{{ $race->race_limit_age }} ans :</strong> Un majeur (18 ans ou plus) est obligatoire dans l'équipe</li>
+                                @if($race->race_major_age)
+                                    <li><strong>{{ $race->race_limit_age }}-{{ $race->race_major_age }} ans :</strong> Majeur non obligatoire si tous les participants de cette tranche d'âge sont licenciés</li>
+                                    <li><strong>{{ $race->race_major_age }}+ ans :</strong> Participation libre sans restriction</li>
+                                @endif
+                            @elseif($race->race_major_age)
+                                <li><strong>{{ $race->race_major_age }}+ ans :</strong> Participation libre sans restriction</li>
+                            @endif
+                        </ul>
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- Form Card --}}

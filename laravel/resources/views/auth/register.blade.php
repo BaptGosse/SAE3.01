@@ -131,8 +131,10 @@
                         >
                         <div id="address-suggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
 
+                        <!-- Champs cachés pour la ville, le code postal et le pays -->
                         <input type="hidden" id="city" name="city" value="{{ old('city') }}">
                         <input type="hidden" id="postal_code" name="postal_code" value="{{ old('postal_code') }}">
+                        <input type="hidden" id="country" name="country" value="{{ old('country', 'France') }}">
 
                         @error('address')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -143,6 +145,17 @@
                         @error('postal_code')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
+
+                        <!-- Preview des champs séparés -->
+                        <div id="address-preview" class="mt-2 text-xs text-gray-600 hidden">
+                            <div class="bg-gray-50 p-2 rounded border border-gray-200">
+                                <div><span class="font-medium">Rue:</span> <span id="preview-street"></span></div>
+                                <div><span class="font-medium">Ville:</span> <span id="preview-city"></span></div>
+                                <div><span class="font-medium">Code postal:</span> <span id="preview-postal"></span></div>
+                                <div><span class="font-medium">Pays:</span> <span id="preview-country"></span></div>
+                            </div>
+                        </div>
+
                         <p class="mt-1 text-xs text-gray-500">Tapez n'importe quel mot de l'adresse (rue, ville, code postal...)</p>
                     </div>
 
@@ -299,7 +312,7 @@
 
                         <p class="text-center text-sm text-gray-600">
                             Vous avez déjà un compte ?
-                            <a href="{{ route('login') }}" class="text-[#44843c] hover:text-[#2d6b2d] font-medium">
+                            <a href="{{ route('login') }}" class="text-[#44843c] hover:text-[#2D5C28] font-medium">
                                 Se connecter
                             </a>
                         </p>
@@ -412,10 +425,35 @@
                                 `;
 
                                 div.addEventListener('click', function() {
-                                    addressInput.value = feature.properties.label;
+                                    // Construire l'adresse de rue (numéro + nom de rue uniquement)
+                                    let street = '';
+                                    if (feature.properties.housenumber) {
+                                        street = feature.properties.housenumber + ' ';
+                                    }
+                                    if (feature.properties.street) {
+                                        street += feature.properties.street;
+                                    } else if (feature.properties.name) {
+                                        street += feature.properties.name;
+                                    }
 
-                                    document.getElementById('city').value = feature.properties.city || '';
-                                    document.getElementById('postal_code').value = feature.properties.postcode || '';
+                                    // Mettre seulement la rue dans le champ visible
+                                    addressInput.value = street.trim();
+
+                                    // Remplir les champs cachés
+                                    const city = feature.properties.city || '';
+                                    const postalCode = feature.properties.postcode || '';
+                                    const country = 'France';
+
+                                    document.getElementById('city').value = city;
+                                    document.getElementById('postal_code').value = postalCode;
+                                    document.getElementById('country').value = country;
+
+                                    // Afficher le preview
+                                    document.getElementById('preview-street').textContent = street.trim() || 'Non défini';
+                                    document.getElementById('preview-city').textContent = city || 'Non défini';
+                                    document.getElementById('preview-postal').textContent = postalCode || 'Non défini';
+                                    document.getElementById('preview-country').textContent = country;
+                                    document.getElementById('address-preview').classList.remove('hidden');
 
                                     addressSuggestions.innerHTML = '';
                                     addressSuggestions.classList.add('hidden');

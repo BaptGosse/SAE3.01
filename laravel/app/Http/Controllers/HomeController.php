@@ -21,8 +21,8 @@ class HomeController extends Controller
                         'name' => $raid->raid_name,
                         'address' => $raid->raid_address ?? 'Lieu à définir',
                         'date' => $raid->raid_start->format('d/m/Y'),
-                        'image' => $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/default.jpg'),
-                        
+                        'image' => $raid->raid_image ? asset('images/raids/'.$raid->raid_image) : asset('images/default.jpg'),
+
                         'is_admin' => auth()->check() && auth()->user()->isAdmin(),
                     ];
                 });
@@ -67,6 +67,17 @@ class HomeController extends Controller
             $racesQuery->where('race_difficulty', $request->difficulty);
         }
 
+        // Filtrer par âge minimum
+        if ($request->filled('min_age')) {
+            $minAge = (int) $request->min_age;
+            $racesQuery->where('race_min_age', '<=', $minAge);
+
+            // Filtrer les raids qui ont au moins une course accessible pour cet âge
+            $raidsQuery->whereHas('races', function ($query) use ($minAge) {
+                $query->where('race_min_age', '<=', $minAge);
+            });
+        }
+
         $raids = $raidsQuery->orderBy('raid_start', 'asc')->paginate(3, ['*'], 'page_raids');
         $races = $racesQuery->orderBy('race_start', 'asc')->paginate(3, ['*'], 'page_races');
 
@@ -75,7 +86,7 @@ class HomeController extends Controller
 
     public function show($id)
     {
-        $raid = Raid::with('races')->findOrFail($id);
+        $raid = Raid::with('races', 'club')->findOrFail($id);
 
         // Pour chaque course, vérifier si l'utilisateur est déjà participant
         $userParticipations = [];
@@ -88,13 +99,14 @@ class HomeController extends Controller
         return view('raid.show', compact('raid', 'userParticipations'));
     }
 
-    public function stats($id){
-    $raid = \App\Models\Raid::with('races.teams.user')->findOrFail($id);
+    public function stats($id)
+    {
+        $raid = \App\Models\Raid::with('races.teams.user')->findOrFail($id);
 
-    if (!auth()->user()->isAdmin()) {
-        abort(403, 'Accès non autorisé');
+        if (! auth()->user()->isAdmin()) {
+            abort(403, 'Accès non autorisé');
+        }
+
+        return view('raid.stats', compact('raid'));
     }
-
-    return view('raid.stats', compact('raid'));
-}
 }

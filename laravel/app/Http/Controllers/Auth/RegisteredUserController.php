@@ -14,11 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
-#[OA\Info(
-    version: '1.0.0',
-    title: 'API Documentation',
-    description: 'API pour l\'application de gestion de raids'
-)]
 class RegisteredUserController extends Controller
 {
     /**

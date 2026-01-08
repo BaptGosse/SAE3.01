@@ -174,43 +174,31 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * Valider les règles d'âge pour une équipe
-     * Règle : A <= B <= C
-     * - Tous les participants ont au moins A ans (race_min_age)
-     * - Si un participant a moins de B ans (race_major_age), l'équipe doit avoir au moins un participant de C ans ou plus (race_limit_age)
-     * - OU tous les participants ont au moins B ans
+     * Valider les règles d'âge pour une équipe avec les liaisons majeur-mineur
      */
     private function validateTeamAgeRules(Race $race, Team $team, array &$errors, array &$warnings): void
     {
-        $minAge = $race->race_min_age;
-        $majorAge = $race->race_major_age;
-        $limitAge = $race->race_limit_age;
+        // Récupérer les liaisons majeur-mineur actuelles
+        $responsibles = DB::table('vik_participates_in')
+            ->where('team_id', $team->team_id)
+            ->whereNotNull('responsible_user_id')
+            ->pluck('responsible_user_id', 'user_id')
+            ->toArray();
 
-        $hasParticipantBelowMajorAge = false;
-        $hasParticipantAtLimitAge = false;
+        // Utiliser la méthode validateAgeRules du modèle Race
+        $ageValidation = $race->validateAgeRules($team->participants, $responsibles);
 
-        foreach ($team->participants as $participant) {
-            $age = Carbon::parse($participant->user_birth_date)->age;
-
-            if ($age < $minAge) {
-                $errors[] = "Participant {$participant->user_firstname} {$participant->user_name} (équipe {$team->team_name}) : trop jeune ({$age} ans, minimum {$minAge} ans requis)";
-            }
-
-            if ($age < $majorAge) {
-                $hasParticipantBelowMajorAge = true;
-
-                if (! $participant->user_medical_doc_path && ! $participant->hasLicence()) {
-                    $warnings[] = "Participant mineur {$participant->user_firstname} {$participant->user_name} (équipe {$team->team_name}) : PPS manquant";
-                }
-            }
-
-            if ($limitAge && $age >= $limitAge) {
-                $hasParticipantAtLimitAge = true;
-            }
+        if (! $ageValidation['valid']) {
+            $errors[] = "Équipe {$team->team_name} : {$ageValidation['error']}";
         }
 
-        if ($hasParticipantBelowMajorAge && $limitAge && ! $hasParticipantAtLimitAge) {
-            $errors[] = "Équipe {$team->team_name} : comporte un participant de moins de {$majorAge} ans mais aucun participant de {$limitAge} ans ou plus. Un participant majeur ({$limitAge}+) est obligatoire.";
+        // Vérifier les PPS pour les mineurs
+        foreach ($team->participants as $participant) {
+            $age = Carbon::parse($participant->user_birth_date)->diffInYears($race->race_start);
+
+            if ($age < 18 && ! $participant->user_medical_doc_path && ! $participant->hasLicence()) {
+                $warnings[] = "Participant mineur {$participant->user_firstname} {$participant->user_name} (équipe {$team->team_name}) : PPS manquant";
+            }
         }
     }
 

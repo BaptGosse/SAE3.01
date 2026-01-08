@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class TeamController extends Controller
 {
@@ -91,6 +92,9 @@ class TeamController extends Controller
                 ->withInput();
         }
 
+        // Note: La vérification des règles d'âge avec liaison majeur-mineur
+        // se fera après la création de l'équipe, depuis la page de détails de l'équipe
+
         DB::beginTransaction();
 
         try {
@@ -119,6 +123,7 @@ class TeamController extends Controller
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $userId,
+                    'responsible_user_id' => null, // À définir plus tard depuis la page de détails
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -164,6 +169,14 @@ class TeamController extends Controller
             if (! $team->isComplete()) {
                 $minParticipants = $race->race_min_participant ?? 1;
                 $successMessage .= " L'équipe est actuellement incomplète ({$team->participants()->count()}/{$minParticipants} participants minimum).";
+            }
+
+            // Vérifier si des mineurs nécessitent un majeur responsable
+            $allParticipants = User::whereIn('user_id', $participants)->get();
+            $ageValidation = $race->validateAgeRules($allParticipants, []);
+
+            if (! $ageValidation['valid']) {
+                $successMessage .= ' ⚠️ IMPORTANT : '.str_replace(['doit avoir', 'doit soit avoir'], ['devra avoir', 'devra soit avoir'], $ageValidation['error']).' Vous pourrez définir ces liaisons depuis la page de l\'équipe.';
             }
 
             return redirect()->route('teams.show', $team->team_id)
@@ -245,7 +258,52 @@ class TeamController extends Controller
     {
         $team = Team::with(['race.raid', 'race', 'captain', 'participants'])->findOrFail($id);
 
-        return view('team.show', compact('team'));
+        // Récupérer les liaisons actuelles majeur-mineur
+        $currentResponsibles = DB::table('vik_participates_in')
+            ->where('team_id', $id)
+            ->pluck('responsible_user_id', 'user_id')
+            ->toArray();
+
+        // Calculer les âges des participants à la date de la course
+        $raceDate = $team->race->race_start;
+        $participantsWithAge = $team->participants->map(function ($participant) use ($raceDate) {
+            $birthDate = \Carbon\Carbon::parse($participant->user_birth_date);
+            $age = $birthDate->diffInYears($raceDate);
+
+            return [
+                'participant' => $participant,
+                'age' => $age,
+                'is_major' => $age >= 18,
+            ];
+        });
+
+        // Identifier les mineurs nécessitant un responsable
+        $minorsNeedingResponsible = [];
+        if ($team->race->race_min_age < 18) {
+            if ($team->race->race_limit_age) {
+                $minorsNeedingResponsible = $participantsWithAge->filter(function ($data) use ($team) {
+                    return $data['age'] < $team->race->race_limit_age;
+                })->pluck('participant')->all();
+            }
+
+            // Ajouter aussi ceux dans la zone intermédiaire sans licence
+            if ($team->race->race_limit_age && $team->race->race_major_age) {
+                $intermediateMinors = $participantsWithAge->filter(function ($data) use ($team) {
+                    return $data['age'] >= $team->race->race_limit_age &&
+                           $data['age'] < $team->race->race_major_age &&
+                           ! $data['participant']->hasLicence();
+                })->pluck('participant')->all();
+
+                $minorsNeedingResponsible = array_merge($minorsNeedingResponsible, $intermediateMinors);
+            }
+        }
+
+        // Identifier les majeurs disponibles pour être responsables
+        $availableMajors = $participantsWithAge->filter(function ($data) {
+            return $data['is_major'];
+        })->pluck('participant')->all();
+
+        return view('team.show', compact('team', 'currentResponsibles', 'minorsNeedingResponsible', 'availableMajors'));
     }
 
     /**
@@ -308,6 +366,57 @@ class TeamController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Votre numéro PPS a été mis à jour avec succès.');
+    }
+
+    /**
+     * Update responsible assignments for minors (captain only).
+     */
+    public function updateResponsibles(Request $request, string $teamId): RedirectResponse
+    {
+        $team = Team::with('race')->findOrFail($teamId);
+
+        // Vérifier que l'utilisateur est le capitaine
+        if ($team->user_id !== Auth::id()) {
+            return redirect()->back()->with('error', 'Seul le capitaine peut modifier les responsables.');
+        }
+
+        $responsibles = $request->input('responsibles', []);
+
+        // Récupérer tous les participants de l'équipe
+        $allParticipants = User::whereIn('user_id', DB::table('vik_participates_in')
+            ->where('team_id', $teamId)
+            ->pluck('user_id'))
+            ->get();
+
+        // Valider les règles d'âge avec les nouvelles liaisons
+        $ageValidation = $team->race->validateAgeRules($allParticipants, $responsibles);
+
+        if (! $ageValidation['valid']) {
+            return redirect()->back()->with('error', 'Liaisons invalides. '.$ageValidation['error']);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            // Mettre à jour les liaisons
+            foreach ($responsibles as $userId => $responsibleId) {
+                DB::table('vik_participates_in')
+                    ->where('team_id', $teamId)
+                    ->where('user_id', $userId)
+                    ->update([
+                        'responsible_user_id' => $responsibleId ?: null,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            DB::commit();
+
+            return redirect()->back()->with('success', 'Les liaisons majeur-mineur ont été mises à jour avec succès.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return redirect()->back()->with('error', 'Erreur lors de la mise à jour des liaisons : '.$e->getMessage());
+        }
     }
 
     /**
@@ -416,6 +525,9 @@ class TeamController extends Controller
             }
         }
 
+        // La liaison du majeur responsable pourra être définie plus tard depuis la page de l'équipe
+        $newResponsible = $request->input('responsible_user_id');
+
         DB::beginTransaction();
 
         try {
@@ -423,6 +535,7 @@ class TeamController extends Controller
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => $userId,
+                'responsible_user_id' => $newResponsible,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -456,10 +569,443 @@ class TeamController extends Controller
                 $message .= " L'équipe a {$currentCount}/{$minParticipants} participants minimum.";
             }
 
+            // Vérifier si le nouveau membre est un mineur nécessitant un responsable
+            $allParticipantIds = DB::table('vik_participates_in')
+                ->where('team_id', $teamId)
+                ->pluck('user_id');
+            $allParticipants = User::whereIn('user_id', $allParticipantIds)->get();
+
+            $existingResponsibles = DB::table('vik_participates_in')
+                ->where('team_id', $teamId)
+                ->get(['user_id', 'responsible_user_id'])
+                ->pluck('responsible_user_id', 'user_id')
+                ->filter()
+                ->toArray();
+
+            $ageValidation = $team->race->validateAgeRules($allParticipants, $existingResponsibles);
+
+            if (! $ageValidation['valid']) {
+                $message .= ' ⚠️ '.str_replace(['doit avoir', 'doit soit avoir'], ['devra avoir', 'devra soit avoir'], $ageValidation['error']);
+            }
+
             return redirect()->back()->with('success', $message);
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
+        }
+    }
+
+    // ==================== API METHODS ====================
+
+    /**
+     * List all teams (API)
+     */
+    #[OA\Get(
+        path: '/api/v1/teams',
+        summary: 'Get all teams',
+        tags: ['Teams'],
+        parameters: [
+            new OA\Parameter(
+                name: 'page',
+                in: 'query',
+                description: 'Page number for pagination',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+            new OA\Parameter(
+                name: 'per_page',
+                in: 'query',
+                description: 'Number of items per page',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 15, maximum: 100)
+            ),
+            new OA\Parameter(
+                name: 'race_id',
+                in: 'query',
+                description: 'Filter by race ID',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'List of teams',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object')),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function indexApi(Request $request): JsonResponse
+    {
+        $perPage = min($request->get('per_page', 15), 100);
+
+        $query = Team::with(['race', 'captain', 'participants'])
+            ->withCount('participants');
+
+        if ($request->filled('race_id')) {
+            $query->where('race_id', $request->race_id);
+        }
+
+        $teams = $query->orderBy('created_at', 'desc')->paginate($perPage);
+
+        return response()->json($teams);
+    }
+
+    /**
+     * Get a single team (API)
+     */
+    #[OA\Get(
+        path: '/api/v1/teams/{id}',
+        summary: 'Get a specific team',
+        tags: ['Teams'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Team ID',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Team details',
+                content: new OA\JsonContent(type: 'object')
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Team not found',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Team not found'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function showApi(string $id): JsonResponse
+    {
+        $team = Team::with(['race.raid', 'race', 'captain', 'participants'])->find($id);
+
+        if (! $team) {
+            return response()->json(['message' => 'Team not found'], 404);
+        }
+
+        return response()->json($team);
+    }
+
+    /**
+     * Create a new team (API)
+     */
+    #[OA\Post(
+        path: '/api/v1/teams',
+        summary: 'Create a new team',
+        security: [['sanctum' => []]],
+        tags: ['Teams'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['race_id', 'team_name'],
+                properties: [
+                    new OA\Property(property: 'race_id', type: 'integer', example: 1),
+                    new OA\Property(property: 'team_name', type: 'string', example: 'Les Aventuriers'),
+                    new OA\Property(
+                        property: 'participants',
+                        type: 'array',
+                        items: new OA\Items(type: 'string', example: 'USR001'),
+                        description: 'Array of user IDs to add as participants'
+                    ),
+                    new OA\Property(
+                        property: 'pps',
+                        type: 'object',
+                        description: 'Object with user_id as key and PPS number as value',
+                        example: ['USR001' => 'PABC123EFG4']
+                    ),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Team created successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Team created successfully'),
+                        new OA\Property(property: 'team', type: 'object'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validation error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function storeApi(CreateTeamRequest $request): JsonResponse
+    {
+        if (! auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        $race = Race::with('raid')->findOrFail($request->race_id);
+
+        // Vérifier si la date de clôture des inscriptions du raid est passée
+        if ($race->raid->raid_end_insc && now()->isAfter($race->raid->raid_end_insc)) {
+            return response()->json([
+                'message' => 'Registrations for this raid are closed. Team creation impossible.',
+            ], 422);
+        }
+
+        // Vérifier le nombre maximal d'équipes
+        if ($race->race_max_team !== null) {
+            $currentTeamsCount = Team::where('race_id', $race->race_id)->count();
+
+            if ($currentTeamsCount >= $race->race_max_team) {
+                return response()->json([
+                    'message' => "Maximum number of teams ({$race->race_max_team}) for this race has been reached.",
+                ], 422);
+            }
+        }
+
+        // Vérifier les conflits d'horaires et participants existants
+        $participants = $request->input('participants', []);
+        $membersWithConflicts = [];
+        $membersAlreadyParticipant = [];
+
+        foreach ($participants as $userId) {
+            $user = User::find($userId);
+            if ($user) {
+                if ($user->isParticipantInRace($race->race_id)) {
+                    $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
+                }
+
+                $scheduleCheck = $user->hasScheduleConflict($race);
+                if ($scheduleCheck['hasConflict']) {
+                    $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                        ->map(fn ($r) => "{$r->race_name}")
+                        ->join(', ');
+                    $membersWithConflicts[] = "{$user->user_firstname} {$user->user_name} (conflicts with: {$conflictingRaceNames})";
+                }
+            }
+        }
+
+        if (! empty($membersAlreadyParticipant)) {
+            return response()->json([
+                'message' => 'The following members are already registered as participants in this race: '.implode(', ', $membersAlreadyParticipant),
+            ], 422);
+        }
+
+        if (! empty($membersWithConflicts)) {
+            return response()->json([
+                'message' => 'The following members have schedule conflicts: '.implode('; ', $membersWithConflicts),
+            ], 422);
+        }
+
+        // Note: La vérification des règles d'âge avec liaison majeur-mineur
+        // se fera après la création de l'équipe
+
+        DB::beginTransaction();
+
+        try {
+            $teamId = Team::max('team_id') + 1;
+
+            $team = Team::create([
+                'team_id' => $teamId,
+                'race_id' => $request->race_id,
+                'user_id' => Auth::id(),
+                'team_name' => $request->team_name,
+                'team_image' => null,
+                'team_bib_number' => $teamId,
+                'team_is_paid' => 0.00,
+                'team_total_time' => null,
+                'team_total_point' => null,
+            ]);
+
+            // Ajouter tous les participants et mettre à jour leur PPS si nécessaire
+            $ppsNumbers = $request->input('pps', []);
+
+            foreach ($participants as $userId) {
+                DB::table('vik_participates_in')->insert([
+                    'team_id' => $team->team_id,
+                    'user_id' => $userId,
+                    'responsible_user_id' => null, // À définir plus tard
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                if (isset($ppsNumbers[$userId]) && ! empty($ppsNumbers[$userId])) {
+                    User::where('user_id', $userId)->update([
+                        'user_medical_doc_path' => $ppsNumbers[$userId],
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            $team->load(['race', 'captain', 'participants']);
+
+            return response()->json([
+                'message' => 'Team created successfully',
+                'team' => $team,
+            ], 201);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'message' => 'Error creating team',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Add a member to a team (API)
+     */
+    #[OA\Post(
+        path: '/api/v1/teams/{id}/members',
+        summary: 'Add a member to a team',
+        security: [['sanctum' => []]],
+        tags: ['Teams'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Team ID',
+                required: true,
+                schema: new OA\Schema(type: 'string', example: '1')
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['user_id'],
+                properties: [
+                    new OA\Property(property: 'user_id', type: 'string', example: 'USR001'),
+                    new OA\Property(property: 'pps', type: 'string', nullable: true, example: 'PABC123EFG4'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Member added successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Member added successfully'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Forbidden - only team captain can add members',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function addMemberApi(Request $request, string $teamId): JsonResponse
+    {
+        if (! auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        $team = Team::with('race.raid')->findOrFail($teamId);
+
+        if ($team->user_id !== Auth::id() && ! Auth::user()->isAdmin()) {
+            return response()->json(['message' => 'Only the team captain can add members'], 403);
+        }
+
+        // Vérifier si la date de clôture des inscriptions du raid est passée
+        if ($team->race->raid->raid_end_insc && now()->isAfter($team->race->raid->raid_end_insc)) {
+            return response()->json(['message' => 'Registrations for this raid are closed'], 422);
+        }
+
+        $request->validate([
+            'user_id' => ['required', 'exists:vik_user,user_id'],
+            'pps' => ['nullable', 'string', 'regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/'],
+        ]);
+
+        $userId = $request->user_id;
+        $user = User::findOrFail($userId);
+
+        // Vérifier que l'utilisateur n'est pas déjà dans l'équipe
+        $alreadyMember = DB::table('vik_participates_in')
+            ->where('team_id', $teamId)
+            ->where('user_id', $userId)
+            ->exists();
+
+        if ($alreadyMember) {
+            return response()->json(['message' => 'User is already a member of this team'], 422);
+        }
+
+        // Vérifier les conflits d'horaires
+        $scheduleCheck = $user->hasScheduleConflict($team->race);
+        if ($scheduleCheck['hasConflict']) {
+            $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                ->map(fn ($r) => $r->race_name)
+                ->join(', ');
+
+            return response()->json([
+                'message' => "User has schedule conflicts with: {$conflictingRaceNames}",
+            ], 422);
+        }
+
+        // Vérifier la limite de participants
+        if ($team->race->race_max_participant_team) {
+            $currentMembersCount = DB::table('vik_participates_in')
+                ->where('team_id', $teamId)
+                ->count();
+
+            if ($currentMembersCount >= $team->race->race_max_participant_team) {
+                return response()->json([
+                    'message' => "Maximum number of participants ({$team->race->race_max_participant_team}) for this team has been reached",
+                ], 422);
+            }
+        }
+
+        // La liaison du majeur responsable pourra être définie plus tard
+        $newResponsible = $request->input('responsible_user_id');
+
+        DB::beginTransaction();
+
+        try {
+            DB::table('vik_participates_in')->insert([
+                'team_id' => $teamId,
+                'user_id' => $userId,
+                'responsible_user_id' => $newResponsible,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($request->pps && ! $user->hasLicence()) {
+                $user->update([
+                    'user_medical_doc_path' => $request->pps,
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json(['message' => 'Member added successfully']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'message' => 'Error adding member',
+                'error' => $e->getMessage(),
+            ], 500);
         }
     }
 }

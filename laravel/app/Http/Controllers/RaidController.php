@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Club;
 use App\Models\Raid;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class RaidController extends Controller
 {
@@ -18,13 +18,13 @@ class RaidController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->isClubManager() && !$user->isRaidOrganizer() && !$user->isAdmin()) {
+        if (! $user->isClubManager() && ! $user->isRaidOrganizer() && ! $user->isAdmin()) {
             abort(403, 'Accès réservé aux responsables ou organisateurs.');
         }
 
         $query = \App\Models\Raid::with(['club', 'races']);
 
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             $query->where(function ($q) use ($user) {
                 if ($user->isRaidOrganizer()) {
                     $q->orWhere('user_id', $user->user_id);
@@ -54,7 +54,9 @@ class RaidController extends Controller
                 ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
         }
 
-        return view('raids.create', compact('clubs'));
+        $club = $clubs->first();
+
+        return view('raids.create', compact('clubs', 'club'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -73,8 +75,6 @@ class RaidController extends Controller
             'raid_end_insc' => ['required', 'date', 'before:raid_start'],
             'raid_start' => ['required', 'date', 'before:raid_end'],
             'raid_end' => ['required', 'date', 'after:raid_start'],
-            'raid_contact_info' => ['required', 'string', 'max:64'],
-            'raid_website' => ['nullable', 'url', 'max:255'],
             'raid_address' => ['nullable', 'string', 'max:64'],
             'raid_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:2048'],
         ], [
@@ -93,10 +93,6 @@ class RaidController extends Controller
             'raid_start.before' => 'La date de début doit être avant la date de fin du raid.',
             'raid_end.required' => 'La date de fin du raid est obligatoire.',
             'raid_end.after' => 'La date de fin doit être après la date de début du raid.',
-            'raid_contact_info.required' => 'Les informations de contact sont obligatoires.',
-            'raid_contact_info.max' => 'Les informations de contact ne peuvent pas dépasser 64 caractères.',
-            'raid_website.url' => 'Le site web doit être une URL valide.',
-            'raid_website.max' => 'L\'URL du site web ne peut pas dépasser 255 caractères.',
             'raid_address.max' => 'L\'adresse ne peut pas dépasser 64 caractères.',
             'raid_image.image' => 'Le fichier doit être une image.',
             'raid_image.mimes' => 'L\'image doit être au format: jpeg, jpg, png, gif ou webp.',
@@ -104,8 +100,8 @@ class RaidController extends Controller
         ]);
 
         $club = Auth::user()->ownedClubs->first();
-        
-        if (!$club) {
+
+        if (! $club) {
             return redirect()->route('raids.create')
                 ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
         }
@@ -128,19 +124,17 @@ class RaidController extends Controller
             'raid_end_insc' => $validated['raid_end_insc'],
             'raid_start' => $validated['raid_start'],
             'raid_end' => $validated['raid_end'],
-            'raid_contact_info' => $validated['raid_contact_info'],
-            'raid_website' => $validated['raid_website'],
             'raid_address' => $validated['raid_address'],
             'raid_image' => $imagePath,
         ]);
 
         // Attribuer le rôle "Responsable de raid" (role_id = 3) au responsable
         $organizer = User::find($organizerId);
-        if ($organizer && !$organizer->hasRole(3)) {
+        if ($organizer && ! $organizer->hasRole(3)) {
             $organizer->roles()->attach(3);
         }
 
-        if (!$validated['organizer_id'] && $validated['organizer_email']) {
+        if (! $validated['organizer_id'] && $validated['organizer_email']) {
             Mail::to($validated['organizer_email'])->send(
                 new \App\Mail\RaidOrganizerInvitation(
                     $raid,
@@ -164,21 +158,22 @@ class RaidController extends Controller
     public function edit(Raid $raid): View
     {
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
-        
-        if (!$clubIds->contains($raid->club_id)) {
+
+        if (! $clubIds->contains($raid->club_id)) {
             abort(403, 'Vous ne pouvez modifier que les raids de vos clubs.');
         }
 
         $clubs = Auth::user()->ownedClubs;
+        $club = $raid->club;
 
-        return view('raids.edit', compact('raid', 'clubs'));
+        return view('raids.edit', compact('raid', 'clubs', 'club'));
     }
 
     public function update(Request $request, Raid $raid): RedirectResponse
     {
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
-        
-        if (!$clubIds->contains($raid->club_id)) {
+
+        if (! $clubIds->contains($raid->club_id)) {
             abort(403, 'Vous ne pouvez modifier que les raids de vos clubs.');
         }
 
@@ -192,8 +187,6 @@ class RaidController extends Controller
             'raid_end_insc' => ['required', 'date', 'before:raid_start'],
             'raid_start' => ['required', 'date', 'before:raid_end'],
             'raid_end' => ['required', 'date', 'after:raid_start'],
-            'raid_contact_info' => ['required', 'string', 'max:64'],
-            'raid_website' => ['nullable', 'url', 'max:255'],
             'raid_address' => ['nullable', 'string', 'max:64'],
             'raid_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
@@ -213,10 +206,6 @@ class RaidController extends Controller
             'raid_start.before' => 'La date de début doit être avant la date de fin du raid.',
             'raid_end.required' => 'La date de fin du raid est obligatoire.',
             'raid_end.after' => 'La date de fin doit être après la date de début du raid.',
-            'raid_contact_info.required' => 'Les informations de contact sont obligatoires.',
-            'raid_contact_info.max' => 'Les informations de contact ne peuvent pas dépasser 64 caractères.',
-            'raid_website.url' => 'Le site web doit être une URL valide.',
-            'raid_website.max' => 'L\'URL du site web ne peut pas dépasser 255 caractères.',
             'raid_address.max' => 'L\'adresse ne peut pas dépasser 64 caractères.',
             'raid_image.image' => 'Le fichier doit être une image.',
             'raid_image.mimes' => 'L\'image doit être au format: jpeg, jpg, png, gif ou webp.',
@@ -248,10 +237,10 @@ class RaidController extends Controller
 
         if ($validated['organizer_id']) {
             $validated['user_id'] = $validated['organizer_id'];
-            
+
             // Attribuer le rôle "Responsable de raid" (role_id = 3) au nouveau responsable
             $newOrganizer = User::find($validated['organizer_id']);
-            if ($newOrganizer && !$newOrganizer->hasRole(3)) {
+            if ($newOrganizer && ! $newOrganizer->hasRole(3)) {
                 $newOrganizer->roles()->attach(3);
             }
         }
@@ -259,7 +248,7 @@ class RaidController extends Controller
 
         $raid->update($validated);
 
-        if (!$request->organizer_id && $request->organizer_email) {
+        if (! $request->organizer_id && $request->organizer_email) {
             Mail::to($request->organizer_email)->send(
                 new \App\Mail\RaidOrganizerInvitation(
                     $raid,
@@ -283,8 +272,8 @@ class RaidController extends Controller
     public function destroy(Raid $raid): RedirectResponse
     {
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
-        
-        if (!$clubIds->contains($raid->club_id)) {
+
+        if (! $clubIds->contains($raid->club_id)) {
             abort(403, 'Vous ne pouvez supprimer que les raids de vos clubs.');
         }
 
@@ -294,19 +283,19 @@ class RaidController extends Controller
             foreach ($race->teams as $team) {
                 // Supprimer les participants de l'équipe (table VIK_PARTICIPATES_IN)
                 $team->members()->detach();
-                
+
                 // Supprimer l'image de l'équipe si elle existe
                 if ($team->team_image && file_exists(public_path('images/teams/'.$team->team_image))) {
                     unlink(public_path('images/teams/'.$team->team_image));
                 }
-                
+
                 // Supprimer l'équipe
                 $team->delete();
             }
-            
+
             // Supprimer les catégories de prix de la course
             $race->priceCategories()->delete();
-            
+
             // Supprimer la course
             $race->delete();
         }
@@ -355,7 +344,7 @@ class RaidController extends Controller
     {
         $raid = \App\Models\Raid::with(['races.teams.user', 'races.teams.members'])->findOrFail($id);
 
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             abort(403);
         }
 
@@ -366,7 +355,7 @@ class RaidController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->isRaidOrganizer() && !$user->isAdmin()) {
+        if (! $user->isRaidOrganizer() && ! $user->isAdmin()) {
             abort(403, 'Accès réservé aux organisateurs de raid.');
         }
 
@@ -376,5 +365,369 @@ class RaidController extends Controller
             ->get();
 
         return view('raids.organizer', compact('raids'));
+    }
+
+    // ==================== API METHODS ====================
+
+    /**
+     * List all raids (API)
+     */
+    #[OA\Get(
+        path: '/api/v1/raids',
+        summary: 'Get all raids',
+        tags: ['Raids'],
+        parameters: [
+            new OA\Parameter(
+                name: 'page',
+                in: 'query',
+                description: 'Page number for pagination',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+            new OA\Parameter(
+                name: 'per_page',
+                in: 'query',
+                description: 'Number of items per page',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 15, maximum: 100)
+            ),
+            new OA\Parameter(
+                name: 'location',
+                in: 'query',
+                description: 'Filter by location',
+                required: false,
+                schema: new OA\Schema(type: 'string', example: 'Paris')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'List of raids',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'data', type: 'array', items: new OA\Items(type: 'object')),
+                        new OA\Property(property: 'current_page', type: 'integer', example: 1),
+                        new OA\Property(property: 'per_page', type: 'integer', example: 15),
+                        new OA\Property(property: 'total', type: 'integer', example: 45),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function indexApi(Request $request): JsonResponse
+    {
+        $perPage = min($request->get('per_page', 15), 100);
+
+        $query = Raid::with(['club', 'races'])
+            ->withCount('races');
+
+        if ($request->filled('location')) {
+            $query->where('raid_address', 'like', '%'.$request->location.'%');
+        }
+
+        $raids = $query->orderBy('raid_start', 'desc')->paginate($perPage);
+
+        return response()->json($raids);
+    }
+
+    /**
+     * Get a single raid (API)
+     */
+    #[OA\Get(
+        path: '/api/v1/raids/{id}',
+        summary: 'Get a specific raid',
+        tags: ['Raids'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Raid ID',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Raid details',
+                content: new OA\JsonContent(type: 'object')
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Raid not found',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Raid not found'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function showApi(int $id): JsonResponse
+    {
+        $raid = Raid::with(['club', 'races', 'organizer'])->find($id);
+
+        if (! $raid) {
+            return response()->json(['message' => 'Raid not found'], 404);
+        }
+
+        return response()->json($raid);
+    }
+
+    /**
+     * Create a new raid (API)
+     */
+    #[OA\Post(
+        path: '/api/v1/raids',
+        summary: 'Create a new raid',
+        security: [['sanctum' => []]],
+        tags: ['Raids'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['raid_name', 'raid_start_insc', 'raid_end_insc', 'raid_start', 'raid_end', 'raid_contact_info'],
+                properties: [
+                    new OA\Property(property: 'raid_name', type: 'string', example: 'Raid Aventure 2024', maxLength: 32),
+                    new OA\Property(property: 'raid_address', type: 'string', nullable: true, example: 'Paris', maxLength: 64),
+                    new OA\Property(property: 'raid_start_insc', type: 'string', format: 'date-time', example: '2024-05-01 00:00:00'),
+                    new OA\Property(property: 'raid_end_insc', type: 'string', format: 'date-time', example: '2024-06-10 23:59:59'),
+                    new OA\Property(property: 'raid_start', type: 'string', format: 'date-time', example: '2024-06-15 08:00:00'),
+                    new OA\Property(property: 'raid_end', type: 'string', format: 'date-time', example: '2024-06-15 18:00:00'),
+                    new OA\Property(property: 'raid_contact_info', type: 'string', example: 'contact@raid.com', maxLength: 64),
+                    new OA\Property(property: 'raid_website', type: 'string', nullable: true, example: 'https://raid.com', maxLength: 255),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Raid created successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Raid created successfully'),
+                        new OA\Property(property: 'raid', type: 'object'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Forbidden',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Only club managers can create raids'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function storeApi(Request $request): JsonResponse
+    {
+        if (! auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        if (! Auth::user()->isClubManager() && ! Auth::user()->isAdmin()) {
+            return response()->json(['message' => 'Only club managers can create raids'], 403);
+        }
+
+        $validated = $request->validate([
+            'raid_name' => ['required', 'string', 'max:32'],
+            'raid_start_insc' => ['required', 'date', 'before:raid_end_insc'],
+            'raid_end_insc' => ['required', 'date', 'before:raid_start'],
+            'raid_start' => ['required', 'date', 'before:raid_end'],
+            'raid_end' => ['required', 'date', 'after:raid_start'],
+            'raid_contact_info' => ['required', 'string', 'max:64'],
+            'raid_website' => ['nullable', 'url', 'max:255'],
+            'raid_address' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $club = Auth::user()->ownedClubs->first();
+
+        if (! $club) {
+            return response()->json(['message' => 'You must create a club first to organize a raid'], 400);
+        }
+
+        $raid = Raid::create([
+            'user_id' => Auth::id(),
+            'club_id' => $club->club_id,
+            'raid_name' => $validated['raid_name'],
+            'raid_start_insc' => $validated['raid_start_insc'],
+            'raid_end_insc' => $validated['raid_end_insc'],
+            'raid_start' => $validated['raid_start'],
+            'raid_end' => $validated['raid_end'],
+            'raid_contact_info' => $validated['raid_contact_info'],
+            'raid_website' => $validated['raid_website'] ?? null,
+            'raid_address' => $validated['raid_address'] ?? null,
+            'raid_image' => null,
+        ]);
+
+        $raid->load(['club', 'organizer']);
+
+        return response()->json([
+            'message' => 'Raid created successfully',
+            'raid' => $raid,
+        ], 201);
+    }
+
+    /**
+     * Update a raid (API)
+     */
+    #[OA\Put(
+        path: '/api/v1/raids/{id}',
+        summary: 'Update a raid',
+        security: [['sanctum' => []]],
+        tags: ['Raids'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Raid ID',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'raid_name', type: 'string', example: 'Raid Aventure 2024'),
+                    new OA\Property(property: 'raid_address', type: 'string', nullable: true, example: 'Paris'),
+                    new OA\Property(property: 'raid_start_insc', type: 'string', format: 'date-time'),
+                    new OA\Property(property: 'raid_end_insc', type: 'string', format: 'date-time'),
+                    new OA\Property(property: 'raid_start', type: 'string', format: 'date-time'),
+                    new OA\Property(property: 'raid_end', type: 'string', format: 'date-time'),
+                    new OA\Property(property: 'raid_contact_info', type: 'string'),
+                    new OA\Property(property: 'raid_website', type: 'string', nullable: true),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Raid updated successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Raid updated successfully'),
+                        new OA\Property(property: 'raid', type: 'object'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Forbidden',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'You can only modify raids from your clubs'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function updateApi(Request $request, Raid $raid): JsonResponse
+    {
+        if (! auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+
+        if (! $clubIds->contains($raid->club_id) && ! Auth::user()->isAdmin()) {
+            return response()->json(['message' => 'You can only modify raids from your clubs'], 403);
+        }
+
+        $validated = $request->validate([
+            'raid_name' => ['sometimes', 'string', 'max:32'],
+            'raid_start_insc' => ['sometimes', 'date'],
+            'raid_end_insc' => ['sometimes', 'date'],
+            'raid_start' => ['sometimes', 'date'],
+            'raid_end' => ['sometimes', 'date'],
+            'raid_contact_info' => ['sometimes', 'string', 'max:64'],
+            'raid_website' => ['nullable', 'url', 'max:255'],
+            'raid_address' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $raid->update($validated);
+
+        $raid->load(['club', 'organizer']);
+
+        return response()->json([
+            'message' => 'Raid updated successfully',
+            'raid' => $raid,
+        ]);
+    }
+
+    /**
+     * Delete a raid (API)
+     */
+    #[OA\Delete(
+        path: '/api/v1/raids/{id}',
+        summary: 'Delete a raid',
+        security: [['sanctum' => []]],
+        tags: ['Raids'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'Raid ID',
+                required: true,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Raid deleted successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Raid deleted successfully'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Forbidden',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'You can only delete raids from your clubs'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validation error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Cannot delete this raid because it contains races'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function destroyApi(Raid $raid): JsonResponse
+    {
+        if (! auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        $clubIds = Auth::user()->ownedClubs->pluck('club_id');
+
+        if (! $clubIds->contains($raid->club_id) && ! Auth::user()->isAdmin()) {
+            return response()->json(['message' => 'You can only delete raids from your clubs'], 403);
+        }
+
+        if ($raid->races()->count() > 0) {
+            return response()->json([
+                'message' => 'Cannot delete this raid because it contains races',
+            ], 422);
+        }
+
+        // Supprimer l'image si elle existe
+        if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
+            unlink(public_path('images/raids/'.$raid->raid_image));
+        }
+
+        $raid->delete();
+
+        return response()->json(['message' => 'Raid deleted successfully']);
     }
 }

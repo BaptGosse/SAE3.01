@@ -34,27 +34,32 @@ class AdminController extends Controller
 
     public function storeClub(Request $request)
     {
-
         $request->validate([
-            'club_name' => 'required|max:32',
-            'club_address' => 'required|max:64',
-            'club_postal_code' => 'required|numeric|digits:5',
+            'club_name' => 'required|max:255',
+            'club_address' => 'required|max:255',
+            'club_postal_code' => 'required|string|max:20',
             'responsible_id' => 'required|exists:vik_user,user_id',
         ], [
             'required' => 'Ce champ est obligatoire.',
             'exists' => 'Le responsable sélectionné est invalide.',
-            'digits' => 'Le code postal doit faire 5 chiffres.',
         ]);
+
+        // Générer un ID de club unique
+        $clubCount = Club::count() + 1;
+        $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
 
         Club::create([
-            'CLUB_ID' => rand(1000, 9999),
-            'USER_ID' => $request->responsible_id,
-            'CLUB_NAME' => $request->club_name,
-            'CLUB_ADDRESS' => $request->club_address,
-            'CLUB_POSTAL_CODE' => $request->club_postal_code,
+            'club_id' => $clubId,
+            'user_id' => $request->responsible_id,
+            'club_name' => $request->club_name,
+            'club_address' => $request->club_address,
+            'club_postal_code' => $request->club_postal_code,
         ]);
 
-        return redirect()->route('race.admin.dashboard', ['section' => 'clubs'])
+        $user = User::find($request->responsible_id);
+        $user->roles()->attach(2);
+
+        return redirect()->route('admin.dashboard', ['section' => 'clubs'])
             ->with('status', 'Le club a été ajouté avec succès !');
     }
 
@@ -77,5 +82,25 @@ class AdminController extends Controller
             ]);
 
         return response()->json($users);
+    }
+
+    public function destroyClub($id) {
+        $club = Club::findOrFail($id);
+        $ownerId = $club->user_id;
+
+        $club->delete();
+
+        // Vérifier si l'utilisateur possède encore d'autres clubs
+        $otherClubsCount = Club::where('user_id', $ownerId)->count();
+
+        if ($otherClubsCount === 0) {
+            $user = User::find($ownerId);
+            if ($user) {
+                $user->roles()->detach(2);
+            }
+        }
+
+        return redirect()->route('admin.dashboard', ['section' => 'clubs'])
+            ->with('status', 'Le club a été supprimé avec succès.');
     }
 }
