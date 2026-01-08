@@ -911,8 +911,27 @@
                                         "nullable": true
                                     },
                                     "user_address": {
+                                        "description": "Street address (number and street name)",
                                         "type": "string",
                                         "maxLength": 500,
+                                        "nullable": true
+                                    },
+                                    "user_city": {
+                                        "description": "City name",
+                                        "type": "string",
+                                        "maxLength": 255,
+                                        "nullable": true
+                                    },
+                                    "user_postal_code": {
+                                        "description": "Postal code",
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "nullable": true
+                                    },
+                                    "user_country": {
+                                        "description": "Country name",
+                                        "type": "string",
+                                        "maxLength": 100,
                                         "nullable": true
                                     },
                                     "user_birth_date": {

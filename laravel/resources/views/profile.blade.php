@@ -65,11 +65,52 @@
                             
                             <div class="pb-3 border-b border-gray-200">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
-                                    <span class="font-semibold text-xs uppercase tracking-wide">Adresse</span>
+                                    <span class="font-semibold text-xs uppercase tracking-wide">Adresse complète</span>
                                 </div>
-                                <p class="text-gray-800 font-medium pl-7">{{ $user->user_address ?? 'Non renseignée' }}</p>
-                                @if($isEditing ?? false)
-                                    <input type="text" name="user_address" value="{{ old('user_address', $user->user_address) }}" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm" placeholder="Nouvelle adresse...">
+                                @if(!($isEditing ?? false))
+                                    <p class="text-gray-800 font-medium pl-7">
+                                        @if($user->user_address || $user->user_postal_code || $user->user_city)
+                                            {{ $user->user_address }}
+                                            @if($user->user_postal_code || $user->user_city)
+                                                <br>
+                                                <span class="text-sm">{{ $user->user_postal_code }} {{ $user->user_city }}</span>
+                                            @endif
+                                            @if($user->user_country)
+                                                <br>
+                                                <span class="text-sm">{{ $user->user_country }}</span>
+                                            @endif
+                                        @else
+                                            Non renseignée
+                                        @endif
+                                    </p>
+                                @else
+                                    <div class="relative mt-2">
+                                        <input type="text"
+                                            id="user_address_autocomplete"
+                                            value="{{ old('user_address', $user->user_address) }}"
+                                            class="w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037]"
+                                            placeholder="Commencez à saisir une adresse..."
+                                            autocomplete="off">
+                                        <div id="address-suggestions" class="hidden absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto"></div>
+
+                                        <!-- Champs cachés pour stocker les données séparées -->
+                                        <input type="hidden" id="user_address" name="user_address" value="{{ old('user_address', $user->user_address) }}">
+                                        <input type="hidden" id="user_city" name="user_city" value="{{ old('user_city', $user->user_city) }}">
+                                        <input type="hidden" id="user_postal_code" name="user_postal_code" value="{{ old('user_postal_code', $user->user_postal_code) }}">
+                                        <input type="hidden" id="user_country" name="user_country" value="{{ old('user_country', $user->user_country) }}">
+
+                                        <div class="mt-2 text-xs text-gray-500 pl-2">
+                                            <div id="address-preview" class="hidden">
+                                                <span class="font-semibold">Sélectionné:</span>
+                                                <div class="mt-1 bg-gray-50 p-2 rounded border border-gray-200">
+                                                    <div><span class="font-medium">Rue:</span> <span id="preview-street"></span></div>
+                                                    <div><span class="font-medium">Ville:</span> <span id="preview-city"></span></div>
+                                                    <div><span class="font-medium">Code postal:</span> <span id="preview-postal"></span></div>
+                                                    <div><span class="font-medium">Pays:</span> <span id="preview-country"></span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 @endif
                             </div>
 
@@ -263,5 +304,138 @@
     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
     <form id="delete-form" action="{{ route('profile.destroy') }}" method="POST" class="hidden">@csrf @method('DELETE')</form>
 </div>
+
+@if($isEditing ?? false)
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addressAutocomplete = document.getElementById('user_address_autocomplete');
+    const suggestionsContainer = document.getElementById('address-suggestions');
+    const addressPreview = document.getElementById('address-preview');
+
+    // Champs cachés
+    const streetInput = document.getElementById('user_address');
+    const cityInput = document.getElementById('user_city');
+    const postalCodeInput = document.getElementById('user_postal_code');
+    const countryInput = document.getElementById('user_country');
+
+    // Preview elements
+    const previewStreet = document.getElementById('preview-street');
+    const previewCity = document.getElementById('preview-city');
+    const previewPostal = document.getElementById('preview-postal');
+    const previewCountry = document.getElementById('preview-country');
+
+    let debounceTimer;
+
+    if (!addressAutocomplete) return;
+
+    // Gérer la saisie avec debounce
+    addressAutocomplete.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const query = this.value.trim();
+
+        if (query.length < 3) {
+            suggestionsContainer.classList.add('hidden');
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetchAddressSuggestions(query);
+        }, 300);
+    });
+
+    // Fermer les suggestions quand on clique ailleurs
+    document.addEventListener('click', function(e) {
+        if (!addressAutocomplete.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+            suggestionsContainer.classList.add('hidden');
+        }
+    });
+
+    // Fonction pour récupérer les suggestions d'adresses
+    async function fetchAddressSuggestions(query) {
+        try {
+            const response = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`);
+            const data = await response.json();
+
+            if (data.features && data.features.length > 0) {
+                displaySuggestions(data.features);
+            } else {
+                suggestionsContainer.classList.add('hidden');
+            }
+        } catch (error) {
+            console.error('Erreur lors de la récupération des adresses:', error);
+            suggestionsContainer.classList.add('hidden');
+        }
+    }
+
+    // Fonction pour afficher les suggestions
+    function displaySuggestions(features) {
+        suggestionsContainer.innerHTML = '';
+        suggestionsContainer.classList.remove('hidden');
+
+        features.forEach(feature => {
+            const div = document.createElement('div');
+            div.className = 'px-4 py-3 hover:bg-[#5D4037] hover:text-white cursor-pointer transition-colors border-b border-gray-100 last:border-b-0';
+
+            const props = feature.properties;
+
+            div.innerHTML = `
+                <div class="font-semibold text-sm">${props.label}</div>
+                ${props.context ? `<div class="text-xs opacity-75 mt-1">${props.context}</div>` : ''}
+            `;
+
+            div.addEventListener('click', function() {
+                selectAddress(feature);
+            });
+
+            suggestionsContainer.appendChild(div);
+        });
+    }
+
+    // Fonction pour sélectionner une adresse et remplir les champs
+    function selectAddress(feature) {
+        const props = feature.properties;
+
+        // Construire l'adresse de rue (numéro + nom de rue)
+        let street = '';
+        if (props.housenumber) {
+            street = props.housenumber + ' ';
+        }
+        if (props.street) {
+            street += props.street;
+        } else if (props.name) {
+            street += props.name;
+        }
+
+        // Remplir les champs cachés
+        streetInput.value = street.trim();
+        cityInput.value = props.city || '';
+        postalCodeInput.value = props.postcode || '';
+        countryInput.value = 'France'; // Par défaut France pour l'API française
+
+        // Mettre à jour le champ visible
+        addressAutocomplete.value = props.label;
+
+        // Afficher le preview
+        previewStreet.textContent = street.trim() || 'Non défini';
+        previewCity.textContent = props.city || 'Non défini';
+        previewPostal.textContent = props.postcode || 'Non défini';
+        previewCountry.textContent = 'France';
+        addressPreview.classList.remove('hidden');
+
+        // Fermer les suggestions
+        suggestionsContainer.classList.add('hidden');
+    }
+
+    // Si des valeurs existent déjà, afficher le preview
+    if (streetInput.value || cityInput.value || postalCodeInput.value) {
+        previewStreet.textContent = streetInput.value || 'Non défini';
+        previewCity.textContent = cityInput.value || 'Non défini';
+        previewPostal.textContent = postalCodeInput.value || 'Non défini';
+        previewCountry.textContent = countryInput.value || 'France';
+        addressPreview.classList.remove('hidden');
+    }
+});
+</script>
+@endif
 
 @endsection

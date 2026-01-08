@@ -48,6 +48,9 @@ class ProfileController extends Controller
             'user_email' => ['required', 'string', 'email', 'max:255', 'unique:vik_user,user_email,'.$user->user_id.',user_id'],
             'user_phone' => ['nullable', 'string', 'max:20'],
             'user_address' => ['nullable', 'string', 'max:500'],
+            'user_city' => ['nullable', 'string', 'max:255'],
+            'user_postal_code' => ['nullable', 'string', 'max:20'],
+            'user_country' => ['nullable', 'string', 'max:100'],
             'user_birth_date' => ['required', 'date'],
             'license_number' => ['nullable', 'string', 'max:50'],
         ]);
@@ -58,6 +61,9 @@ class ProfileController extends Controller
             'user_email' => $validated['user_email'],
             'user_phone' => $validated['user_phone'],
             'user_address' => $validated['user_address'],
+            'user_city' => $validated['user_city'],
+            'user_postal_code' => $validated['user_postal_code'],
+            'user_country' => $validated['user_country'],
             'user_birth_date' => $validated['user_birth_date'],
         ]);
 
@@ -170,7 +176,10 @@ class ProfileController extends Controller
                     new OA\Property(property: 'user_name', type: 'string', maxLength: 255),
                     new OA\Property(property: 'user_email', type: 'string', format: 'email', maxLength: 255),
                     new OA\Property(property: 'user_phone', type: 'string', maxLength: 20, nullable: true),
-                    new OA\Property(property: 'user_address', type: 'string', maxLength: 500, nullable: true),
+                    new OA\Property(property: 'user_address', type: 'string', maxLength: 500, nullable: true, description: 'Street address (number and street name)'),
+                    new OA\Property(property: 'user_city', type: 'string', maxLength: 255, nullable: true, description: 'City name'),
+                    new OA\Property(property: 'user_postal_code', type: 'string', maxLength: 20, nullable: true, description: 'Postal code'),
+                    new OA\Property(property: 'user_country', type: 'string', maxLength: 100, nullable: true, description: 'Country name'),
                     new OA\Property(property: 'user_birth_date', type: 'string', format: 'date'),
                     new OA\Property(property: 'license_number', type: 'string', maxLength: 50, nullable: true),
                 ]
@@ -206,6 +215,9 @@ class ProfileController extends Controller
             'user_email' => ['required', 'string', 'email', 'max:255', 'unique:vik_user,user_email,'.$user->user_id.',user_id'],
             'user_phone' => ['nullable', 'string', 'max:20'],
             'user_address' => ['nullable', 'string', 'max:500'],
+            'user_city' => ['nullable', 'string', 'max:255'],
+            'user_postal_code' => ['nullable', 'string', 'max:20'],
+            'user_country' => ['nullable', 'string', 'max:100'],
             'user_birth_date' => ['required', 'date'],
             'license_number' => ['nullable', 'string', 'max:50'],
         ]);
@@ -216,6 +228,9 @@ class ProfileController extends Controller
             'user_email' => $validated['user_email'],
             'user_phone' => $validated['user_phone'],
             'user_address' => $validated['user_address'],
+            'user_city' => $validated['user_city'],
+            'user_postal_code' => $validated['user_postal_code'],
+            'user_country' => $validated['user_country'],
             'user_birth_date' => $validated['user_birth_date'],
         ]);
 

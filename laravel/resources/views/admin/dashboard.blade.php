@@ -52,7 +52,7 @@
 
                 this.isSearching = true;
                 try {
-                    const res = await fetch(`/api/teams/search-users?q=${encodeURIComponent(this.search)}`, {
+                    const res = await fetch(`{{ route('admin.users.search') }}?q=${encodeURIComponent(this.search)}`, {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
                             'Accept': 'application/json'
@@ -97,7 +97,7 @@
                     <span class="w-2 h-6 bg-[#44843C] rounded-full"></span> Ajouter un Club
                 </h2>
                 
-                <form action="{{ route('race.admin.clubs.store') }}" method="POST" class="space-y-5">
+                <form action="{{ route('admin.clubs.store') }}" method="POST" class="space-y-5">
                     @csrf
                     {{-- ID du responsable caché --}}
                     <input type="hidden" name="responsible_id" :value="selected ? selected.id : ''">
@@ -164,8 +164,19 @@
 
                     <div class="grid grid-cols-2 gap-4">
                         <input type="text" name="club_address" placeholder="Adresse *" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
-                        <input type="text" name="club_postal_code" maxlength="5" placeholder="Code Postal *" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
+                        <input type="text" name="club_postal_code" placeholder="Code Postal *" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
                     </div>
+
+                    @if($errors->any())
+                        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl">
+                            <p class="font-semibold text-sm mb-2">Erreurs de validation:</p>
+                            <ul class="list-disc list-inside text-sm space-y-1">
+                                @foreach($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
 
                     <button type="submit" :disabled="!selected" class="w-full bg-[#44843C] text-white py-4 rounded-xl font-bold hover:bg-[#2D5C28] transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
                         Enregistrer le Club

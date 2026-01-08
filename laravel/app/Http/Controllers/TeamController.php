@@ -92,6 +92,9 @@ class TeamController extends Controller
                 ->withInput();
         }
 
+        // Note: La vérification des règles d'âge avec liaison majeur-mineur
+        // se fera après la création de l'équipe, depuis la page de détails de l'équipe
+
         DB::beginTransaction();
 
         try {
@@ -120,6 +123,7 @@ class TeamController extends Controller
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $userId,
+                    'responsible_user_id' => null, // À définir plus tard depuis la page de détails
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -165,6 +169,14 @@ class TeamController extends Controller
             if (! $team->isComplete()) {
                 $minParticipants = $race->race_min_participant ?? 1;
                 $successMessage .= " L'équipe est actuellement incomplète ({$team->participants()->count()}/{$minParticipants} participants minimum).";
+            }
+
+            // Vérifier si des mineurs nécessitent un majeur responsable
+            $allParticipants = User::whereIn('user_id', $participants)->get();
+            $ageValidation = $race->validateAgeRules($allParticipants, []);
+
+            if (! $ageValidation['valid']) {
+                $successMessage .= ' ⚠️ IMPORTANT : '.str_replace(['doit avoir', 'doit soit avoir'], ['devra avoir', 'devra soit avoir'], $ageValidation['error']).' Vous pourrez définir ces liaisons depuis la page de l\'équipe.';
             }
 
             return redirect()->route('teams.show', $team->team_id)
@@ -246,7 +258,52 @@ class TeamController extends Controller
     {
         $team = Team::with(['race.raid', 'race', 'captain', 'participants'])->findOrFail($id);
 
-        return view('team.show', compact('team'));
+        // Récupérer les liaisons actuelles majeur-mineur
+        $currentResponsibles = DB::table('vik_participates_in')
+            ->where('team_id', $id)
+            ->pluck('responsible_user_id', 'user_id')
+            ->toArray();
+
+        // Calculer les âges des participants à la date de la course
+        $raceDate = $team->race->race_start;
+        $participantsWithAge = $team->participants->map(function ($participant) use ($raceDate) {
+            $birthDate = \Carbon\Carbon::parse($participant->user_birth_date);
+            $age = $birthDate->diffInYears($raceDate);
+
+            return [
+                'participant' => $participant,
+                'age' => $age,
+                'is_major' => $age >= 18,
+            ];
+        });
+
+        // Identifier les mineurs nécessitant un responsable
+        $minorsNeedingResponsible = [];
+        if ($team->race->race_min_age < 18) {
+            if ($team->race->race_limit_age) {
+                $minorsNeedingResponsible = $participantsWithAge->filter(function ($data) use ($team) {
+                    return $data['age'] < $team->race->race_limit_age;
+                })->pluck('participant')->all();
+            }
+
+            // Ajouter aussi ceux dans la zone intermédiaire sans licence
+            if ($team->race->race_limit_age && $team->race->race_major_age) {
+                $intermediateMinors = $participantsWithAge->filter(function ($data) use ($team) {
+                    return $data['age'] >= $team->race->race_limit_age &&
+                           $data['age'] < $team->race->race_major_age &&
+                           ! $data['participant']->hasLicence();
+                })->pluck('participant')->all();
+
+                $minorsNeedingResponsible = array_merge($minorsNeedingResponsible, $intermediateMinors);
+            }
+        }
+
+        // Identifier les majeurs disponibles pour être responsables
+        $availableMajors = $participantsWithAge->filter(function ($data) {
+            return $data['is_major'];
+        })->pluck('participant')->all();
+
+        return view('team.show', compact('team', 'currentResponsibles', 'minorsNeedingResponsible', 'availableMajors'));
     }
 
     /**
@@ -309,6 +366,57 @@ class TeamController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Votre numéro PPS a été mis à jour avec succès.');
+    }
+
+    /**
+     * Update responsible assignments for minors (captain only).
+     */
+    public function updateResponsibles(Request $request, string $teamId): RedirectResponse
+    {
+        $team = Team::with('race')->findOrFail($teamId);
+
+        // Vérifier que l'utilisateur est le capitaine
+        if ($team->user_id !== Auth::id()) {
+            return redirect()->back()->with('error', 'Seul le capitaine peut modifier les responsables.');
+        }
+
+        $responsibles = $request->input('responsibles', []);
+
+        // Récupérer tous les participants de l'équipe
+        $allParticipants = User::whereIn('user_id', DB::table('vik_participates_in')
+            ->where('team_id', $teamId)
+            ->pluck('user_id'))
+            ->get();
+
+        // Valider les règles d'âge avec les nouvelles liaisons
+        $ageValidation = $team->race->validateAgeRules($allParticipants, $responsibles);
+
+        if (! $ageValidation['valid']) {
+            return redirect()->back()->with('error', 'Liaisons invalides. '.$ageValidation['error']);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            // Mettre à jour les liaisons
+            foreach ($responsibles as $userId => $responsibleId) {
+                DB::table('vik_participates_in')
+                    ->where('team_id', $teamId)
+                    ->where('user_id', $userId)
+                    ->update([
+                        'responsible_user_id' => $responsibleId ?: null,
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            DB::commit();
+
+            return redirect()->back()->with('success', 'Les liaisons majeur-mineur ont été mises à jour avec succès.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return redirect()->back()->with('error', 'Erreur lors de la mise à jour des liaisons : '.$e->getMessage());
+        }
     }
 
     /**
@@ -417,6 +525,9 @@ class TeamController extends Controller
             }
         }
 
+        // La liaison du majeur responsable pourra être définie plus tard depuis la page de l'équipe
+        $newResponsible = $request->input('responsible_user_id');
+
         DB::beginTransaction();
 
         try {
@@ -424,6 +535,7 @@ class TeamController extends Controller
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => $userId,
+                'responsible_user_id' => $newResponsible,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -455,6 +567,25 @@ class TeamController extends Controller
                 $minParticipants = $team->race->race_min_participant ?? 1;
                 $currentCount = $team->participants()->count() + 1; // +1 car on vient d'ajouter un membre
                 $message .= " L'équipe a {$currentCount}/{$minParticipants} participants minimum.";
+            }
+
+            // Vérifier si le nouveau membre est un mineur nécessitant un responsable
+            $allParticipantIds = DB::table('vik_participates_in')
+                ->where('team_id', $teamId)
+                ->pluck('user_id');
+            $allParticipants = User::whereIn('user_id', $allParticipantIds)->get();
+
+            $existingResponsibles = DB::table('vik_participates_in')
+                ->where('team_id', $teamId)
+                ->get(['user_id', 'responsible_user_id'])
+                ->pluck('responsible_user_id', 'user_id')
+                ->filter()
+                ->toArray();
+
+            $ageValidation = $team->race->validateAgeRules($allParticipants, $existingResponsibles);
+
+            if (! $ageValidation['valid']) {
+                $message .= ' ⚠️ '.str_replace(['doit avoir', 'doit soit avoir'], ['devra avoir', 'devra soit avoir'], $ageValidation['error']);
             }
 
             return redirect()->back()->with('success', $message);
@@ -680,6 +811,9 @@ class TeamController extends Controller
             ], 422);
         }
 
+        // Note: La vérification des règles d'âge avec liaison majeur-mineur
+        // se fera après la création de l'équipe
+
         DB::beginTransaction();
 
         try {
@@ -704,6 +838,7 @@ class TeamController extends Controller
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $userId,
+                    'responsible_user_id' => null, // À définir plus tard
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -841,12 +976,16 @@ class TeamController extends Controller
             }
         }
 
+        // La liaison du majeur responsable pourra être définie plus tard
+        $newResponsible = $request->input('responsible_user_id');
+
         DB::beginTransaction();
 
         try {
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => $userId,
+                'responsible_user_id' => $newResponsible,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
