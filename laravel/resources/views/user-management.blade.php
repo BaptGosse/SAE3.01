@@ -398,6 +398,18 @@
                                                                 </span>
                                                             </div>
                                                         @endif
+                                                        <div class="text-xs flex items-center gap-2 mt-2">
+                                                            <span class="text-gray-500">Statut :</span>
+                                                            @if($club->pivot->validated_status == 1)
+                                                                <span class="px-2 py-1 rounded font-medium" style="background-color: #E8F5E9; color: #44843C;">
+                                                                    ✓ Validé
+                                                                </span>
+                                                            @else
+                                                                <span class="px-2 py-1 rounded font-medium" style="background-color: #FFF9E5; color: #F57C00;">
+                                                                    ⏳ En attente de validation
+                                                                </span>
+                                                            @endif
+                                                        </div>
                                                     </div>
                                                 @endforeach
                                             </div>
@@ -479,8 +491,10 @@
 
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-2">Téléphone</label>
-                        <input type="text" name="user_phone" id="edit_user_phone"
-                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        <input type="tel" name="user_phone" id="edit_user_phone" maxlength="10" pattern="0[0-9]{9}"
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500"
+                            placeholder="Ex: 0612345678">
+                        <p class="text-xs text-gray-500 mt-1">10 chiffres, doit commencer par 0</p>
                     </div>
 
                     <div>
@@ -527,16 +541,6 @@
                                     class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
                                 <p class="text-xs text-gray-500 mt-1">Laissez vide si non applicable</p>
                             </div>
-                            <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">
-                                    Numéro de Licence
-                                    <span class="text-xs font-normal text-gray-500">(Club principal)</span>
-                                </label>
-                                <input type="text" name="memb_license_number" id="edit_memb_license_number"
-                                    placeholder="Ex: 123456"
-                                    class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
-                                <p class="text-xs text-gray-500 mt-1">Sera associé au premier club de l'utilisateur</p>
-                            </div>
                         </div>
                     </div>
 
@@ -572,14 +576,21 @@
 
                             <div class="space-y-3">
                                 <div>
-                                    <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionner un club</label>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionner un club *</label>
                                     <select id="new_club_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none">
                                         <option value="">-- Sélectionner un club --</option>
                                         @foreach($clubs as $club)
                                             <option value="{{ $club->club_id }}">{{ $club->club_name }}</option>
                                         @endforeach
                                     </select>
-                                    <p class="text-xs text-gray-500 mt-1">Un numéro de licence doit être renseigné dans "Informations Sportives" pour ajouter un club</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Numéro de Licence *</label>
+                                    <input type="text" id="edit_memb_license_number"
+                                        placeholder="Ex: 123456"
+                                        class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                                    <p class="text-xs text-gray-500 mt-1">Le numéro de licence sera associé à ce club</p>
                                 </div>
 
                                 <div class="flex gap-2">
@@ -648,20 +659,60 @@
                     <div class="space-y-3">
                         @foreach($roles as $role)
                             @if(in_array($role->role_id, [1, 2, 5]))
-                            <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
-                                <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
-                                    class="w-5 h-5 border-gray-300 rounded focus:ring-2"
-                                    style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @else #44843C @endif;">
-                                <div class="flex-1">
-                                    <div class="flex items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                            style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @else #44843C @endif;">
-                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                                        </svg>
-                                        <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                            @if($role->role_id === 2)
+                                {{-- Role Responsable de Club avec sélection de club --}}
+                                <div class="border-2 border-gray-200 rounded-lg p-4 hover:border-gray-400 transition hover:shadow-sm">
+                                    <label class="flex items-center gap-3 cursor-pointer">
+                                        <input type="checkbox" name="roles[]" value="{{ $role->role_id }}" id="role_club_manager"
+                                            class="w-5 h-5 border-gray-300 rounded focus:ring-2"
+                                            style="color: #FBC02D;"
+                                            onchange="toggleClubManagerOptions()">
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                                </svg>
+                                                <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <div id="club_manager_options" class="hidden mt-4 pl-8 space-y-3">
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionnez le club à gérer :</label>
+                                            <select id="selected_club_id" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500" onchange="checkClubManager()">
+                                                <option value="">-- Sélectionner un club --</option>
+                                                @foreach($clubs as $club)
+                                                    <option value="{{ $club->club_id }}" data-owner-id="{{ $club->user_id }}" data-owner-name="{{ $club->owner ? $club->owner->user_firstname . ' ' . $club->owner->user_name : 'Aucun' }}">
+                                                        {{ $club->club_name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div id="club_replacement_info" class="hidden p-3 rounded-lg" style="background-color: #FFF9E5; border: 2px solid #FBC02D;">
+                                            <p class="text-sm font-bold text-gray-900 mb-1">⚠️ Remplacement de responsable</p>
+                                            <p class="text-xs text-gray-700">
+                                                Le responsable actuel <strong id="current_owner_name"></strong> perdra son rôle de responsable et deviendra membre du club.
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
-                            </label>
+                            @else
+                                {{-- Autres rôles --}}
+                                <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
+                                    <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
+                                        class="w-5 h-5 border-gray-300 rounded focus:ring-2"
+                                        style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                            </svg>
+                                            <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            @endif
                             @endif
                         @endforeach
                     </div>
@@ -672,7 +723,7 @@
                         class="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
                         Annuler
                     </button>
-                    <button type="submit"
+                    <button type="button" onclick="submitRoleForm()"
                         class="flex-1 px-4 py-3 text-white rounded-lg font-bold hover:opacity-90 transition"
                         style="background-color: #44843C;">
                         Enregistrer
@@ -752,81 +803,85 @@
     </div>
 
     {{-- Modal de remplacement de responsable --}}
-    <div id="replacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeReplacementModal()">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all" onclick="event.stopPropagation()">
-            {{-- Header --}}
-            <div class="p-6 border-b border-gray-100">
-                <div class="flex items-center gap-4">
-                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="text-xl font-bold text-gray-900">Désigner un remplaçant</h3>
-                        <p class="text-sm text-gray-500 mt-1">Cet utilisateur a des responsabilités</p>
-                    </div>
-                    <button onclick="closeReplacementModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" x2="6" y1="6" y2="18"/>
-                            <line x1="6" x2="18" y1="6" y2="18"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            {{-- Body --}}
-            <div class="p-6">
-                <p class="text-gray-700 leading-relaxed mb-4">
-                    <span id="replacementUserName" class="font-bold text-gray-900"></span> est responsable de :
-                </p>
-
-                <div id="responsibilitiesList" class="space-y-3 mb-6">
-                    {{-- Les responsabilités seront listées ici dynamiquement --}}
-                </div>
-
-                <div class="mt-6 p-4 rounded-lg border-2 border-yellow-200" style="background-color: #FFF9E5;">
-                    <p class="text-sm font-medium text-gray-900 mb-3">Sélectionnez un remplaçant pour chaque responsabilité :</p>
-
-                    <div id="replacementSelectors" class="space-y-4">
-                        {{-- Les sélecteurs de remplacement seront ajoutés ici --}}
-                    </div>
-                </div>
-
-                <div class="mt-4 p-4 rounded-lg" style="background-color: #FFEBEE; border-left: 4px solid #D32F2F;">
-                    <p class="text-sm" style="color: #C62828;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="12" x2="12" y1="8" y2="12"/>
-                            <line x1="12" x2="12.01" y1="16" y2="16"/>
-                        </svg>
-                        Les remplaçants recevront automatiquement les rôles correspondants.
-                    </p>
-                </div>
-            </div>
-
-            {{-- Footer --}}
-            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
-                <button type="button" onclick="closeReplacementModal()"
-                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
-                    Annuler
-                </button>
-                <button type="button" onclick="executeDeleteWithReplacement()"
-                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
-                    style="background-color: #D32F2F;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 6h18"/>
-                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+<div id="replacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeReplacementModal()">
+    
+    {{-- AJOUT ICI : max-h-[90vh] pour limiter la hauteur et flex flex-col pour la structure --}}
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+        
+        {{-- Header (Reste fixe en haut) --}}
+        <div class="p-6 border-b border-gray-100 flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                     </svg>
-                    Confirmer et supprimer
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-xl font-bold text-gray-900">Désigner un remplaçant</h3>
+                    <p class="text-sm text-gray-500 mt-1">Cet utilisateur a des responsabilités</p>
+                </div>
+                <button onclick="closeReplacementModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
                 </button>
             </div>
         </div>
+
+        {{-- Body (C'est ICI que ça scroll) --}}
+        {{-- AJOUT ICI : overflow-y-auto pour scroller si le contenu dépasse --}}
+        <div class="p-6 overflow-y-auto">
+            <p class="text-gray-700 leading-relaxed mb-4">
+                <span id="replacementUserName" class="font-bold text-gray-900"></span> est responsable de :
+            </p>
+
+            <div id="responsibilitiesList" class="space-y-3 mb-6">
+                {{-- Les responsabilités seront listées ici dynamiquement --}}
+            </div>
+
+            <div class="mt-6 p-4 rounded-lg border-2 border-yellow-200" style="background-color: #FFF9E5;">
+                <p class="text-sm font-medium text-gray-900 mb-3">Sélectionnez un remplaçant pour chaque responsabilité :</p>
+
+                <div id="replacementSelectors" class="space-y-4">
+                    {{-- Les sélecteurs de remplacement seront ajoutés ici --}}
+                </div>
+            </div>
+
+            <div class="mt-4 p-4 rounded-lg" style="background-color: #FFEBEE; border-left: 4px solid #D32F2F;">
+                <p class="text-sm" style="color: #C62828;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" x2="12" y1="8" y2="12"/>
+                        <line x1="12" x2="12.01" y1="16" y2="16"/>
+                    </svg>
+                    Les remplaçants recevront automatiquement les rôles correspondants.
+                </p>
+            </div>
+        </div>
+
+        {{-- Footer (Reste fixe en bas) --}}
+        <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3 flex-shrink-0">
+            <button type="button" onclick="closeReplacementModal()"
+                class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                Annuler
+            </button>
+            <button type="button" onclick="executeDeleteWithReplacement()"
+                class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                style="background-color: #D32F2F;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+                Confirmer et supprimer
+            </button>
+        </div>
     </div>
+</div>
 
     {{-- Modal de confirmation de suppression de club --}}
     <div id="confirmRemoveClubModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmRemoveClubModal()">
@@ -992,23 +1047,17 @@ function openEditModal(userId) {
             document.getElementById('edit_user_country').value = data.user.user_country || '';
             document.getElementById('edit_user_medical_doc_path').value = data.user.user_medical_doc_path || '';
 
-            // Charger le numéro de licence du premier club
-            if (data.user.clubs && data.user.clubs.length > 0) {
-                const firstClub = data.user.clubs[0];
-                document.getElementById('edit_memb_license_number').value = firstClub.pivot.memb_license_number || '';
-            } else {
-                document.getElementById('edit_memb_license_number').value = '';
-            }
-
             // Charger la liste des clubs de l'utilisateur
             loadUserClubs(data.user);
 
             document.getElementById('editModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
         });
 }
 
 function closeEditModal() {
     document.getElementById('editModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
 }
 
 function openRoleModal(userId, userName, currentRoles) {
@@ -1027,10 +1076,67 @@ function openRoleModal(userId, userName, currentRoles) {
     });
 
     modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
 }
 
 function closeRoleModal() {
     document.getElementById('roleModal').classList.add('hidden');
+    // Reset club manager options
+    document.getElementById('club_manager_options').classList.add('hidden');
+    document.getElementById('club_replacement_info').classList.add('hidden');
+    document.getElementById('selected_club_id').value = '';
+    document.body.style.overflow = 'auto';
+}
+
+// Gestion du rôle de responsable de club
+function toggleClubManagerOptions() {
+    const checkbox = document.getElementById('role_club_manager');
+    const options = document.getElementById('club_manager_options');
+
+    if (checkbox.checked) {
+        options.classList.remove('hidden');
+    } else {
+        options.classList.add('hidden');
+        document.getElementById('club_replacement_info').classList.add('hidden');
+        document.getElementById('selected_club_id').value = '';
+    }
+}
+
+function checkClubManager() {
+    const select = document.getElementById('selected_club_id');
+    const selectedOption = select.options[select.selectedIndex];
+    const replacementInfo = document.getElementById('club_replacement_info');
+    const currentOwnerName = document.getElementById('current_owner_name');
+
+    if (selectedOption.value && selectedOption.dataset.ownerId) {
+        currentOwnerName.textContent = selectedOption.dataset.ownerName;
+        replacementInfo.classList.remove('hidden');
+    } else {
+        replacementInfo.classList.add('hidden');
+    }
+}
+
+function submitRoleForm() {
+    const form = document.getElementById('roleForm');
+    const clubManagerCheckbox = document.getElementById('role_club_manager');
+    const clubSelect = document.getElementById('selected_club_id');
+
+    // Si le rôle de responsable de club est coché, vérifier qu'un club est sélectionné
+    if (clubManagerCheckbox && clubManagerCheckbox.checked) {
+        if (!clubSelect.value) {
+            showToast('Veuillez sélectionner un club pour le rôle de responsable de club.', 'error');
+            return;
+        }
+
+        // Ajouter le club_id au formulaire
+        const clubIdInput = document.createElement('input');
+        clubIdInput.type = 'hidden';
+        clubIdInput.name = 'club_id';
+        clubIdInput.value = clubSelect.value;
+        form.appendChild(clubIdInput);
+    }
+
+    form.submit();
 }
 
 // Charger la liste des clubs de l'utilisateur
@@ -1082,6 +1188,9 @@ function showAddClubForm() {
 // Masquer le formulaire d'ajout de club
 function hideAddClubForm() {
     document.getElementById('addClubForm').classList.add('hidden');
+    // Réinitialiser les champs
+    document.getElementById('new_club_id').value = '';
+    document.getElementById('edit_memb_license_number').value = '';
 }
 
 // Ajouter un club à l'utilisateur
@@ -1095,7 +1204,7 @@ function addClubToUser() {
     }
 
     if (!license || license.trim() === '') {
-        showToast('Veuillez renseigner un numéro de licence dans la section "Informations Sportives" avant d\'ajouter un club.', 'error');
+        showToast('Veuillez renseigner un numéro de licence.', 'error');
         return;
     }
 
@@ -1122,11 +1231,13 @@ function confirmRemoveClub(clubId, clubName) {
     pendingRemoveClubId = clubId;
     document.getElementById('confirmRemoveClubName').textContent = clubName;
     document.getElementById('confirmRemoveClubModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
 }
 
 function closeConfirmRemoveClubModal() {
     document.getElementById('confirmRemoveClubModal').classList.add('hidden');
     pendingRemoveClubId = null;
+    document.body.style.overflow = 'auto';
 }
 
 function executeRemoveClub() {
@@ -1155,11 +1266,12 @@ async function confirmDelete(userId, userName) {
 
         if (data.hasResponsibilities) {
             // Afficher la modale de remplacement
-            showReplacementModal(userId, userName, data.responsibilities, data.availableUsers);
+            showReplacementModal(userId, userName, data.responsibilities, data.usersByResponsibility);
         } else {
             // Afficher la modale de confirmation simple
             document.getElementById('confirmDeleteUserName').textContent = userName;
             document.getElementById('confirmDeleteModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
         }
     } catch (error) {
         console.error('Erreur lors de la vérification des responsabilités:', error);
@@ -1170,7 +1282,7 @@ async function confirmDelete(userId, userName) {
 // Gestion de la modale de remplacement
 let pendingReplacements = {};
 
-function showReplacementModal(userId, userName, responsibilities, availableUsers) {
+function showReplacementModal(userId, userName, responsibilities, usersByResponsibility) {
     document.getElementById('replacementUserName').textContent = userName;
 
     // Afficher la liste des responsabilités
@@ -1187,7 +1299,6 @@ function showReplacementModal(userId, userName, responsibilities, availableUsers
                 ${icons[resp.type]}
                 <div class="flex-1">
                     <p class="font-bold text-gray-900">${resp.name}</p>
-                    <p class="text-xs text-gray-600">${resp.type === 'club' ? 'Club' : resp.type === 'raid' ? 'Raid' : 'Course'}</p>
                 </div>
             </div>
         `;
@@ -1195,26 +1306,45 @@ function showReplacementModal(userId, userName, responsibilities, availableUsers
 
     // Créer les sélecteurs de remplacement
     const replacementSelectors = document.getElementById('replacementSelectors');
-    replacementSelectors.innerHTML = responsibilities.map(resp => `
-        <div class="bg-white p-4 rounded-lg border-2 border-gray-200">
-            <label class="block text-sm font-bold text-gray-700 mb-2">
-                Remplaçant pour : <span class="text-gray-900">${resp.name}</span>
-            </label>
-            <select data-type="${resp.type}" data-id="${resp.id}" class="replacement-selector w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none">
-                <option value="">-- Sélectionner un utilisateur --</option>
-                ${availableUsers.map(user => `
-                    <option value="${user.user_id}">${user.user_firstname} ${user.user_name}</option>
-                `).join('')}
-            </select>
-        </div>
-    `).join('');
+    replacementSelectors.innerHTML = responsibilities.map(resp => {
+        const responsibilityKey = `${resp.type}_${resp.id}`;
+        const availableUsers = usersByResponsibility[responsibilityKey] || [];
+
+        const typeLabels = {
+            'club': 'le club',
+            'raid': 'le raid',
+            'race': 'la course'
+        };
+
+        return `
+            <div class="bg-white p-4 rounded-lg border-2 border-gray-200">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    Remplaçant pour ${typeLabels[resp.type]} : <span class="text-gray-900">${resp.name}</span>
+                </label>
+                ${availableUsers.length > 0 ? `
+                    <select data-type="${resp.type}" data-id="${resp.id}" class="replacement-selector w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none" style="border-color: ${resp.type === 'club' ? '#FBC02D' : resp.type === 'raid' ? '#5D4037' : '#1976D2'};">
+                        <option value="">-- Sélectionner un utilisateur --</option>
+                        ${availableUsers.map(user => `
+                            <option value="${user.user_id}">${user.user_firstname} ${user.user_name}</option>
+                        `).join('')}
+                    </select>
+                ` : `
+                    <div class="w-full px-4 py-3 bg-red-50 border-2 border-red-200 rounded-lg text-red-700 text-sm">
+                        ⚠️ Aucun membre disponible pour ce ${typeLabels[resp.type]}
+                    </div>
+                `}
+            </div>
+        `;
+    }).join('');
 
     document.getElementById('replacementModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
 }
 
 function closeReplacementModal() {
     document.getElementById('replacementModal').classList.add('hidden');
     pendingReplacements = {};
+    document.body.style.overflow = 'auto';
 }
 
 function executeDeleteWithReplacement() {
@@ -1260,6 +1390,7 @@ function executeDeleteWithReplacement() {
 function closeConfirmDeleteModal() {
     document.getElementById('confirmDeleteModal').classList.add('hidden');
     pendingDeleteUserId = null;
+    document.body.style.overflow = 'auto';
 }
 
 function executeDelete() {

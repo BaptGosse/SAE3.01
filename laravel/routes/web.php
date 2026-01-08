@@ -95,7 +95,7 @@ Route::middleware('auth')->group(function () {
 // API routes for team member search
 Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
 
-Route::prefix("/admin")->as("admin.")->middleware('auth')->group(function () {
+Route::prefix("/admin")->as("admin.")->middleware(['auth', 'role:Administrateur'])->group(function () {
     Route::get("/dashboard", [AdminController::class, 'index'])->name("dashboard");
     Route::post("/clubs", [AdminController::class, 'storeClub'])->name("clubs.store");
     Route::get("/users-management", [App\Http\Controllers\UserManagementController::class, "index"])->name("users-management");
@@ -171,8 +171,8 @@ Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
         ->name('results.download-template');
 
 
-    Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
-    Route::post('/admin/clubs', [AdminController::class, 'storeClub'])->name('admin.clubs.store');
+    //Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
+    //Route::post('/admin/clubs', [AdminController::class, 'storeClub'])->name('admin.clubs.store');
     // Route::get('/api/teams/search-users', [AdminController::class, 'searchUsers']);
 });
 
