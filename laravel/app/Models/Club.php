@@ -20,6 +20,8 @@ class Club extends Model
         'club_name',
         'club_address',
         'club_postal_code',
+        'club_contact_info',
+        'club_website',
     ];
 
     public function owner(): BelongsTo

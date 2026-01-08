@@ -2,12 +2,12 @@
 
 @section('content')
 
-<div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
+<div class="bg-gradient-to-br from-[#FDF8F6] via-white to-[#FDF8F6] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
         {{-- En-tête --}}
         <div class="text-center mb-10">
-            <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Mon Profil</h1>
+            <h1 class="text-5xl font-bold text-[#5D4037] mb-3">Mon Profil</h1>
             <p class="text-gray-600">Gérez vos informations et consultez vos performances</p>
         </div>
 
@@ -22,11 +22,11 @@
                         <div class="relative inline-block">
                             <img src="{{ ($user->profile_photo_path) ? asset('storage/' . $user->profile_photo_path) : asset('images/avatar.jpg') }}" 
                                 alt="Avatar" 
-                                class="w-32 h-32 rounded-full object-cover shadow-xl border-4 border-[#4a342e] mx-auto"
+                                class="w-32 h-32 rounded-full object-cover shadow-xl border-4 border-[#5D4037] mx-auto"
                                 onerror="this.onerror=null; this.src='{{ asset('images/default-user.jpg') }}';">
                             <div class="absolute bottom-0 right-0 w-10 h-10 bg-green-500 rounded-full border-4 border-white"></div>
                         </div>
-                        <h2 class="mt-4 text-2xl font-bold text-[#4a342e]">{{ $user->user_firstname }} {{ $user->user_name }}</h2>
+                        <h2 class="mt-4 text-2xl font-bold text-[#5D4037]">{{ $user->user_firstname }} {{ $user->user_name }}</h2>
                         @if($isEditing ?? false)
                             <span class="inline-flex items-center gap-1 mt-2 text-sm text-orange-600 font-medium bg-orange-50 px-3 py-1 rounded-full">
                                 <span>Mode édition</span>
@@ -43,11 +43,11 @@
                             <div class="space-y-4 mb-6 p-4 bg-gradient-to-br from-orange-50 to-yellow-50 rounded-lg border-2 border-dashed border-orange-300">
                                 <div>
                                     <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Prénom</label>
-                                    <input type="text" name="user_firstname" value="{{ old('user_firstname', $user->user_firstname) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#4a342e] focus:border-[#4a342e] transition">
+                                    <input type="text" name="user_firstname" value="{{ old('user_firstname', $user->user_firstname) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037] transition">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Nom</label>
-                                    <input type="text" name="user_name" value="{{ old('user_name', $user->user_name) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#4a342e] focus:border-[#4a342e] transition">
+                                    <input type="text" name="user_name" value="{{ old('user_name', $user->user_name) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037] transition">
                                 </div>
                             </div>
                         @endif
@@ -65,11 +65,52 @@
                             
                             <div class="pb-3 border-b border-gray-200">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
-                                    <span class="font-semibold text-xs uppercase tracking-wide">Adresse</span>
+                                    <span class="font-semibold text-xs uppercase tracking-wide">Adresse complète</span>
                                 </div>
-                                <p class="text-gray-800 font-medium pl-7">{{ $user->user_address ?? 'Non renseignée' }}</p>
-                                @if($isEditing ?? false)
-                                    <input type="text" name="user_address" value="{{ old('user_address', $user->user_address) }}" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm" placeholder="Nouvelle adresse...">
+                                @if(!($isEditing ?? false))
+                                    <p class="text-gray-800 font-medium pl-7">
+                                        @if($user->user_address || $user->user_postal_code || $user->user_city)
+                                            {{ $user->user_address }}
+                                            @if($user->user_postal_code || $user->user_city)
+                                                <br>
+                                                <span class="text-sm">{{ $user->user_postal_code }} {{ $user->user_city }}</span>
+                                            @endif
+                                            @if($user->user_country)
+                                                <br>
+                                                <span class="text-sm">{{ $user->user_country }}</span>
+                                            @endif
+                                        @else
+                                            Non renseignée
+                                        @endif
+                                    </p>
+                                @else
+                                    <div class="relative mt-2">
+                                        <input type="text"
+                                            id="user_address_autocomplete"
+                                            value="{{ old('user_address', $user->user_address) }}"
+                                            class="w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037]"
+                                            placeholder="Commencez à saisir une adresse..."
+                                            autocomplete="off">
+                                        <div id="address-suggestions" class="hidden absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto"></div>
+
+                                        <!-- Champs cachés pour stocker les données séparées -->
+                                        <input type="hidden" id="user_address" name="user_address" value="{{ old('user_address', $user->user_address) }}">
+                                        <input type="hidden" id="user_city" name="user_city" value="{{ old('user_city', $user->user_city) }}">
+                                        <input type="hidden" id="user_postal_code" name="user_postal_code" value="{{ old('user_postal_code', $user->user_postal_code) }}">
+                                        <input type="hidden" id="user_country" name="user_country" value="{{ old('user_country', $user->user_country) }}">
+
+                                        <div class="mt-2 text-xs text-gray-500 pl-2">
+                                            <div id="address-preview" class="hidden">
+                                                <span class="font-semibold">Sélectionné:</span>
+                                                <div class="mt-1 bg-gray-50 p-2 rounded border border-gray-200">
+                                                    <div><span class="font-medium">Rue:</span> <span id="preview-street"></span></div>
+                                                    <div><span class="font-medium">Ville:</span> <span id="preview-city"></span></div>
+                                                    <div><span class="font-medium">Code postal:</span> <span id="preview-postal"></span></div>
+                                                    <div><span class="font-medium">Pays:</span> <span id="preview-country"></span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 @endif
                             </div>
 
@@ -129,7 +170,7 @@
                                     Annuler
                                 </a>
                             @else
-                                <a href="{{ route('profile.edit') }}" class="block w-full py-3 px-4 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white rounded-lg font-semibold hover:opacity-90 transition text-center shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                <a href="{{ route('profile.edit') }}" class="block w-full py-3 px-4 bg-gradient-to-r from-[#5D4037] to-[#5D4037] text-white rounded-lg font-semibold hover:opacity-90 transition text-center shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                                     Modifier mes informations
                                 </a>
 
@@ -150,8 +191,8 @@
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-xl shadow-lg p-8">
                     <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-3xl font-bold text-[#4a342e]">Mes Performances</h2>
-                        <span class="bg-[#4a342e] text-white px-4 py-2 rounded-full text-sm font-semibold">
+                        <h2 class="text-3xl font-bold text-[#5D4037]">Mes Performances</h2>
+                        <span class="bg-[#5D4037] text-white px-4 py-2 rounded-full text-sm font-semibold">
                             {{ $participations->flatten()->count() }} participations
                         </span>
                     </div>
@@ -171,9 +212,9 @@
                                 @endphp
 
                                 {{-- Carte du raid --}}
-                                <div class="border-2 border-gray-200 rounded-xl overflow-hidden hover:border-[#4a342e] transition-all duration-300 hover:shadow-xl">
+                                <div class="border-2 border-gray-200 rounded-xl overflow-hidden hover:border-[#5D4037] transition-all duration-300 hover:shadow-xl">
                                     
-                                    <div class="bg-gradient-to-r from-[#4a342e] via-[#5d4139] to-[#6b4f45] text-white px-6 py-5">
+                                    <div class="bg-gradient-to-r from-[#5D4037] via-[#5D4037] to-[#5D4037] text-white px-6 py-5">
                                         <div class="flex items-start justify-between">
                                             <div class="flex-1">
                                                 <div class="mb-2">
@@ -187,7 +228,7 @@
                                                     </div>
                                                 @endif
                                             </div>
-                                            <div class="bg-white text-[#4a342e] px-4 py-2 rounded-full text-sm font-bold shadow-lg">
+                                            <div class="bg-white text-[#5D4037] px-4 py-2 rounded-full text-sm font-bold shadow-lg">
                                                 {{ $teams->count() }} course{{ $teams->count() > 1 ? 's' : '' }}
                                             </div>
                                         </div>
@@ -263,5 +304,138 @@
     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
     <form id="delete-form" action="{{ route('profile.destroy') }}" method="POST" class="hidden">@csrf @method('DELETE')</form>
 </div>
+
+@if($isEditing ?? false)
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addressAutocomplete = document.getElementById('user_address_autocomplete');
+    const suggestionsContainer = document.getElementById('address-suggestions');
+    const addressPreview = document.getElementById('address-preview');
+
+    // Champs cachés
+    const streetInput = document.getElementById('user_address');
+    const cityInput = document.getElementById('user_city');
+    const postalCodeInput = document.getElementById('user_postal_code');
+    const countryInput = document.getElementById('user_country');
+
+    // Preview elements
+    const previewStreet = document.getElementById('preview-street');
+    const previewCity = document.getElementById('preview-city');
+    const previewPostal = document.getElementById('preview-postal');
+    const previewCountry = document.getElementById('preview-country');
+
+    let debounceTimer;
+
+    if (!addressAutocomplete) return;
+
+    // Gérer la saisie avec debounce
+    addressAutocomplete.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const query = this.value.trim();
+
+        if (query.length < 3) {
+            suggestionsContainer.classList.add('hidden');
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetchAddressSuggestions(query);
+        }, 300);
+    });
+
+    // Fermer les suggestions quand on clique ailleurs
+    document.addEventListener('click', function(e) {
+        if (!addressAutocomplete.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+            suggestionsContainer.classList.add('hidden');
+        }
+    });
+
+    // Fonction pour récupérer les suggestions d'adresses
+    async function fetchAddressSuggestions(query) {
+        try {
+            const response = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`);
+            const data = await response.json();
+
+            if (data.features && data.features.length > 0) {
+                displaySuggestions(data.features);
+            } else {
+                suggestionsContainer.classList.add('hidden');
+            }
+        } catch (error) {
+            console.error('Erreur lors de la récupération des adresses:', error);
+            suggestionsContainer.classList.add('hidden');
+        }
+    }
+
+    // Fonction pour afficher les suggestions
+    function displaySuggestions(features) {
+        suggestionsContainer.innerHTML = '';
+        suggestionsContainer.classList.remove('hidden');
+
+        features.forEach(feature => {
+            const div = document.createElement('div');
+            div.className = 'px-4 py-3 hover:bg-[#5D4037] hover:text-white cursor-pointer transition-colors border-b border-gray-100 last:border-b-0';
+
+            const props = feature.properties;
+
+            div.innerHTML = `
+                <div class="font-semibold text-sm">${props.label}</div>
+                ${props.context ? `<div class="text-xs opacity-75 mt-1">${props.context}</div>` : ''}
+            `;
+
+            div.addEventListener('click', function() {
+                selectAddress(feature);
+            });
+
+            suggestionsContainer.appendChild(div);
+        });
+    }
+
+    // Fonction pour sélectionner une adresse et remplir les champs
+    function selectAddress(feature) {
+        const props = feature.properties;
+
+        // Construire l'adresse de rue (numéro + nom de rue)
+        let street = '';
+        if (props.housenumber) {
+            street = props.housenumber + ' ';
+        }
+        if (props.street) {
+            street += props.street;
+        } else if (props.name) {
+            street += props.name;
+        }
+
+        // Remplir les champs cachés
+        streetInput.value = street.trim();
+        cityInput.value = props.city || '';
+        postalCodeInput.value = props.postcode || '';
+        countryInput.value = 'France'; // Par défaut France pour l'API française
+
+        // Mettre à jour le champ visible
+        addressAutocomplete.value = props.label;
+
+        // Afficher le preview
+        previewStreet.textContent = street.trim() || 'Non défini';
+        previewCity.textContent = props.city || 'Non défini';
+        previewPostal.textContent = props.postcode || 'Non défini';
+        previewCountry.textContent = 'France';
+        addressPreview.classList.remove('hidden');
+
+        // Fermer les suggestions
+        suggestionsContainer.classList.add('hidden');
+    }
+
+    // Si des valeurs existent déjà, afficher le preview
+    if (streetInput.value || cityInput.value || postalCodeInput.value) {
+        previewStreet.textContent = streetInput.value || 'Non défini';
+        previewCity.textContent = cityInput.value || 'Non défini';
+        previewPostal.textContent = postalCodeInput.value || 'Non défini';
+        previewCountry.textContent = countryInput.value || 'France';
+        addressPreview.classList.remove('hidden');
+    }
+});
+</script>
+@endif
 
 @endsection

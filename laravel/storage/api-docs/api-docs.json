@@ -1,10 +1,16 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "API Documentation",
-        "description": "API pour l'application de gestion de raids",
+        "title": "Raid Management API",
+        "description": "API for managing raids, races, teams, and user participation",
         "version": "1.0.0"
     },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "API Server"
+        }
+    ],
     "paths": {
         "/api/v1/login": {
             "post": {
@@ -378,12 +384,1785 @@
                     }
                 }
             }
+        },
+        "/api/v1/clubs": {
+            "get": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Get all clubs",
+                "description": "List all clubs (API)",
+                "operationId": "7ebde4cf8a95f3f230813fb52bf2d8ca",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number for pagination",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Number of items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "example": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of clubs",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Create a new club",
+                "description": "Create a new club (API)",
+                "operationId": "ba54af62e239c44a69d00c9b510213d3",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "club_name",
+                                    "club_address",
+                                    "club_postal_code"
+                                ],
+                                "properties": {
+                                    "club_name": {
+                                        "type": "string",
+                                        "maxLength": 255,
+                                        "example": "Club Aventure"
+                                    },
+                                    "club_address": {
+                                        "type": "string",
+                                        "maxLength": 255,
+                                        "example": "123 Rue du Sport"
+                                    },
+                                    "club_postal_code": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "example": "75001"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Club created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Club created successfully"
+                                        },
+                                        "club": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clubs/{id}": {
+            "get": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Get a specific club",
+                "description": "Get a single club (API)",
+                "operationId": "34476cd70964337f16a7ee8d6b8ce569",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Club ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "CLB001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Club details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Club not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Club not found"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Update a club",
+                "description": "Update a club (API)",
+                "operationId": "311a2ba5cdbb170b278e4ec39bd02245",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Club ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "CLB001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "club_name": {
+                                        "type": "string"
+                                    },
+                                    "club_address": {
+                                        "type": "string"
+                                    },
+                                    "club_postal_code": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Club updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Club updated successfully"
+                                        },
+                                        "club": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Delete a club",
+                "description": "Delete a club (API)",
+                "operationId": "f3e9ec76ad5c0dcc62ebfb11ab9f61b9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Club ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "CLB001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Club deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Club deleted successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clubs/{id}/members": {
+            "get": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Get club members",
+                "description": "Get club members (API)",
+                "operationId": "637662af8db0d15c32e0a53e5c0c01f8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Club ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "CLB001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of club members",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Add a member to a club",
+                "description": "Add a member to a club (API)",
+                "operationId": "53dd816cde0ff7ba23bd1f561bb3d17d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Club ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "CLB001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "user_id",
+                                    "license_number"
+                                ],
+                                "properties": {
+                                    "user_id": {
+                                        "type": "string",
+                                        "example": "USR001"
+                                    },
+                                    "license_number": {
+                                        "type": "string",
+                                        "example": "LIC123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Member added successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Member added successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clubs/{id}/members/{userId}": {
+            "delete": {
+                "tags": [
+                    "Clubs"
+                ],
+                "summary": "Remove a member from a club",
+                "description": "Remove a member from a club (API)",
+                "operationId": "87875ffa39e755f2df4f62d7d4df0a56",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Club ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "CLB001"
+                        }
+                    },
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "description": "User ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "USR001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Member removed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Member removed successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/user/profile": {
+            "get": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Get current user profile",
+                "operationId": "10999406d41d2453a6ea0ac468ffa909",
+                "responses": {
+                    "200": {
+                        "description": "User profile with participations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "user": {
+                                            "type": "object"
+                                        },
+                                        "participations": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Update current user profile",
+                "operationId": "ee36f7fe9e8313e6437fa932763738fe",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "user_firstname",
+                                    "user_name",
+                                    "user_email",
+                                    "user_birth_date"
+                                ],
+                                "properties": {
+                                    "user_firstname": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "user_name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "user_email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "user_phone": {
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "nullable": true
+                                    },
+                                    "user_address": {
+                                        "description": "Street address (number and street name)",
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "nullable": true
+                                    },
+                                    "user_city": {
+                                        "description": "City name",
+                                        "type": "string",
+                                        "maxLength": 255,
+                                        "nullable": true
+                                    },
+                                    "user_postal_code": {
+                                        "description": "Postal code",
+                                        "type": "string",
+                                        "maxLength": 20,
+                                        "nullable": true
+                                    },
+                                    "user_country": {
+                                        "description": "Country name",
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "nullable": true
+                                    },
+                                    "user_birth_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "license_number": {
+                                        "type": "string",
+                                        "maxLength": 50,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Profile updated successfully"
+                                        },
+                                        "user": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Delete current user account",
+                "operationId": "5d22fbaf58b87842f2618a4169bc3e74",
+                "responses": {
+                    "200": {
+                        "description": "Account deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Account deleted successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/races": {
+            "get": {
+                "tags": [
+                    "Races"
+                ],
+                "summary": "Get all races",
+                "description": "List all races (API)",
+                "operationId": "daba5df2437e845c6bd629552d37ed67",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number for pagination",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Number of items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "example": 15
+                        }
+                    },
+                    {
+                        "name": "raid_id",
+                        "in": "query",
+                        "description": "Filter by raid ID",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "difficulty",
+                        "in": "query",
+                        "description": "Filter by difficulty",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Facile",
+                                "Moyen",
+                                "Difficile"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of races",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Races"
+                ],
+                "summary": "Create a new race",
+                "description": "Create a new race (API)",
+                "operationId": "905b0fb339549439da7810d3f58c5366",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "race_name",
+                                    "raid_id",
+                                    "race_difficulty",
+                                    "race_start",
+                                    "race_end"
+                                ],
+                                "properties": {
+                                    "race_name": {
+                                        "type": "string",
+                                        "example": "Course Découverte"
+                                    },
+                                    "raid_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "race_difficulty": {
+                                        "type": "string",
+                                        "enum": [
+                                            "Facile",
+                                            "Moyen",
+                                            "Difficile"
+                                        ]
+                                    },
+                                    "race_start": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-06-15 09:00:00"
+                                    },
+                                    "race_end": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-06-15 17:00:00"
+                                    },
+                                    "race_address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "race_min_participant": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "race_max_participant": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "race_max_participant_team": {
+                                        "type": "integer",
+                                        "example": 4
+                                    },
+                                    "race_max_team": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "race_licprice": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 15.5
+                                    },
+                                    "race_min_age": {
+                                        "type": "integer",
+                                        "example": 18
+                                    },
+                                    "race_limit_age": {
+                                        "type": "integer",
+                                        "example": 99
+                                    },
+                                    "race_puce": {
+                                        "type": "boolean",
+                                        "example": false
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Race created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Race created successfully"
+                                        },
+                                        "race": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/races/{id}": {
+            "get": {
+                "tags": [
+                    "Races"
+                ],
+                "summary": "Get a specific race",
+                "description": "Get a single race (API)",
+                "operationId": "33648944cfec847012417a0d2d1ecd0c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Race ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Race details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Race not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Race not found"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Races"
+                ],
+                "summary": "Update a race",
+                "description": "Update a race (API)",
+                "operationId": "509eed964b463a2a63233830cc8940d5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Race ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "race_name": {
+                                        "type": "string"
+                                    },
+                                    "race_difficulty": {
+                                        "type": "string",
+                                        "enum": [
+                                            "Facile",
+                                            "Moyen",
+                                            "Difficile"
+                                        ]
+                                    },
+                                    "race_start": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "race_end": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "race_address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "race_min_participant": {
+                                        "type": "integer"
+                                    },
+                                    "race_max_participant": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "race_max_participant_team": {
+                                        "type": "integer"
+                                    },
+                                    "race_max_team": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "race_licprice": {
+                                        "type": "number",
+                                        "format": "float"
+                                    },
+                                    "race_min_age": {
+                                        "type": "integer"
+                                    },
+                                    "race_limit_age": {
+                                        "type": "integer"
+                                    },
+                                    "race_puce": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Race updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Race updated successfully"
+                                        },
+                                        "race": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Races"
+                ],
+                "summary": "Delete a race",
+                "description": "Delete a race (API)",
+                "operationId": "3ae18b68079fbe017bbd58e135540fd5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Race ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Race deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Race deleted successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/raids": {
+            "get": {
+                "tags": [
+                    "Raids"
+                ],
+                "summary": "Get all raids",
+                "description": "List all raids (API)",
+                "operationId": "88802982d9b62ae025276e8aa9992f1e",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number for pagination",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Number of items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "example": 15
+                        }
+                    },
+                    {
+                        "name": "location",
+                        "in": "query",
+                        "description": "Filter by location",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Paris"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of raids",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "current_page": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "per_page": {
+                                            "type": "integer",
+                                            "example": 15
+                                        },
+                                        "total": {
+                                            "type": "integer",
+                                            "example": 45
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Raids"
+                ],
+                "summary": "Create a new raid",
+                "description": "Create a new raid (API)",
+                "operationId": "d46f449aeebdf903d8252121a596956c",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "raid_name",
+                                    "raid_start_insc",
+                                    "raid_end_insc",
+                                    "raid_start",
+                                    "raid_end",
+                                    "raid_contact_info"
+                                ],
+                                "properties": {
+                                    "raid_name": {
+                                        "type": "string",
+                                        "maxLength": 32,
+                                        "example": "Raid Aventure 2024"
+                                    },
+                                    "raid_address": {
+                                        "type": "string",
+                                        "maxLength": 64,
+                                        "example": "Paris",
+                                        "nullable": true
+                                    },
+                                    "raid_start_insc": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-05-01 00:00:00"
+                                    },
+                                    "raid_end_insc": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-06-10 23:59:59"
+                                    },
+                                    "raid_start": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-06-15 08:00:00"
+                                    },
+                                    "raid_end": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-06-15 18:00:00"
+                                    },
+                                    "raid_contact_info": {
+                                        "type": "string",
+                                        "maxLength": 64,
+                                        "example": "contact@raid.com"
+                                    },
+                                    "raid_website": {
+                                        "type": "string",
+                                        "maxLength": 255,
+                                        "example": "https://raid.com",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Raid created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Raid created successfully"
+                                        },
+                                        "raid": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Only club managers can create raids"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/raids/{id}": {
+            "get": {
+                "tags": [
+                    "Raids"
+                ],
+                "summary": "Get a specific raid",
+                "description": "Get a single raid (API)",
+                "operationId": "026d823c0197402762428136949005a7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Raid ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Raid details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Raid not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Raid not found"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Raids"
+                ],
+                "summary": "Update a raid",
+                "description": "Update a raid (API)",
+                "operationId": "f236b02fca0c640c62bda259c80f5dda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Raid ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "raid_name": {
+                                        "type": "string",
+                                        "example": "Raid Aventure 2024"
+                                    },
+                                    "raid_address": {
+                                        "type": "string",
+                                        "example": "Paris",
+                                        "nullable": true
+                                    },
+                                    "raid_start_insc": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "raid_end_insc": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "raid_start": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "raid_end": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "raid_contact_info": {
+                                        "type": "string"
+                                    },
+                                    "raid_website": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Raid updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Raid updated successfully"
+                                        },
+                                        "raid": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "You can only modify raids from your clubs"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Raids"
+                ],
+                "summary": "Delete a raid",
+                "description": "Delete a raid (API)",
+                "operationId": "912a8404e9adf701be9df7268c077f13",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Raid ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Raid deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Raid deleted successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "You can only delete raids from your clubs"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Cannot delete this raid because it contains races"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/teams": {
+            "get": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "Get all teams",
+                "description": "List all teams (API)",
+                "operationId": "cee56629a354dffe9a56629f9314a680",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number for pagination",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Number of items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "example": 15
+                        }
+                    },
+                    {
+                        "name": "race_id",
+                        "in": "query",
+                        "description": "Filter by race ID",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of teams",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "Create a new team",
+                "description": "Create a new team (API)",
+                "operationId": "77eb985d24218e2df2274a5295646ec4",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "race_id",
+                                    "team_name"
+                                ],
+                                "properties": {
+                                    "race_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "team_name": {
+                                        "type": "string",
+                                        "example": "Les Aventuriers"
+                                    },
+                                    "participants": {
+                                        "description": "Array of user IDs to add as participants",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "example": "USR001"
+                                        }
+                                    },
+                                    "pps": {
+                                        "description": "Object with user_id as key and PPS number as value",
+                                        "type": "object",
+                                        "example": {
+                                            "USR001": "PABC123EFG4"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Team created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Team created successfully"
+                                        },
+                                        "team": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/teams/{id}": {
+            "get": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "Get a specific team",
+                "description": "Get a single team (API)",
+                "operationId": "b8ec7dd8650f952d4f3ed826a235e5a9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Team ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Team details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Team not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Team not found"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/teams/{id}/members": {
+            "post": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "Add a member to a team",
+                "description": "Add a member to a team (API)",
+                "operationId": "1bddd41f917a5e6e1f8ae97797728fba",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Team ID",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "user_id"
+                                ],
+                                "properties": {
+                                    "user_id": {
+                                        "type": "string",
+                                        "example": "USR001"
+                                    },
+                                    "pps": {
+                                        "type": "string",
+                                        "example": "PABC123EFG4",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Member added successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Member added successfully"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - only team captain can add members",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Laravel Sanctum authentication token",
+                "bearerFormat": "JWT",
+                "scheme": "bearer"
+            }
         }
     },
     "tags": [
         {
             "name": "Authentication",
             "description": "Authentication"
+        },
+        {
+            "name": "Clubs",
+            "description": "Clubs"
+        },
+        {
+            "name": "Profile",
+            "description": "Profile"
+        },
+        {
+            "name": "Races",
+            "description": "Races"
+        },
+        {
+            "name": "Raids",
+            "description": "Raids"
+        },
+        {
+            "name": "Teams",
+            "description": "Teams"
         }
     ]
 }

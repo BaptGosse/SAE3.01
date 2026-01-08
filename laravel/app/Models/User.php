@@ -122,6 +122,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get raids organized by this user.
+     */
+    public function organizedRaids(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Raid::class, 'user_id', 'user_id');
+    }
+
+    /**
      * Get races managed by this user.
      */
     public function managedRaces(): \Illuminate\Database\Eloquent\Relations\HasMany
@@ -152,6 +160,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Check if the user owns the given club.
+     */
+    public function ownsClub(Club $club): bool
+    {
+        return $this->user_id === $club->user_id;
+    }
+
+    /**
      * Check if user is a raid organizer.
      */
     public function isRaidOrganizer(): bool
@@ -173,5 +189,59 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->hasRole(1);
+    }
+
+    /**
+     * Get all races the user is registered for.
+     */
+    public function registeredRaces(): \Illuminate\Support\Collection
+    {
+        return $this->teams()
+            ->with('race')
+            ->get()
+            ->pluck('race')
+            ->filter();
+    }
+
+    /**
+     * Check if registering for a race would create a schedule conflict.
+     *
+     * @return array{hasConflict: bool, conflictingRaces: \Illuminate\Database\Eloquent\Collection}
+     */
+    public function hasScheduleConflict(Race $newRace): array
+    {
+        $registeredRaces = $this->registeredRaces();
+
+        $conflictingRaces = $registeredRaces->filter(function (Race $existingRace) use ($newRace) {
+            // Skip if it's the same race (don't compare with itself)
+            if ($existingRace->race_id === $newRace->race_id) {
+                return false;
+            }
+
+            // Skip if the race doesn't have start/end times
+            if (! $existingRace->race_start || ! $existingRace->race_end || ! $newRace->race_start || ! $newRace->race_end) {
+                return false;
+            }
+
+            // Two time periods overlap if: start1 < end2 AND start2 < end1
+            return $existingRace->race_start < $newRace->race_end
+                && $newRace->race_start < $existingRace->race_end;
+        });
+
+        return [
+            'hasConflict' => $conflictingRaces->isNotEmpty(),
+            'conflictingRaces' => $conflictingRaces,
+        ];
+    }
+
+    /**
+     * Check if the user is a participant in any team for the given race.
+     * Returns true if the user is in vik_participates_in for any team in this race.
+     */
+    public function isParticipantInRace(int|string $raceId): bool
+    {
+        return $this->teams()
+            ->where('vik_team.race_id', $raceId)
+            ->exists();
     }
 }

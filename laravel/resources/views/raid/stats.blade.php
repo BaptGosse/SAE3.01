@@ -95,7 +95,7 @@
                     </div>
                 @else
                     <div class="p-8 text-center text-gray-500 italic">
-                        Aucune équipe inscrite pour le moment sur cette épreuve.
+                        Aucune équipe inscrite pour le moment sur cette course.
                     </div>
                 @endif
             </div>

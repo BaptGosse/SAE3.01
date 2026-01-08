@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
+<div class="bg-gradient-to-br from-[#FDF8F6] via-white to-[#FDF8F6] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
         <div class="mb-8">
-            <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#4a342e] hover:text-[#6b4f45] transition">
+            <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#5D4037] hover:text-[#5D4037] transition">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -14,7 +14,7 @@
         </div>
 
         <div class="text-center mb-10">
-            <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Distribution des Dossards</h1>
+            <h1 class="text-5xl font-bold text-[#5D4037] mb-3">Distribution des Dossards</h1>
             <p class="text-xl text-gray-600">{{ $race->race_name }}</p>
             <p class="text-gray-500 mt-2">{{ $race->raid->raid_name }} - {{ Carbon\Carbon::parse($race->race_start)->format('d/m/Y à H:i') }}</p>
         </div>
@@ -43,7 +43,7 @@
             
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <div class="text-center">
-                    <div class="text-4xl font-bold text-[#4a342e] mb-2">{{ $totalTeams }}</div>
+                    <div class="text-4xl font-bold text-[#5D4037] mb-2">{{ $totalTeams }}</div>
                     <div class="text-gray-600">Équipes totales</div>
                 </div>
             </div>
@@ -80,7 +80,7 @@
         </div>
 
         <div class="bg-white rounded-xl shadow-lg p-8">
-            <h2 class="text-3xl font-bold text-[#4a342e] mb-6">Liste des équipes</h2>
+            <h2 class="text-3xl font-bold text-[#5D4037] mb-6">Liste des équipes</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @forelse($race->teams as $team)
@@ -100,7 +100,7 @@
 
                     <div class="mb-4 p-3 bg-gray-100 rounded-lg text-center">
                         <div class="text-xs text-gray-600 mb-1">Dossard</div>
-                        <div class="text-2xl font-mono font-bold text-[#4a342e]">
+                        <div class="text-2xl font-mono font-bold text-[#5D4037]">
                             {{ $team->team_bib_number }}
                         </div>
                     </div>
@@ -141,7 +141,7 @@
                             onsubmit="return confirm('Confirmer la distribution du dossard {{ $team->team_bib_number }} ?')">
                             @csrf
                             <button type="submit" 
-                                class="w-full bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white rounded-lg px-4 py-3 font-bold hover:opacity-90 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                class="w-full bg-gradient-to-r from-[#5D4037] to-[#5D4037] text-white rounded-lg px-4 py-3 font-bold hover:opacity-90 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                                 🎫 Distribuer le dossard
                             </button>
                         </form>

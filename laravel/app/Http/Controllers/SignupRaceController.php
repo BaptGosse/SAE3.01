@@ -22,6 +22,12 @@ class SignupRaceController extends Controller
         $teamsCount = Team::where('race_id', $race->race_id)->count();
         $maxTeamsReached = $race->race_max_team !== null && $teamsCount >= $race->race_max_team;
 
+        // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
+        $isAlreadyParticipant = false;
+        if (auth()->check()) {
+            $isAlreadyParticipant = auth()->user()->isParticipantInRace($race->race_id);
+        }
+
         // Récupérer l'équipe sélectionnée si elle existe
         $selectedTeamId = $request->get('selected_team') ?? old('team_id');
         $selectedTeam = null;
@@ -47,7 +53,7 @@ class SignupRaceController extends Controller
             }
         }
 
-        return view('race.signupRace', compact('race', 'selectedTeamId', 'availableMembers', 'teamsCount', 'maxTeamsReached'));
+        return view('race.signupRace', compact('race', 'selectedTeamId', 'availableMembers', 'teamsCount', 'maxTeamsReached', 'isAlreadyParticipant'));
     }
 
     /**
@@ -76,6 +82,27 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
+        // Vérification des conflits d'horaires pour chaque membre
+        $membersWithConflicts = [];
+        foreach ($request->members as $memberId) {
+            $member = User::find($memberId);
+            if ($member) {
+                $scheduleCheck = $member->hasScheduleConflict($race);
+                if ($scheduleCheck['hasConflict']) {
+                    $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                        ->map(fn ($r) => $r->race_name)
+                        ->join(', ');
+                    $membersWithConflicts[] = "{$member->user_firstname} {$member->user_name} (conflit avec : {$conflictingRaceNames})";
+                }
+            }
+        }
+
+        if (! empty($membersWithConflicts)) {
+            return redirect()->back()
+                ->with('error', 'Les membres suivants ont des conflits d\'horaires avec cette course : '.implode('; ', $membersWithConflicts))
+                ->withInput();
+        }
+
         // Vérifier que l'équipe appartient bien à l'utilisateur
         $team = Team::where('team_id', $request->team_id)
             ->where('user_id', auth()->id())
@@ -87,6 +114,9 @@ class SignupRaceController extends Controller
                 ->with('error', 'Cette équipe ne vous appartient pas.')
                 ->withInput();
         }
+
+        // Les liaisons majeur-mineur pourront être définies plus tard depuis la page de l'équipe
+        $newResponsibles = [];
 
         try {
             DB::beginTransaction();
@@ -148,6 +178,9 @@ class SignupRaceController extends Controller
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $memberId,
+                    'responsible_user_id' => null, // À définir plus tard
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
 
                 $addedMembers++;
@@ -214,6 +247,27 @@ class SignupRaceController extends Controller
     {
         $race = Race::findOrFail($id);
 
+        // Vérification des conflits d'horaires
+        $scheduleCheck = auth()->user()->hasScheduleConflict($race);
+        if ($scheduleCheck['hasConflict']) {
+            $conflictingRaceNames = $scheduleCheck['conflictingRaces']
+                ->map(fn ($r) => "{$r->race_name} ({$r->race_start->format('d/m/Y H:i')} - {$r->race_end->format('d/m/Y H:i')})")
+                ->join(', ');
+
+            return redirect()->back()
+                ->with('error', "Vous ne pouvez pas vous inscrire à cette course car elle chevauche les horaires d'une ou plusieurs courses auxquelles vous êtes déjà inscrit : {$conflictingRaceNames}.")
+                ->withInput();
+        }
+
+        // Vérifier les règles d'âge
+        $ageValidation = $race->validateAgeRules(collect([auth()->user()]));
+
+        if (! $ageValidation['valid']) {
+            return redirect()->back()
+                ->with('error', 'Impossible de s\'inscrire. '.$ageValidation['error'])
+                ->withInput();
+        }
+
         // Validation du numéro PPS
         $validator = Validator::make($request->all(), [
             'numero_pps' => 'required|string|regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/',
@@ -257,6 +311,7 @@ class SignupRaceController extends Controller
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => auth()->id(),
+                'responsible_user_id' => null, // Pas de responsable pour un solo
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

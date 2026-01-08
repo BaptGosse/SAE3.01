@@ -1,40 +1,47 @@
 @extends('layouts.app')
 
 @section('content')
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 
     <div class="relative bg-green-800 text-white overflow-hidden">
-        <img src="{{ $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/orientation.gif') }}" 
-             alt="{{ $raid->raid_name }}" 
+        <img src="{{ $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/orientation.gif') }}"
+             alt="{{ $raid->raid_name }}"
              class="absolute inset-0 w-full h-full object-cover"
              onerror="this.src='{{ asset('images/orientation.gif') }}'">
         <div class="absolute inset-0 bg-black/50"></div>
-        
+
         <div class="relative container mx-auto px-6 py-16 text-center md:text-left z-10">
-            <span class="inline-block bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-4">
-                Raid
-            </span>
+            <div class="flex flex-col md:flex-row md:items-center gap-3 mb-4">
+                <span class="inline-block bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Raid
+                </span>
+                <span class="inline-block bg-white text-gray-800 text-xs font-bold px-3 py-1 rounded-full">
+                    {{ $raid->races->count() }} course{{ $raid->races->count() > 1 ? 's' : '' }}
+                </span>
+            </div>
             <h1 class="text-4xl md:text-5xl font-bold mb-4">
                 {{ $raid->raid_name }}
             </h1>
             <p class="text-xl mb-6 text-gray-200 flex flex-col md:flex-row gap-6 justify-center md:justify-start">
-                <span class="flex items-center gap-2">📅 {{ $raid->raid_start->format('d/m/Y') }}</span>
+                <span class="flex items-center gap-2">📅 Du {{ $raid->raid_start->format('d/m/Y') }} au {{ $raid->raid_end->format('d/m/Y') }}</span>
                 <span class="flex items-center gap-2">📍 {{ $raid->raid_address ?? 'Lieu à définir' }}</span>
             </p>
 
             <div class="flex gap-4 justify-center md:justify-start">
-                @if($raid->raid_website)
-                    <a href="{{ $raid->raid_website }}" target="_blank" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
+                @if($raid->club->club_website)
+                    <a href="{{ $raid->club->club_website }}" target="_blank" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
                         Site officiel
                     </a>
                 @endif
 
                 <a href="#epreuves" class="border-2 border-white text-white px-6 py-3 rounded-lg font-bold hover:bg-white hover:text-green-800 transition">
-                    Voir les épreuves
+                    Voir les courses
                 </a>
 
                 @auth
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('raids.stats', $raid->raid_id) }}" 
+                        <a href="{{ route('raids.stats', $raid->raid_id) }}"
                            class="bg-gray-900 text-white border-2 border-gray-900 px-6 py-3 rounded-lg font-bold hover:bg-gray-700 hover:border-gray-700 transition shadow-lg flex items-center gap-2">
                             📊 Stats
                         </a>
@@ -45,14 +52,14 @@
     </div>
 
     <div class="container mx-auto px-6 py-12">
-        
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
-            
+
             <div class="lg:col-span-2 space-y-8">
                 <div>
                     <h2 class="text-2xl font-bold text-gray-800 mb-4">À propos</h2>
                     <p class="text-gray-600 leading-relaxed">
-                        Bienvenue sur la page officielle du <strong>{{ $raid->raid_name }}</strong>. 
+                        Bienvenue sur la page officielle du <strong>{{ $raid->raid_name }}</strong>.
                         Organisé par <em>{{ $raid->club->club_name ?? 'Club organisateur' }}</em>.
                     </p>
                 </div>
@@ -62,11 +69,13 @@
                 <h3 class="font-bold text-gray-900 mb-4">Informations</h3>
                 <div class="space-y-4 text-sm">
                     <div class="flex justify-between border-b border-gray-200 pb-2">
-                        <span class="text-gray-500">Inscriptions jusqu'au</span>
+                        <span class="text-gray-500">Inscriptions du</span>
+                        <span class="font-medium text-red-600">{{ $raid->raid_start_insc->format('d/m/Y') }}</span>
+                        <span class="text-gray-500"> jusqu'au</span>
                         <span class="font-medium text-red-600">{{ $raid->raid_end_insc->format('d/m/Y') }}</span>
                     </div>
                     <div class="text-gray-500 italic text-xs">
-                        Contact : {{ $raid->raid_contact_info }}
+                        Contact : {{ $raid->club->club_contact_info ?? 'Non renseigné' }}
                     </div>
                 </div>
             </div>
@@ -78,47 +87,144 @@
             </h2>
 
             @if($raid->races->count() > 0)
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach($raid->races as $race)
-                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:border-green-500 transition relative group flex flex-col justify-between h-full">
-                            
-                            <div>
-                                <div class="flex justify-between items-start">
-                                    <div>
-                                        <span class="text-xs font-bold text-orange-600 uppercase tracking-wide">
-                                            {{ $race->race_difficulty }}
-                                        </span>
-                                        <h3 class="font-bold text-xl mt-1 group-hover:text-green-700 transition">
-                                            {{ $race->race_name }}
-                                        </h3>
-                                    </div>
+                        <div class="bg-white rounded-xl shadow-md border border-gray-200 hover:shadow-xl transition relative group flex flex-col justify-between h-full overflow-hidden">
+
+                            <div class="p-6 flex flex-col flex-1">
+                                <!-- En-tête de la course -->
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span class="text-xs font-bold text-white bg-orange-600 px-2 py-1 rounded uppercase tracking-wide">
+                                        {{ $race->race_difficulty }}
+                                    </span>
                                     <div class="text-right">
-                                        <div class="text-2xl font-bold text-gray-800">{{ $race->race_start->format('H:i') }}</div>
+                                        <div class="text-xs text-gray-600 mb-1">📅 {{ $race->race_start->format('d/m/Y') }}</div>
+                                        <span class="text-2xl font-bold text-gray-800">{{ $race->race_start->format('H:i') }}</span>
                                     </div>
                                 </div>
 
-                                <div class="mt-4 text-sm text-gray-600 space-y-1">
-                                    <p>👥 Équipe : {{ $race->race_min_participant }} - {{ $race->race_max_participant }} pers.</p>
-                                    <p>💰 Tarif : {{ $race->race_licprice }} €</p>
-                                    <p>🎂 Age min : {{ $race->race_min_age }} ans</p>
+                                <!-- Tableau responsive Course / Raid -->
+                                <div class="grid grid-cols-2 gap-3 mb-3">
+                                    <!-- Nom de la course -->
+                                    <div class="bg-[#E8F5E9] border-l-4 border-[#44843C] p-3 rounded">
+                                        <p class="text-xs font-bold text-[#2D5C28] uppercase tracking-wide mb-1">Course :</p>
+                                        <h3 class="font-bold text-sm text-gray-900 group-hover:text-[#44843C] transition break-words">
+                                            {{ $race->race_name }}
+                                        </h3>
+                                    </div>
+
+                                    <!-- Nom du raid -->
+                                    <div class="bg-[#FFF3E0] border-l-4 border-[#FF9800] p-3 rounded">
+                                        <p class="text-xs font-bold text-[#E65100] uppercase tracking-wide mb-1">Raid :</p>
+                                        <h4 class="font-semibold text-sm text-gray-800 break-words">
+                                            {{ $raid->raid_name }}
+                                        </h4>
+                                    </div>
                                 </div>
-                            
+
+                                <p class="text-xs text-gray-500 mb-4">📍 {{ $race->race_address ?? $raid->raid_address }}</p>
+
+                                <!-- Informations détaillées -->
+                                <div class="bg-gray-50 rounded-lg p-4 space-y-2 text-sm mb-4">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600 flex items-center gap-1">
+                                            <i data-lucide="users" class="w-4 h-4"></i>
+                                            Équipe
+                                        </span>
+                                        <span class="font-bold text-gray-900">{{ $race->race_min_participant }} - {{ $race->race_max_participant }} pers.</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600 flex items-center gap-1">
+                                            <i data-lucide="euro" class="w-4 h-4"></i>
+                                            Tarif
+                                        </span>
+                                        <span class="font-bold text-green-700">{{ $race->race_licprice }} €</span>
+                                    </div>
+
+                                    <!-- Âges -->
+                                    <div class="border-t border-gray-200 pt-2 mt-2">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="text-gray-600 flex items-center gap-1">
+                                                <i data-lucide="baby" class="w-4 h-4"></i>
+                                                Âge minimum
+                                            </span>
+                                            <span class="font-bold text-gray-900">{{ $race->race_min_age }} ans</span>
+                                        </div>
+
+                                        @if($race->race_limit_age)
+                                            <div class="flex justify-between items-center mb-2">
+                                                <span class="text-gray-600 flex items-center gap-1">
+                                                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                                    Âge limite
+                                                </span>
+                                                <span class="font-bold text-orange-600">{{ $race->race_limit_age }} ans</span>
+                                            </div>
+                                        @endif
+
+                                        @if($race->race_major_age)
+                                            <div class="flex justify-between items-center">
+                                                <span class="text-gray-600 flex items-center gap-1">
+                                                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                                    Âge majorité
+                                                </span>
+                                                <span class="font-bold text-[#44843C]">{{ $race->race_major_age }} ans</span>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <!-- Explication des règles d'âge -->
+                                @if($race->race_min_age < 18 && ($race->race_limit_age || $race->race_major_age))
+                                    <div class="bg-blue-50 border-l-4 border-blue-500 p-3 mb-4 rounded text-xs">
+                                        <p class="font-bold text-blue-900 mb-2 flex items-center gap-1">
+                                            <i data-lucide="info" class="w-3 h-3"></i>
+                                            Règles d'âge
+                                        </p>
+                                        <ul class="text-blue-800 space-y-1 list-disc list-inside">
+                                            @if($race->race_limit_age)
+                                                <li><strong>{{ $race->race_min_age }}-{{ $race->race_limit_age }} ans :</strong> Un majeur obligatoire dans l'équipe</li>
+                                                @if($race->race_major_age)
+                                                    <li><strong>{{ $race->race_limit_age }}-{{ $race->race_major_age }} ans :</strong> Majeur non obligatoire si licencié</li>
+                                                    <li><strong>{{ $race->race_major_age }}+ ans :</strong> Participation libre</li>
+                                                @endif
+                                            @elseif($race->race_major_age)
+                                                <li><strong>{{ $race->race_major_age }}+ ans :</strong> Participation libre</li>
+                                            @endif
+                                        </ul>
+                                    </div>
+                                @endif
+
+                                {{-- Avertissement si déjà participant --}}
+                                @auth
+                                    @if(isset($userParticipations[$race->race_id]) && $userParticipations[$race->race_id])
+                                        <div class="bg-orange-50 border border-orange-300 rounded-lg p-3 mb-4">
+                                            <div class="flex items-start gap-2">
+                                                <i data-lucide="alert-triangle" class="w-4 h-4 text-orange-600 mt-0.5 flex-shrink-0"></i>
+                                                <div class="flex-1">
+                                                    <p class="text-xs font-bold text-orange-800 mb-1">Déjà inscrit</p>
+                                                    <p class="text-xs text-orange-700">
+                                                        Vous participez déjà à cette course. Vous pouvez créer une équipe en tant que responsable uniquement.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
+                                @endauth
+
                                 @php
-                                    $inscrits = $race->teams->count(); 
-                                    $max = $race->race_max_team; 
-                                    
+                                    $inscrits = $race->teams->count();
+                                    $max = $race->race_max_team;
                                     $hasLimit = ($max !== null && $max > 0);
-                                    
                                     $isFull = $hasLimit && ($inscrits >= $max);
                                     $pourcentage = $hasLimit ? ($inscrits / $max) * 100 : 0;
                                 @endphp
 
-                                <div class="mt-4">
-                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                <!-- Places disponibles -->
+                                <div class="mt-auto">
+                                    <div class="flex justify-between text-xs font-bold mb-2">
                                         <span class="{{ $isFull ? 'text-red-600' : 'text-gray-600' }}">
-                                            {{ $isFull ? 'COMPLET' : 'Inscriptions' }}
+                                            {{ $isFull ? '🔴 COMPLET' : '🟢 Places disponibles' }}
                                         </span>
-                                        
                                         <span class="text-gray-800">
                                             @if($hasLimit)
                                                 {{ $inscrits }} / {{ $max }} équipes
@@ -128,21 +234,21 @@
                                         </span>
                                     </div>
                                     @if($hasLimit)
-                                        <div class="w-full bg-gray-200 rounded-full h-2.5">
-                                            <div class="h-2.5 rounded-full {{ $isFull ? 'bg-red-600' : 'bg-green-600' }}" style="width: {{ min($pourcentage, 100) }}%"></div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="h-2 rounded-full {{ $isFull ? 'bg-red-600' : 'bg-green-600' }}" style="width: {{ min($pourcentage, 100) }}%"></div>
                                         </div>
                                     @endif
                                 </div>
                             </div>
 
-                            <div class="mt-6 pt-4 border-t border-gray-100">
+                            <div class="px-6 pb-6 pt-4 border-t border-gray-100">
                                 @auth
                                     @if($isFull)
                                         <button disabled class="w-full bg-gray-300 text-gray-500 py-2 rounded font-bold cursor-not-allowed">
                                             Complet
                                         </button>
                                     @else
-                                        <a href="{{ route('race.signup', $race->race_id) }}" 
+                                        <a href="{{ route('race.signup', $race->race_id) }}"
                                            class="block w-full text-center bg-black text-white py-2 rounded font-bold hover:bg-gray-800 transition">
                                             S'inscrire
                                         </a>
@@ -163,4 +269,9 @@
             @endif
         </div>
     </div>
+
+    <script>
+        // Initialiser les icônes Lucide
+        lucide.createIcons();
+    </script>
 @endsection
