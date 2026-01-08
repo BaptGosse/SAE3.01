@@ -51,8 +51,8 @@
         {{-- Form Card --}}
         <div class="bg-white border border-[#d9d9d9] rounded-lg p-7 w-full max-w-[600px]">
             @auth
-                @if (auth()->user()->hasRole("Responsable Club") && auth()->user()->team($race->race_id)->isNotEmpty())
-                    {{-- Formulaire Responsable Club --}}
+                @if (auth()->user()->hasRole("Responsable Club") && auth()->user()->team($race->race_id)->isNotEmpty() && request()->has('add_members'))
+                    {{-- Formulaire Responsable Club - Ajouter des membres à une équipe existante --}}
                     <form action="{{ route('race.register.team', ['id' => $race->race_id]) }}" method="POST" class="space-y-7" id="team-registration-form">
                         @csrf
 

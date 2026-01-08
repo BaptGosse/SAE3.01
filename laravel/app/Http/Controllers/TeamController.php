@@ -190,6 +190,58 @@ class TeamController extends Controller
     /**
      * Search for users (autocomplete API).
      */
+    #[OA\Get(
+        path: '/api/v1/users/search',
+        summary: 'Search for users (autocomplete)',
+        tags: ['Users'],
+        parameters: [
+            new OA\Parameter(
+                name: 'q',
+                in: 'query',
+                description: 'Search query (minimum 2 characters)',
+                required: true,
+                schema: new OA\Schema(type: 'string', example: 'Jean')
+            ),
+            new OA\Parameter(
+                name: 'race_id',
+                in: 'query',
+                description: 'Race ID to check for conflicts and participation',
+                required: false,
+                schema: new OA\Schema(type: 'integer', example: 1)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'List of matching users with conflict and license information',
+                content: new OA\JsonContent(
+                    type: 'array',
+                    items: new OA\Items(
+                        properties: [
+                            new OA\Property(property: 'id', type: 'string', example: 'USR001'),
+                            new OA\Property(property: 'name', type: 'string', example: 'Jean DUPONT'),
+                            new OA\Property(property: 'email', type: 'string', example: 'jean.dupont@example.com'),
+                            new OA\Property(property: 'hasLicense', type: 'boolean', example: true),
+                            new OA\Property(property: 'pps', type: 'string', example: 'PABC123EFG4'),
+                            new OA\Property(property: 'hasScheduleConflict', type: 'boolean', example: false),
+                            new OA\Property(
+                                property: 'conflictingRaces',
+                                type: 'array',
+                                items: new OA\Items(
+                                    properties: [
+                                        new OA\Property(property: 'name', type: 'string', example: 'Course Sprint'),
+                                        new OA\Property(property: 'start', type: 'string', example: '15/06/2024 09:00'),
+                                        new OA\Property(property: 'end', type: 'string', example: '15/06/2024 17:00'),
+                                    ]
+                                )
+                            ),
+                            new OA\Property(property: 'isAlreadyParticipant', type: 'boolean', example: false),
+                        ]
+                    )
+                )
+            ),
+        ]
+    )]
     public function searchUsers(Request $request): JsonResponse
     {
         $query = $request->input('q', '');
