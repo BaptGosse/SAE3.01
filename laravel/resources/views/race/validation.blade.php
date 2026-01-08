@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
+<div class="bg-gradient-to-br from-[#FDF8F6] via-white to-[#FDF8F6] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
         <div class="mb-8">
-            <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#4a342e] hover:text-[#6b4f45] transition">
+            <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#5D4037] hover:text-[#5D4037] transition">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -14,7 +14,7 @@
         </div>
 
         <div class="text-center mb-10">
-            <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Vérification de la course</h1>
+            <h1 class="text-5xl font-bold text-[#5D4037] mb-3">Vérification de la course</h1>
             <p class="text-xl text-gray-600">{{ $race->race_name }}</p>
             <p class="text-gray-500 mt-2">{{ $race->raid->raid_name }} - {{ Carbon\Carbon::parse($race->race_start)->format('d/m/Y à H:i') }}</p>
         </div>
@@ -34,14 +34,14 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <div class="text-center">
-                    <div class="text-4xl font-bold text-[#4a342e] mb-2">{{ $validationResults['teams_count'] }}</div>
+                    <div class="text-4xl font-bold text-[#5D4037] mb-2">{{ $validationResults['teams_count'] }}</div>
                     <div class="text-gray-600">Équipes inscrites</div>
                 </div>
             </div>
             
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <div class="text-center">
-                    <div class="text-4xl font-bold text-[#4a342e] mb-2">{{ $validationResults['total_participants'] }}</div>
+                    <div class="text-4xl font-bold text-[#5D4037] mb-2">{{ $validationResults['total_participants'] }}</div>
                     <div class="text-gray-600">Participants totaux</div>
                     <div class="text-sm text-gray-500 mt-2">
                         (Min: {{ $race->race_min_participant }} / Max: {{ $race->race_max_participant }})
@@ -101,7 +101,7 @@
         @endif
 
         <div class="bg-white rounded-xl shadow-lg p-8">
-            <h2 class="text-3xl font-bold text-[#4a342e] mb-6">Liste des équipes</h2>
+            <h2 class="text-3xl font-bold text-[#5D4037] mb-6">Liste des équipes</h2>
             
             <div class="overflow-x-auto">
                 <table class="w-full">
@@ -150,7 +150,7 @@
                 <div class="mt-8 flex justify-center">
                     <form method="POST" action="{{ route('race.generate-bibs', $race->race_id) }}" onsubmit="return confirm('Confirmer la génération des dossards pour toutes les équipes ?')">
                         @csrf
-                        <button type="submit" class="px-8 py-4 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white rounded-lg font-bold text-lg hover:opacity-90 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                        <button type="submit" class="px-8 py-4 bg-gradient-to-r from-[#5D4037] to-[#5D4037] text-white rounded-lg font-bold text-lg hover:opacity-90 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                             🎫 Générer tous les dossards
                         </button>
                     </form>
