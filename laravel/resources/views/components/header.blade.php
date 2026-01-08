@@ -26,7 +26,7 @@
                     </a>
 
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('race.admin.dashboard') }}"
+                        <a href="{{ route('admin.dashboard') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                             Gestion du site
                         </a>
@@ -162,7 +162,7 @@
                             <span>Administration</span>
                         </div>
                     </a>
-                    <a href="{{ route('race.admin.dashboard') }}"
+                    <a href="{{ route('admin.dashboard') }}"
                        class="block text-white px-4 py-2 rounded-md font-medium hover:bg-white/10 transition">
                         <div class="flex items-center gap-2 ml-4">
                             <span>- Gestion du site</span>
