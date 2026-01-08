@@ -263,7 +263,6 @@
                                             <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
                                             <path d="m15 5 4 4"/>
                                         </svg>
-                                        Modifier
                                     </button>
                                     <button
                                         onclick="openRoleModal('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}', {{ $user->roles->pluck('role_id')->toJson() }})"
@@ -364,7 +363,7 @@
                                                 <dd class="font-medium text-gray-900">{{ $user->teams->count() }}</dd>
                                             </div>
                                             <div class="flex justify-between">
-                                                <dt class="text-gray-600">Équipes repsonsable :</dt>
+                                                <dt class="text-gray-600">Équipes responsables :</dt>
                                                 <dd class="font-medium text-gray-900">{{ $user->captainedTeams->count() }}</dd>
                                             </div>
                                         </dl>
@@ -935,6 +934,72 @@
         </div>
     </div>
 
+    {{-- Modal de remplacement des clubs lors du retrait du rôle --}}
+    <div id="clubRoleReplacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeClubRoleReplacementModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[85vh] flex flex-col" onclick="event.stopPropagation()">
+            {{-- Header (Reste fixe en haut) --}}
+            <div class="p-6 border-b border-gray-100 flex-shrink-0">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900">Remplacer les responsables</h3>
+                        <p class="text-sm text-gray-500 mt-1">Attribuer de nouveaux responsables</p>
+                    </div>
+                    <button onclick="closeClubRoleReplacementModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body (scrollable) --}}
+            <div class="p-6 overflow-y-auto">
+                <p class="text-gray-700 leading-relaxed mb-4">
+                    <span id="clubRoleReplacementUserName" class="font-bold text-gray-900"></span> est responsable de clubs. Sélectionnez un remplaçant pour chaque club :
+                </p>
+
+                <div id="clubRoleReplacementList" class="space-y-4 mb-6">
+                    {{-- Les clubs seront listés ici dynamiquement --}}
+                </div>
+
+                <div class="mt-4 p-4 rounded-lg" style="background-color: #E8F5E9; border-left: 4px solid #44843C;">
+                    <p class="text-sm" style="color: #2D5C28;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                        Les remplaçants recevront automatiquement le rôle de responsable de club.
+                    </p>
+                </div>
+            </div>
+
+            {{-- Footer (Reste fixe en bas) --}}
+            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3 flex-shrink-0">
+                <button type="button" onclick="closeClubRoleReplacementModal()"
+                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeRoleChangeWithReplacement()"
+                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                    style="background-color: #44843C;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6L9 17l-5-5"/>
+                    </svg>
+                    Confirmer les remplacements
+                </button>
+            </div>
+        </div>
+    </div>
+
         {{-- Bouton retour --}}
         <div class="mt-8">
             <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
@@ -1060,10 +1125,20 @@ function closeEditModal() {
     document.body.style.overflow = 'auto';
 }
 
+// Variables pour stocker les informations de l'utilisateur lors de l'édition du rôle
+let roleModalUserId = null;
+let roleModalUserName = null;
+let roleModalOriginalRoles = [];
+
 function openRoleModal(userId, userName, currentRoles) {
     const modal = document.getElementById('roleModal');
     const form = document.getElementById('roleForm');
     const userNameSpan = document.getElementById('modalUserName');
+
+    // Stocker les informations de l'utilisateur
+    roleModalUserId = userId;
+    roleModalUserName = userName;
+    roleModalOriginalRoles = currentRoles;
 
     const actionUrl = "{{ route('admin.users.roles.update', ['userId' => '__USER_ID__']) }}";
     form.action = actionUrl.replace('__USER_ID__', userId);
@@ -1116,7 +1191,7 @@ function checkClubManager() {
     }
 }
 
-function submitRoleForm() {
+async function submitRoleForm() {
     const form = document.getElementById('roleForm');
     const clubManagerCheckbox = document.getElementById('role_club_manager');
     const clubSelect = document.getElementById('selected_club_id');
@@ -1134,6 +1209,38 @@ function submitRoleForm() {
         clubIdInput.name = 'club_id';
         clubIdInput.value = clubSelect.value;
         form.appendChild(clubIdInput);
+    }
+
+    // Vérifier si le rôle de responsable de club (role_id = 2) est retiré
+    const hadClubManagerRole = roleModalOriginalRoles.includes(2);
+    const hasClubManagerRole = clubManagerCheckbox && clubManagerCheckbox.checked;
+
+    if (hadClubManagerRole && !hasClubManagerRole) {
+        // L'utilisateur perd le rôle de responsable de club, vérifier s'il a des clubs
+        try {
+            const response = await fetch(`/admin/users/${roleModalUserId}/owned-clubs`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Erreur lors de la vérification des clubs');
+            }
+
+            const data = await response.json();
+
+            if (data.ownedClubs && data.ownedClubs.length > 0) {
+                // L'utilisateur a des clubs, afficher le modal de remplacement
+                await showClubRoleReplacementModal(data.ownedClubs, data.validatedMembers);
+                return; // Ne pas soumettre le formulaire maintenant
+            }
+        } catch (error) {
+            console.error('Erreur:', error);
+            showToast('Erreur lors de la vérification des clubs', 'error');
+            return;
+        }
     }
 
     form.submit();
@@ -1225,18 +1332,48 @@ function addClubToUser() {
 // Variables globales pour les modales de confirmation
 let pendingDeleteUserId = null;
 let pendingRemoveClubId = null;
+let pendingRemoveClubName = null;
+let pendingRemoveClubData = null;
 
 // Confirmer la suppression d'un club
-function confirmRemoveClub(clubId, clubName) {
+async function confirmRemoveClub(clubId, clubName) {
     pendingRemoveClubId = clubId;
-    document.getElementById('confirmRemoveClubName').textContent = clubName;
-    document.getElementById('confirmRemoveClubModal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
+    pendingRemoveClubName = clubName;
+
+    // Vérifier si l'utilisateur est responsable du club
+    try {
+        const response = await fetch(`/admin/users/${currentUserId}/clubs/${clubId}/check-ownership`, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Erreur lors de la vérification');
+        }
+
+        const data = await response.json();
+
+        if (data.isOwner) {
+            // L'utilisateur est responsable, afficher le modal de remplacement
+            await showRemoveClubReplacementModal(data.club, data.members);
+        } else {
+            // L'utilisateur n'est pas responsable, afficher le modal de confirmation simple
+            document.getElementById('confirmRemoveClubName').textContent = clubName;
+            document.getElementById('confirmRemoveClubModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    } catch (error) {
+        console.error('Erreur:', error);
+        showToast('Erreur lors de la vérification du responsable', 'error');
+    }
 }
 
 function closeConfirmRemoveClubModal() {
     document.getElementById('confirmRemoveClubModal').classList.add('hidden');
     pendingRemoveClubId = null;
+    pendingRemoveClubName = null;
     document.body.style.overflow = 'auto';
 }
 
@@ -1253,6 +1390,308 @@ function executeRemoveClub() {
     `;
 
     document.body.appendChild(form);
+    form.submit();
+}
+
+// Modal de remplacement lors de la suppression d'un club dont l'utilisateur est responsable
+let removeClubReplacementData = {};
+
+async function showRemoveClubReplacementModal(club, members) {
+    // Utiliser le même modal que pour le rôle
+    document.getElementById('clubRoleReplacementUserName').textContent = `${document.getElementById('editUserName').textContent}`;
+
+    const clubRoleReplacementList = document.getElementById('clubRoleReplacementList');
+
+    clubRoleReplacementList.innerHTML = `
+        <div class="p-4 rounded-lg border-2 border-gray-200 bg-white">
+            <div class="flex items-center gap-3 mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                    <circle cx="12" cy="12" r="10"/>
+                </svg>
+                <div>
+                    <p class="font-bold text-gray-900">${club.club_name}</p>
+                    <p class="text-xs text-gray-500">Sélectionnez un nouveau responsable</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nouveau responsable *</label>
+                    <select id="replacement_club_remove_${club.club_id}"
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                            style="focus:ring-color: #44843C;"
+                            onchange="updateRemoveClubReplacement(${club.club_id})">
+                        <option value="">-- Sélectionner un remplaçant --</option>
+                        ${members.map(member => `
+                            <option value="${member.user_id}" data-license="${member.memb_license_number || ''}">${member.user_firstname} ${member.user_name}${member.memb_license_number ? ' (Licence: ' + member.memb_license_number + ')' : ''}</option>
+                        `).join('')}
+                    </select>
+                </div>
+
+                <div id="license_field_remove_${club.club_id}" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Numéro de licence *</label>
+                    <input type="text"
+                           id="license_input_remove_${club.club_id}"
+                           class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                           style="focus:ring-color: #44843C;"
+                           placeholder="Ex: 123456"
+                           onchange="updateRemoveClubReplacementLicense(${club.club_id})">
+                    <p class="text-xs text-gray-500 mt-1">Ce membre n'a pas de licence pour ce club</p>
+                </div>
+            </div>
+        </div>
+    `;
+
+    removeClubReplacementData = { club_id: club.club_id };
+
+    document.getElementById('clubRoleReplacementModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    // Modifier le texte du bouton de confirmation
+    const confirmButton = document.querySelector('#clubRoleReplacementModal button[onclick="executeRoleChangeWithReplacement()"]');
+    confirmButton.setAttribute('onclick', 'executeRemoveClubWithReplacement()');
+    confirmButton.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/>
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        </svg>
+        Confirmer et retirer du club
+    `;
+}
+
+function updateRemoveClubReplacement(clubId) {
+    const select = document.getElementById(`replacement_club_remove_${clubId}`);
+    const selectedOption = select.options[select.selectedIndex];
+    const licenseField = document.getElementById(`license_field_remove_${clubId}`);
+    const licenseInput = document.getElementById(`license_input_remove_${clubId}`);
+
+    if (select.value) {
+        const existingLicense = selectedOption.dataset.license;
+
+        if (!existingLicense) {
+            // Afficher le champ de licence
+            licenseField.classList.remove('hidden');
+            licenseInput.value = '';
+        } else {
+            // Cacher le champ de licence
+            licenseField.classList.add('hidden');
+            removeClubReplacementData.replacement_user_id = select.value;
+            removeClubReplacementData.replacement_license = existingLicense;
+        }
+    } else {
+        licenseField.classList.add('hidden');
+        delete removeClubReplacementData.replacement_user_id;
+        delete removeClubReplacementData.replacement_license;
+    }
+}
+
+function updateRemoveClubReplacementLicense(clubId) {
+    const select = document.getElementById(`replacement_club_remove_${clubId}`);
+    const licenseInput = document.getElementById(`license_input_remove_${clubId}`);
+
+    if (select.value && licenseInput.value) {
+        removeClubReplacementData.replacement_user_id = select.value;
+        removeClubReplacementData.replacement_license = licenseInput.value;
+    }
+}
+
+function executeRemoveClubWithReplacement() {
+    // Vérifier que le remplaçant est sélectionné
+    if (!removeClubReplacementData.replacement_user_id) {
+        showToast('Veuillez sélectionner un remplaçant pour le club.', 'error');
+        return;
+    }
+
+    // Vérifier que la licence est fournie si nécessaire
+    if (!removeClubReplacementData.replacement_license) {
+        showToast('Veuillez saisir le numéro de licence pour le nouveau responsable.', 'error');
+        return;
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/admin/users/${currentUserId}/clubs/${pendingRemoveClubId}`;
+
+    form.innerHTML = `
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="replacement_user_id" value="${removeClubReplacementData.replacement_user_id}">
+        <input type="hidden" name="replacement_license" value="${removeClubReplacementData.replacement_license}">
+    `;
+
+    // Fermer le modal et soumettre
+    closeClubRoleReplacementModal();
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Variables pour le modal de remplacement lors du retrait du rôle
+let clubRoleReplacements = {};
+
+async function showClubRoleReplacementModal(ownedClubs, validatedMembersByClub) {
+    // Fermer le modal des rôles
+    closeRoleModal();
+
+    document.getElementById('clubRoleReplacementUserName').textContent = roleModalUserName;
+
+    const clubRoleReplacementList = document.getElementById('clubRoleReplacementList');
+
+    clubRoleReplacementList.innerHTML = ownedClubs.map(club => {
+        const members = validatedMembersByClub['club_' + club.club_id] || [];
+
+        return `
+            <div class="p-4 rounded-lg border-2 border-gray-200 bg-white">
+                <div class="flex items-center gap-3 mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                        <circle cx="12" cy="12" r="10"/>
+                    </svg>
+                    <div>
+                        <p class="font-bold text-gray-900">${club.club_name}</p>
+                        <p class="text-xs text-gray-500">Sélectionnez un nouveau responsable</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nouveau responsable *</label>
+                        <select id="replacement_club_${club.club_id}"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                                style="focus:ring-color: #44843C;"
+                                onchange="updateClubRoleReplacement(${club.club_id})">
+                            <option value="">-- Sélectionner un remplaçant --</option>
+                            ${members.map(member => `
+                                <option value="${member.user_id}" data-license="${member.memb_license_number || ''}">${member.user_firstname} ${member.user_name}${member.memb_license_number ? ' (Licence: ' + member.memb_license_number + ')' : ''}</option>
+                            `).join('')}
+                        </select>
+                    </div>
+
+                    <div id="license_field_role_${club.club_id}" class="hidden">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Numéro de licence *</label>
+                        <input type="text"
+                               id="license_input_role_${club.club_id}"
+                               class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                               style="focus:ring-color: #44843C;"
+                               placeholder="Ex: 123456"
+                               onchange="updateClubRoleReplacementLicense(${club.club_id})">
+                        <p class="text-xs text-gray-500 mt-1">Ce membre n'a pas de licence pour ce club</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    clubRoleReplacements = {};
+
+    document.getElementById('clubRoleReplacementModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    // Réinitialiser le bouton de confirmation au comportement par défaut
+    const confirmButton = document.querySelector('#clubRoleReplacementModal button[onclick*="execute"]');
+    if (confirmButton) {
+        confirmButton.setAttribute('onclick', 'executeRoleChangeWithReplacement()');
+        confirmButton.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6L9 17l-5-5"/>
+            </svg>
+            Confirmer les remplacements
+        `;
+    }
+}
+
+function updateClubRoleReplacement(clubId) {
+    const select = document.getElementById(`replacement_club_${clubId}`);
+    const selectedOption = select.options[select.selectedIndex];
+    const licenseField = document.getElementById(`license_field_role_${clubId}`);
+    const licenseInput = document.getElementById(`license_input_role_${clubId}`);
+
+    if (select.value) {
+        const existingLicense = selectedOption.dataset.license;
+
+        if (!existingLicense) {
+            // Afficher le champ de licence
+            licenseField.classList.remove('hidden');
+            licenseInput.value = '';
+            clubRoleReplacements[clubId] = {
+                user_id: select.value,
+                license: null
+            };
+        } else {
+            // Cacher le champ de licence
+            licenseField.classList.add('hidden');
+            clubRoleReplacements[clubId] = {
+                user_id: select.value,
+                license: existingLicense
+            };
+        }
+    } else {
+        licenseField.classList.add('hidden');
+        delete clubRoleReplacements[clubId];
+    }
+}
+
+function updateClubRoleReplacementLicense(clubId) {
+    const licenseInput = document.getElementById(`license_input_role_${clubId}`);
+
+    if (clubRoleReplacements[clubId] && licenseInput.value) {
+        clubRoleReplacements[clubId].license = licenseInput.value;
+    }
+}
+
+function closeClubRoleReplacementModal() {
+    document.getElementById('clubRoleReplacementModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    clubRoleReplacements = {};
+}
+
+function executeRoleChangeWithReplacement() {
+    const form = document.getElementById('roleForm');
+
+    // Vérifier que tous les clubs ont un remplaçant et une licence
+    const selects = document.querySelectorAll('[id^="replacement_club_"]');
+    let allSelected = true;
+    let allLicensesProvided = true;
+
+    selects.forEach(select => {
+        if (!select.value) {
+            allSelected = false;
+        }
+    });
+
+    if (!allSelected) {
+        showToast('Veuillez sélectionner un remplaçant pour chaque club.', 'error');
+        return;
+    }
+
+    // Vérifier que toutes les licences sont fournies
+    for (const clubId in clubRoleReplacements) {
+        if (!clubRoleReplacements[clubId].license) {
+            allLicensesProvided = false;
+            break;
+        }
+    }
+
+    if (!allLicensesProvided) {
+        showToast('Veuillez saisir le numéro de licence pour tous les responsables de club.', 'error');
+        return;
+    }
+
+    // Convertir les remplacements en format attendu par le backend
+    const replacements = Object.keys(clubRoleReplacements).map(clubId => ({
+        club_id: parseInt(clubId),
+        replacement_user_id: parseInt(clubRoleReplacements[clubId].user_id),
+        license: clubRoleReplacements[clubId].license
+    }));
+
+    // Ajouter les remplacements au formulaire
+    const replacementsInput = document.createElement('input');
+    replacementsInput.type = 'hidden';
+    replacementsInput.name = 'club_replacements';
+    replacementsInput.value = JSON.stringify(replacements);
+    form.appendChild(replacementsInput);
+
+    // Fermer le modal et soumettre le formulaire
+    closeClubRoleReplacementModal();
     form.submit();
 }
 
@@ -1322,12 +1761,24 @@ function showReplacementModal(userId, userName, responsibilities, usersByRespons
                     Remplaçant pour ${typeLabels[resp.type]} : <span class="text-gray-900">${resp.name}</span>
                 </label>
                 ${availableUsers.length > 0 ? `
-                    <select data-type="${resp.type}" data-id="${resp.id}" class="replacement-selector w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none" style="border-color: ${resp.type === 'club' ? '#FBC02D' : resp.type === 'raid' ? '#5D4037' : '#1976D2'};">
+                    <select data-type="${resp.type}" data-id="${resp.id}" class="replacement-selector w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none" style="border-color: ${resp.type === 'club' ? '#FBC02D' : resp.type === 'raid' ? '#5D4037' : '#1976D2'};" onchange="handleReplacementChange('${resp.type}', ${resp.id})">
                         <option value="">-- Sélectionner un utilisateur --</option>
                         ${availableUsers.map(user => `
-                            <option value="${user.user_id}">${user.user_firstname} ${user.user_name}</option>
+                            <option value="${user.user_id}" data-license="${user.memb_license_number || ''}">${user.user_firstname} ${user.user_name}${user.memb_license_number ? ' (Licence: ' + user.memb_license_number + ')' : ''}</option>
                         `).join('')}
                     </select>
+                    ${resp.type === 'club' ? `
+                        <div id="license_field_${resp.type}_${resp.id}" class="hidden mt-3">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Numéro de licence *</label>
+                            <input type="text"
+                                   id="license_input_${resp.type}_${resp.id}"
+                                   data-type="${resp.type}"
+                                   data-id="${resp.id}"
+                                   class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                                   placeholder="Ex: 123456">
+                            <p class="text-xs text-gray-500 mt-1">Ce membre n'a pas de licence pour ce club</p>
+                        </div>
+                    ` : ''}
                 ` : `
                     <div class="w-full px-4 py-3 bg-red-50 border-2 border-red-200 rounded-lg text-red-700 text-sm">
                         ⚠️ Aucun membre disponible pour ce ${typeLabels[resp.type]}
@@ -1341,6 +1792,31 @@ function showReplacementModal(userId, userName, responsibilities, usersByRespons
     document.body.style.overflow = 'hidden';
 }
 
+function handleReplacementChange(type, id) {
+    const selector = document.querySelector(`select[data-type="${type}"][data-id="${id}"]`);
+    const selectedOption = selector.options[selector.selectedIndex];
+
+    if (type === 'club') {
+        const licenseField = document.getElementById(`license_field_${type}_${id}`);
+        const licenseInput = document.getElementById(`license_input_${type}_${id}`);
+
+        if (selector.value) {
+            const existingLicense = selectedOption.dataset.license;
+
+            if (!existingLicense) {
+                // Afficher le champ de licence
+                licenseField.classList.remove('hidden');
+                licenseInput.value = '';
+            } else {
+                // Cacher le champ de licence
+                licenseField.classList.add('hidden');
+            }
+        } else {
+            licenseField.classList.add('hidden');
+        }
+    }
+}
+
 function closeReplacementModal() {
     document.getElementById('replacementModal').classList.add('hidden');
     pendingReplacements = {};
@@ -1352,6 +1828,7 @@ function executeDeleteWithReplacement() {
     const selectors = document.querySelectorAll('.replacement-selector');
     const replacements = [];
     let allSelected = true;
+    let allLicensesProvided = true;
 
     selectors.forEach(selector => {
         const replacementUserId = selector.value;
@@ -1360,15 +1837,39 @@ function executeDeleteWithReplacement() {
             return;
         }
 
-        replacements.push({
+        const replacement = {
             type: selector.dataset.type,
             id: selector.dataset.id,
             replacement_user_id: replacementUserId
-        });
+        };
+
+        // Si c'est un club, récupérer le numéro de licence
+        if (selector.dataset.type === 'club') {
+            const selectedOption = selector.options[selector.selectedIndex];
+            const existingLicense = selectedOption.dataset.license;
+
+            if (existingLicense) {
+                replacement.license = existingLicense;
+            } else {
+                const licenseInput = document.getElementById(`license_input_${selector.dataset.type}_${selector.dataset.id}`);
+                if (licenseInput && licenseInput.value) {
+                    replacement.license = licenseInput.value;
+                } else {
+                    allLicensesProvided = false;
+                }
+            }
+        }
+
+        replacements.push(replacement);
     });
 
     if (!allSelected) {
         showToast('Veuillez sélectionner un remplaçant pour chaque responsabilité.', 'error');
+        return;
+    }
+
+    if (!allLicensesProvided) {
+        showToast('Veuillez saisir le numéro de licence pour tous les responsables de club.', 'error');
         return;
     }
 
