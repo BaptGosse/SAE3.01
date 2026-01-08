@@ -7,7 +7,7 @@
     <main class="bg-[#f5f5f5] flex-1 flex flex-col items-center justify-center px-6 py-20">
         {{-- Title --}}
         <div class="mb-8 text-center">
-            <h1 class="text-[72px] font-bold text-[#3e2723] tracking-[-2.16px] leading-tight">
+            <h1 class="text-[72px] font-bold text-[#5D4037] tracking-[-2.16px] leading-tight">
                 Inscription à la course
             </h1>
             @if($race->race_max_team)
@@ -38,7 +38,7 @@
                             <select 
                                 id="team_id" 
                                 name="team_id" 
-                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#328132] focus:border-transparent @error('team_id') border-red-500 @enderror"
+                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#44843C] focus:border-transparent @error('team_id') border-red-500 @enderror"
                                 required
                                 onchange="this.form.submit();"
                             >
@@ -69,7 +69,7 @@
                                                 type="checkbox" 
                                                 name="members[]" 
                                                 value="{{ $member->user_id }}"
-                                                class="w-5 h-5 text-[#328132] border-gray-300 rounded focus:ring-2 focus:ring-[#328132]"
+                                                class="w-5 h-5 text-[#44843C] border-gray-300 rounded focus:ring-2 focus:ring-[#44843C]"
                                                 {{ in_array($member->user_id, old('members', [])) ? 'checked' : '' }}
                                             >
                                             <span class="text-[#1e1e1e] text-base flex-1">
@@ -97,7 +97,7 @@
                             <div>
                                 <button 
                                     type="submit" 
-                                    class="w-full bg-[#3e2723] text-[#f5f5f5] text-[19.15px] font-normal py-[14.363px] px-4 rounded-lg hover:bg-[#2d1d19] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#3e2723] focus:ring-offset-2"
+                                    class="w-full bg-[#5D4037] text-[#f5f5f5] text-[19.15px] font-normal py-[14.363px] px-4 rounded-lg hover:bg-[#2d1d19] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#5D4037] focus:ring-offset-2"
                                     {{ $availableMembers->isEmpty() ? 'disabled' : '' }}
                                 >
                                     Inscrire l'équipe à la course
@@ -169,10 +169,10 @@
                             <div class="grid grid-cols-1 gap-4">
                                 {{-- Option 1: Créer une nouvelle équipe --}}
                                 <a href="{{ route('teams.create', ['race_id' => $race->race_id]) }}"
-                                   class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#3c883c] hover:bg-green-50 transition group">
+                                   class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#44843C] hover:bg-green-50 transition group">
                                 <div class="flex items-start gap-4">
                                     <div class="flex-shrink-0">
-                                        <svg class="w-8 h-8 text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-8 h-8 text-[#44843C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                                         </svg>
                                     </div>
@@ -184,7 +184,7 @@
                                         </p>
                                     </div>
                                     <div class="flex-shrink-0">
-                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#44843C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                         </svg>
                                     </div>
@@ -193,10 +193,10 @@
 
                             {{-- Option 2: Mes équipes existantes --}}
                             <a href="{{ route('teams.index') }}"
-                               class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#3c883c] hover:bg-green-50 transition group">
+                               class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#44843C] hover:bg-green-50 transition group">
                                 <div class="flex items-start gap-4">
                                     <div class="flex-shrink-0">
-                                        <svg class="w-8 h-8 text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-8 h-8 text-[#44843C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                                         </svg>
                                     </div>
@@ -208,7 +208,7 @@
                                         </p>
                                     </div>
                                     <div class="flex-shrink-0">
-                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#44843C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                         </svg>
                                     </div>

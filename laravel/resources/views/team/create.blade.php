@@ -120,7 +120,7 @@
                                name="team_name"
                                required
                                maxlength="32"
-                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]"
                                placeholder="Ex: Les Conquérants">
                         @error('team_name')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -144,7 +144,7 @@
                                    x-model="searchQuery"
                                    @input.debounce.300ms="searchUsers"
                                    @focus="showResults = true"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]"
                                    placeholder="Tapez un nom, prénom ou email...">
 
                             <!-- Search Results Dropdown -->
@@ -153,7 +153,7 @@
                                  class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                                 <template x-for="user in searchResults" :key="user.id">
                                     <div @click="addParticipant(user)"
-                                         :class="user.hasScheduleConflict ? 'bg-red-50 border-red-200 cursor-not-allowed opacity-75' : 'hover:bg-[#e8f5e8] cursor-pointer'"
+                                         :class="user.hasScheduleConflict ? 'bg-red-50 border-red-200 cursor-not-allowed opacity-75' : 'hover:bg-[#E8F5E9] cursor-pointer'"
                                          class="px-4 py-3 border-b border-gray-200 last:border-0">
                                         <div class="flex items-center justify-between">
                                             <div class="flex-1">
@@ -183,7 +183,7 @@
                                 <p class="text-gray-600 mb-3">Aucun utilisateur trouvé.</p>
                                 <button type="button"
                                         @click="showInviteForm = true; showResults = false"
-                                        class="text-[#3c883c] hover:text-[#2d6b2d] font-medium text-sm">
+                                        class="text-[#44843C] hover:text-[#2D5C28] font-medium text-sm">
                                     Inviter cette personne par email →
                                 </button>
                             </div>
@@ -223,7 +223,7 @@
                                         <input type="text"
                                                x-model="participant.pps"
                                                placeholder="PABC123EFG4"
-                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] text-sm"
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] text-sm"
                                                pattern="^P[A-Z]{3}\d{3}[A-Z]{3}\d$">
                                         <p class="text-xs text-gray-500 mt-1">
                                             Si le participant a déjà un PPS enregistré, il sera pré-rempli.
@@ -250,25 +250,25 @@
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Prénom <span class="text-red-500">*</span></label>
                                     <input type="text"
                                            x-model="inviteForm.firstname"
-                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]">
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Nom <span class="text-red-500">*</span></label>
                                     <input type="text"
                                            x-model="inviteForm.name"
-                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]">
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-2">Email <span class="text-red-500">*</span></label>
                                     <input type="email"
                                            x-model="inviteForm.email"
-                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]">
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]">
                                 </div>
                             </div>
                             <div class="flex gap-3">
                                 <button type="button"
                                         @click="addInvitation"
-                                        class="px-4 py-2 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] font-medium">
+                                        class="px-4 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium">
                                     Ajouter l'invitation
                                 </button>
                                 <button type="button"
@@ -308,7 +308,7 @@
                     <!-- Submit Button -->
                     <div class="flex gap-4">
                         <button type="submit"
-                                class="flex-1 bg-[#3c883c] text-white py-3 px-6 rounded-lg hover:bg-[#2d6b2d] font-medium transition">
+                                class="flex-1 bg-[#44843C] text-white py-3 px-6 rounded-lg hover:bg-[#2D5C28] font-medium transition">
                             Créer l'équipe
                         </button>
                         <a href="{{ route('raid.show', $race->raid_id) }}"

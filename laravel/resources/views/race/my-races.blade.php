@@ -30,7 +30,7 @@
                     
                     <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition overflow-hidden">
                         <!-- Race Header -->
-                        <div class="bg-[#44843c] px-6 py-4">
+                        <div class="bg-[#44843C] px-6 py-4">
                             <h2 class="text-xl font-bold text-white truncate">{{ $race->race_name }}</h2>
                             <p class="text-white/80 text-sm mt-1">{{ $race->raid->raid_name }}</p>
                         </div>
@@ -98,7 +98,7 @@
                         <!-- Actions -->
                         <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 space-y-2">
                             <a href="{{ route('race.validation', $race->race_id) }}" 
-                               class="block w-full text-center bg-[#44843c] text-white px-4 py-2 rounded-md font-medium hover:bg-[#3a6f33] transition">
+                               class="block w-full text-center bg-[#44843C] text-white px-4 py-2 rounded-md font-medium hover:bg-[#2D5C28] transition">
                                 Vérification & Dossards
                             </a>
                             

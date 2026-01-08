@@ -24,11 +24,11 @@
         .header {
             text-align: center;
             padding-bottom: 20px;
-            border-bottom: 3px solid #16a34a;
+            border-bottom: 3px solid #44843C;
             margin-bottom: 30px;
         }
         .header h1 {
-            color: #16a34a;
+            color: #44843C;
             margin: 0;
             font-size: 24px;
         }
@@ -36,18 +36,18 @@
             margin-bottom: 30px;
         }
         .info-box {
-            background-color: #f0fdf4;
-            border-left: 4px solid #16a34a;
+            background-color: #44843C;
+            border-left: 4px solid #44843C;
             padding: 15px;
             margin: 20px 0;
         }
         .info-box strong {
-            color: #16a34a;
+            color: #44843C;
         }
         .button {
             display: inline-block;
             padding: 12px 30px;
-            background-color: #16a34a;
+            background-color: #44843C;
             color: white;
             text-decoration: none;
             border-radius: 6px;
@@ -56,7 +56,7 @@
             margin: 20px 0;
         }
         .button:hover {
-            background-color: #15803d;
+            background-color: #44843C;
         }
         .footer {
             margin-top: 30px;

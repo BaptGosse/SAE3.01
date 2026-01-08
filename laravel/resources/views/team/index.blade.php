@@ -53,13 +53,13 @@
                                    required
                                    pattern="^P[A-Z]{3}\d{3}[A-Z]{3}\d$"
                                    placeholder="PABC123EFG4"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]">
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]">
                             @error('pps')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
                             <p class="text-xs text-gray-500 mt-1">Format : P + 3 lettres + 3 chiffres + 3 lettres + 1 chiffre</p>
                         </div>
-                        <button type="submit" class="px-6 py-2 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] font-medium transition">
+                        <button type="submit" class="px-6 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium transition">
                             {{ $user->user_medical_doc_path ? 'Mettre à jour' : 'Ajouter' }}
                         </button>
                     </form>
@@ -75,14 +75,14 @@
                 @if($captainedTeams->count() > 0)
                     <div class="space-y-4">
                         @foreach($captainedTeams as $team)
-                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:border-[#3c883c] transition">
+                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:border-[#44843C] transition">
                                 <div class="flex items-center justify-between mb-3">
                                     <div>
                                         <h3 class="text-lg font-semibold text-gray-900">{{ $team->team_name }}</h3>
                                         <p class="text-sm text-gray-600">{{ $team->race->raid->raid_name }} - {{ $team->race->race_name }}</p>
                                     </div>
                                     <a href="{{ route('teams.show', $team->team_id) }}"
-                                       class="px-4 py-2 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] text-sm font-medium transition">
+                                       class="px-4 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] text-sm font-medium transition">
                                         Voir l'équipe
                                     </a>
                                 </div>
@@ -121,7 +121,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                         </svg>
                         <p class="text-gray-600">Vous n'êtes capitaine d'aucune équipe pour le moment.</p>
-                        <a href="{{ route('home') }}" class="mt-4 inline-block px-6 py-2 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] font-medium transition">
+                        <a href="{{ route('home') }}" class="mt-4 inline-block px-6 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium transition">
                             Créer une équipe
                         </a>
                     </div>
@@ -137,7 +137,7 @@
                 @if($memberTeams->count() > 0)
                     <div class="space-y-4">
                         @foreach($memberTeams as $team)
-                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:border-[#3c883c] transition">
+                            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:border-[#44843C] transition">
                                 <div class="flex items-center justify-between mb-3">
                                     <div>
                                         <h3 class="text-lg font-semibold text-gray-900">{{ $team->team_name }}</h3>
@@ -147,7 +147,7 @@
                                         </p>
                                     </div>
                                     <a href="{{ route('teams.show', $team->team_id) }}"
-                                       class="px-4 py-2 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] text-sm font-medium transition">
+                                       class="px-4 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] text-sm font-medium transition">
                                         Voir l'équipe
                                     </a>
                                 </div>

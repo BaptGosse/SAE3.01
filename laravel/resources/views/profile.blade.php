@@ -2,12 +2,12 @@
 
 @section('content')
 
-<div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
+<div class="bg-gradient-to-br from-[#FDF8F6] via-white to-[#FDF8F6] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
         {{-- En-tête --}}
         <div class="text-center mb-10">
-            <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Mon Profil</h1>
+            <h1 class="text-5xl font-bold text-[#5D4037] mb-3">Mon Profil</h1>
             <p class="text-gray-600">Gérez vos informations et consultez vos performances</p>
         </div>
 
@@ -22,11 +22,11 @@
                         <div class="relative inline-block">
                             <img src="{{ ($user->profile_photo_path) ? asset('storage/' . $user->profile_photo_path) : asset('images/avatar.jpg') }}" 
                                 alt="Avatar" 
-                                class="w-32 h-32 rounded-full object-cover shadow-xl border-4 border-[#4a342e] mx-auto"
+                                class="w-32 h-32 rounded-full object-cover shadow-xl border-4 border-[#5D4037] mx-auto"
                                 onerror="this.onerror=null; this.src='{{ asset('images/default-user.jpg') }}';">
                             <div class="absolute bottom-0 right-0 w-10 h-10 bg-green-500 rounded-full border-4 border-white"></div>
                         </div>
-                        <h2 class="mt-4 text-2xl font-bold text-[#4a342e]">{{ $user->user_firstname }} {{ $user->user_name }}</h2>
+                        <h2 class="mt-4 text-2xl font-bold text-[#5D4037]">{{ $user->user_firstname }} {{ $user->user_name }}</h2>
                         @if($isEditing ?? false)
                             <span class="inline-flex items-center gap-1 mt-2 text-sm text-orange-600 font-medium bg-orange-50 px-3 py-1 rounded-full">
                                 <span>Mode édition</span>
@@ -43,11 +43,11 @@
                             <div class="space-y-4 mb-6 p-4 bg-gradient-to-br from-orange-50 to-yellow-50 rounded-lg border-2 border-dashed border-orange-300">
                                 <div>
                                     <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Prénom</label>
-                                    <input type="text" name="user_firstname" value="{{ old('user_firstname', $user->user_firstname) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#4a342e] focus:border-[#4a342e] transition">
+                                    <input type="text" name="user_firstname" value="{{ old('user_firstname', $user->user_firstname) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037] transition">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Nom</label>
-                                    <input type="text" name="user_name" value="{{ old('user_name', $user->user_name) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#4a342e] focus:border-[#4a342e] transition">
+                                    <input type="text" name="user_name" value="{{ old('user_name', $user->user_name) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037] transition">
                                 </div>
                             </div>
                         @endif
@@ -129,7 +129,7 @@
                                     Annuler
                                 </a>
                             @else
-                                <a href="{{ route('profile.edit') }}" class="block w-full py-3 px-4 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white rounded-lg font-semibold hover:opacity-90 transition text-center shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                <a href="{{ route('profile.edit') }}" class="block w-full py-3 px-4 bg-gradient-to-r from-[#5D4037] to-[#5D4037] text-white rounded-lg font-semibold hover:opacity-90 transition text-center shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                                     Modifier mes informations
                                 </a>
 
@@ -150,8 +150,8 @@
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-xl shadow-lg p-8">
                     <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-3xl font-bold text-[#4a342e]">Mes Performances</h2>
-                        <span class="bg-[#4a342e] text-white px-4 py-2 rounded-full text-sm font-semibold">
+                        <h2 class="text-3xl font-bold text-[#5D4037]">Mes Performances</h2>
+                        <span class="bg-[#5D4037] text-white px-4 py-2 rounded-full text-sm font-semibold">
                             {{ $participations->flatten()->count() }} participations
                         </span>
                     </div>
@@ -171,9 +171,9 @@
                                 @endphp
 
                                 {{-- Carte du raid --}}
-                                <div class="border-2 border-gray-200 rounded-xl overflow-hidden hover:border-[#4a342e] transition-all duration-300 hover:shadow-xl">
+                                <div class="border-2 border-gray-200 rounded-xl overflow-hidden hover:border-[#5D4037] transition-all duration-300 hover:shadow-xl">
                                     
-                                    <div class="bg-gradient-to-r from-[#4a342e] via-[#5d4139] to-[#6b4f45] text-white px-6 py-5">
+                                    <div class="bg-gradient-to-r from-[#5D4037] via-[#5D4037] to-[#5D4037] text-white px-6 py-5">
                                         <div class="flex items-start justify-between">
                                             <div class="flex-1">
                                                 <div class="mb-2">
@@ -187,7 +187,7 @@
                                                     </div>
                                                 @endif
                                             </div>
-                                            <div class="bg-white text-[#4a342e] px-4 py-2 rounded-full text-sm font-bold shadow-lg">
+                                            <div class="bg-white text-[#5D4037] px-4 py-2 rounded-full text-sm font-bold shadow-lg">
                                                 {{ $teams->count() }} course{{ $teams->count() > 1 ? 's' : '' }}
                                             </div>
                                         </div>

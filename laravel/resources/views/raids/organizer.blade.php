@@ -4,7 +4,7 @@
 <div class="container mx-auto px-6 py-8">
     
     <div class="mb-8 border-b border-gray-200 pb-4">
-        <h1 class="text-3xl font-bold text-[#44843c]">Espace Organisateur</h1>
+        <h1 class="text-3xl font-bold text-[#44843C]">Espace Organisateur</h1>
         <p class="text-gray-600 mt-2">Gérez ici les épreuves (courses) des raids dont vous êtes responsable.</p>
     </div>
 

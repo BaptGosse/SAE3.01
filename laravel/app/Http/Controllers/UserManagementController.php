@@ -111,10 +111,97 @@ class UserManagementController extends Controller
             ->with('success', "Les informations de {$user->user_firstname} {$user->user_name} ont été mises à jour avec succès.");
     }
 
-    public function destroy(string $userId)
+    public function checkResponsibilities(string $userId)
+    {
+        $user = User::with(['ownedClubs', 'organizedRaids', 'managedRaces'])->findOrFail($userId);
+
+        $responsibilities = [];
+
+        // Vérifier les clubs
+        foreach ($user->ownedClubs as $club) {
+            $responsibilities[] = [
+                'type' => 'club',
+                'id' => $club->club_id,
+                'name' => $club->club_name,
+            ];
+        }
+
+        // Vérifier les raids
+        foreach ($user->organizedRaids as $raid) {
+            $responsibilities[] = [
+                'type' => 'raid',
+                'id' => $raid->raid_id,
+                'name' => $raid->raid_name,
+            ];
+        }
+
+        // Vérifier les courses
+        foreach ($user->managedRaces as $race) {
+            $responsibilities[] = [
+                'type' => 'race',
+                'id' => $race->race_id,
+                'name' => $race->race_name,
+            ];
+        }
+
+        // Récupérer tous les utilisateurs disponibles (sauf celui à supprimer)
+        $availableUsers = User::where('user_id', '!=', $userId)
+            ->select('user_id', 'user_firstname', 'user_name')
+            ->orderBy('user_firstname')
+            ->get();
+
+        return response()->json([
+            'hasResponsibilities' => count($responsibilities) > 0,
+            'responsibilities' => $responsibilities,
+            'availableUsers' => $availableUsers,
+        ]);
+    }
+
+    public function destroy(Request $request, string $userId)
     {
         $user = User::findOrFail($userId);
         $userName = $user->user_firstname.' '.$user->user_name;
+
+        // Vérifier si des remplacements sont fournis
+        if ($request->has('replacements')) {
+            $replacements = json_decode($request->input('replacements'), true);
+
+            foreach ($replacements as $replacement) {
+                $replacementUser = User::findOrFail($replacement['replacement_user_id']);
+
+                if ($replacement['type'] === 'club') {
+                    // Transférer la propriété du club
+                    $club = Club::findOrFail($replacement['id']);
+                    $club->user_id = $replacement['replacement_user_id'];
+                    $club->save();
+
+                    // Attribuer le rôle de responsable de club si nécessaire
+                    if (! $replacementUser->hasRole(2)) {
+                        $replacementUser->roles()->attach(2);
+                    }
+                } elseif ($replacement['type'] === 'raid') {
+                    // Transférer l'organisation du raid
+                    $raid = \App\Models\Raid::findOrFail($replacement['id']);
+                    $raid->user_id = $replacement['replacement_user_id'];
+                    $raid->save();
+
+                    // Attribuer le rôle d'organisateur de raid si nécessaire
+                    if (! $replacementUser->hasRole(3)) {
+                        $replacementUser->roles()->attach(3);
+                    }
+                } elseif ($replacement['type'] === 'race') {
+                    // Transférer la gestion de la course
+                    $race = \App\Models\Race::findOrFail($replacement['id']);
+                    $race->user_id = $replacement['replacement_user_id'];
+                    $race->save();
+
+                    // Attribuer le rôle de responsable de course si nécessaire
+                    if (! $replacementUser->hasRole(4)) {
+                        $replacementUser->roles()->attach(4);
+                    }
+                }
+            }
+        }
 
         $user->delete();
 

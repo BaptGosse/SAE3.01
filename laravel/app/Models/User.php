@@ -122,6 +122,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get raids organized by this user.
+     */
+    public function organizedRaids(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Raid::class, 'user_id', 'user_id');
+    }
+
+    /**
      * Get races managed by this user.
      */
     public function managedRaces(): \Illuminate\Database\Eloquent\Relations\HasMany

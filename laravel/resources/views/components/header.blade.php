@@ -1,4 +1,4 @@
-<header class="bg-[#44843c] flex justify-between items-center px-8 py-3 shadow-md">
+<header class="bg-[#44843C] flex justify-between items-center px-8 py-3 shadow-md">
     <div class="flex items-center">
         <a href="{{ route('home') }}">
             <img src="{{ asset('images/logo.png') }}" alt="Logo" class="h-12">
@@ -43,8 +43,18 @@
 
             @if(auth()->check() && auth()->user()->isClubManager())
                 <a href="{{ route('club.members.index') }}"
-                   class="text-white font-medium hover:underline border-l border-white/30 pl-6"">
+                   class="text-white font-medium hover:underline border-l border-white/30 pl-6">
                     Gestion du club
+                </a>
+            @endif
+
+            @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.dashboard') }}"
+                   class="text-white font-medium hover:underline border-l border-white/30 pl-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                    </svg>
+                    Administration
                 </a>
             @endif
 

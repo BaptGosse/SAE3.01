@@ -112,7 +112,7 @@
                                    @input.debounce.300ms="searchUsers()"
                                    @focus="if (searchQuery.length >= 2) searchUsers()"
                                    placeholder="Nom, prénom ou email"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]"
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]"
                                    :readonly="selectedUser !== null">
 
                             <!-- Bouton pour effacer la sélection -->
@@ -145,7 +145,7 @@
 
                             <!-- Loading indicator -->
                             <div x-show="isSearching" class="absolute right-3 top-9">
-                                <svg class="animate-spin h-5 w-5 text-[#3c883c]" fill="none" viewBox="0 0 24 24">
+                                <svg class="animate-spin h-5 w-5 text-[#44843C]" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
@@ -162,7 +162,7 @@
                                    x-model="pps"
                                    placeholder="PABC123EFG4"
                                    pattern="^P[A-Z]{3}\d{3}[A-Z]{3}\d$"
-                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c]">
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C]">
                             <p class="text-xs text-gray-500 mt-1">Le membre pourra ajouter son PPS plus tard si nécessaire</p>
                         </div>
 
@@ -170,7 +170,7 @@
                         <div>
                             <button type="submit"
                                     :disabled="!selectedUser"
-                                    class="w-full px-6 py-3 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] font-medium transition disabled:bg-gray-300 disabled:cursor-not-allowed">
+                                    class="w-full px-6 py-3 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium transition disabled:bg-gray-300 disabled:cursor-not-allowed">
                                 Ajouter ce membre à l'équipe
                             </button>
                         </div>
@@ -235,7 +235,7 @@
                 @if($team->participants->count() > 0)
                     <div class="space-y-3">
                         @foreach($team->participants as $participant)
-                            <div class="bg-gray-50 border border-gray-200 px-4 py-3 rounded-lg hover:border-[#3c883c] transition">
+                            <div class="bg-gray-50 border border-gray-200 px-4 py-3 rounded-lg hover:border-[#44843C] transition">
                                 <div class="flex items-center justify-between mb-2">
                                     <div class="flex-1">
                                         <div class="flex items-center gap-2 mb-1">
@@ -283,11 +283,11 @@
                                                        value="{{ $participant->user_medical_doc_path }}"
                                                        placeholder="PABC123EFG4"
                                                        pattern="^P[A-Z]{3}\d{3}[A-Z]{3}\d$"
-                                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] text-sm"
+                                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843C] focus:border-[#44843C] text-sm"
                                                        required>
                                                 <p class="text-xs text-gray-500 mt-1">En tant que capitaine, vous pouvez {{ $participant->user_medical_doc_path ? 'modifier' : 'ajouter' }} le PPS de ce membre</p>
                                             </div>
-                                            <button type="submit" class="px-4 py-2 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] text-sm font-medium whitespace-nowrap">
+                                            <button type="submit" class="px-4 py-2 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] text-sm font-medium whitespace-nowrap">
                                                 {{ $participant->user_medical_doc_path ? 'Mettre à jour' : 'Ajouter PPS' }}
                                             </button>
                                         </form>
@@ -308,7 +308,7 @@
 
             <!-- Actions -->
             <div class="mt-6 flex gap-4">
-                <a href="{{ route('teams.index') }}" class="px-6 py-3 bg-[#3c883c] text-white rounded-lg hover:bg-[#2d6b2d] font-medium transition inline-flex items-center gap-2">
+                <a href="{{ route('teams.index') }}" class="px-6 py-3 bg-[#44843C] text-white rounded-lg hover:bg-[#2D5C28] font-medium transition inline-flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                     </svg>

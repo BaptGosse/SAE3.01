@@ -14,7 +14,7 @@
             padding: 20px;
         }
         .header {
-            background-color: #3c883c;
+            background-color: #44843C;
             color: white;
             padding: 20px;
             text-align: center;
@@ -27,7 +27,7 @@
         }
         .button {
             display: inline-block;
-            background-color: #3c883c;
+            background-color: #44843C;
             color: white;
             padding: 12px 30px;
             text-decoration: none;
@@ -43,13 +43,13 @@
         }
         .info-box {
             background-color: white;
-            border-left: 4px solid #3c883c;
+            border-left: 4px solid #44843C;
             padding: 15px;
             margin: 20px 0;
         }
         .warning-box {
-            background-color: #fef3c7;
-            border-left: 4px solid #f59e0b;
+            background-color: #FBC02D;
+            border-left: 4px solid #FBC02D;
             padding: 15px;
             margin: 20px 0;
         }
@@ -74,12 +74,12 @@
 
         @if($needsPps)
             <div class="warning-box">
-                <p style="margin: 5px 0; font-weight: bold; color: #92400e;">⚠️ Action requise : Certificat médical manquant</p>
-                <p style="margin: 10px 0; color: #92400e;">
+                <p style="margin: 5px 0; font-weight: bold; color: #FBC02D;">⚠️ Action requise : Certificat médical manquant</p>
+                <p style="margin: 10px 0; color: #FBC02D;">
                     Vous n'avez pas de licence et votre numéro PPS (certificat médical) n'est pas enregistré.
                     Vous devez l'ajouter avant de pouvoir participer à la course.
                 </p>
-                <p style="margin: 5px 0; color: #92400e;">
+                <p style="margin: 5px 0; color: #FBC02D;">
                     Format du PPS : <strong>PABC123EFG4</strong> (P + 3 lettres + 3 chiffres + 3 lettres + 1 chiffre)
                 </p>
             </div>

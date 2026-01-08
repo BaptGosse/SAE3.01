@@ -8,7 +8,7 @@
     <style>
         body { background-color: #f3f4f6; } 
         .card { background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .btn-brown { background-color: #3d2b1f; color: white; }
+        .btn-brown { background-color: #5D4037; color: white; }
         /* Style pour la liste de suggestions */
         .suggestions-list {
             position: absolute;
@@ -31,7 +31,7 @@
 
     <main class="flex-grow flex flex-col items-center py-10 px-4">
         
-        <h1 class="text-4xl font-bold text-[#44843c] mb-8">Création de votre course</h1>
+        <h1 class="text-4xl font-bold text-[#44843C] mb-8">Création de votre course</h1>
 
         <div class="card w-full max-w-2xl p-8 mb-10">
             <form action="{{ route('race.store') }}" method="POST" class="space-y-4" autocomplete="off">
