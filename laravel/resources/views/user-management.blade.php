@@ -1,43 +1,48 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container mx-auto px-6 py-8">
+<div class="flex min-h-screen bg-white relative">
 
-    {{-- Header --}}
-    <div class="mb-8">
-        <div class="flex items-center gap-3 mb-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-800">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            <h1 class="text-3xl font-bold text-gray-900">Gestion des Utilisateurs</h1>
+    {{-- Sidebar left --}}
+    <aside class="w-72 bg-[#FDF8F6] border-r border-gray-200 flex flex-col sticky top-16 h-[calc(100vh-64px)] shadow-sm z-10 hidden md:flex">
+        <div class="p-6 flex-1 overflow-y-auto">
+            <div class="bg-[#44843C] text-white p-4 rounded-xl font-bold text-center text-lg shadow-lg mb-10 tracking-tight">
+                Dashboard Admin
+            </div>
+
+            <nav class="space-y-2">
+                <a href="{{ route('admin.dashboard', ['section' => 'clubs']) }}"
+                    class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all text-gray-600 hover:bg-[#E8F5E9] hover:text-[#44843C]">
+                    <span class="text-xl"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></span> Gestion des Clubs
+                </a>
+
+                <a href="{{ route('admin.users-management') }}"
+                    class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all bg-[#44843C] text-white font-bold shadow-md">
+                    <span class="text-xl"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-icon lucide-user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Gestion Utilisateurs
+                </a>
+            </nav>
         </div>
-        <p class="text-gray-600">Administration des utilisateurs et de leurs informations</p>
-    </div>
+    </aside>
 
-    {{-- Messages de succès --}}
+    {{-- Content right --}}
+    <main class="flex-1 p-12 bg-white">
+        {{-- Header --}}
+        <div class="mb-10">
+            <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight">Gestion des Utilisateurs</h1>
+            <p class="text-gray-600 mt-2">Administration des utilisateurs et de leurs informations</p>
+        </div>
+
+        {{-- Conteneur des notifications toast --}}
+    <div id="toast-container" class="fixed top-6 right-6 z-[9999] space-y-4"></div>
+
+    {{-- Messages de succès (affichés comme toast) --}}
     @if(session('success'))
-        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #E8F5E9; border-color: #44843C; color: #2E7D32;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                <polyline points="22 4 12 14.01 9 11.01"/>
-            </svg>
-            {{ session('success') }}
-        </div>
+        <div id="success-notification" class="hidden">{{ session('success') }}</div>
     @endif
 
-    {{-- Messages d'erreur --}}
+    {{-- Messages d'erreur (affichés comme toast) --}}
     @if(session('error'))
-        <div class="border px-4 py-3 rounded mb-6 flex items-center gap-2" style="background-color: #FFEBEE; border-color: #D32F2F; color: #C62828;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="15" x2="9" y1="9" y2="15"/>
-                <line x1="9" x2="15" y1="9" y2="15"/>
-            </svg>
-            {{ session('error') }}
-        </div>
+        <div id="error-notification" class="hidden">{{ session('error') }}</div>
     @endif
 
     {{-- Statistiques rapides --}}
@@ -359,7 +364,7 @@
                                                 <dd class="font-medium text-gray-900">{{ $user->teams->count() }}</dd>
                                             </div>
                                             <div class="flex justify-between">
-                                                <dt class="text-gray-600">Équipes capitaine :</dt>
+                                                <dt class="text-gray-600">Équipes repsonsable :</dt>
                                                 <dd class="font-medium text-gray-900">{{ $user->captainedTeams->count() }}</dd>
                                             </div>
                                         </dl>
@@ -393,6 +398,18 @@
                                                                 </span>
                                                             </div>
                                                         @endif
+                                                        <div class="text-xs flex items-center gap-2 mt-2">
+                                                            <span class="text-gray-500">Statut :</span>
+                                                            @if($club->pivot->validated_status == 1)
+                                                                <span class="px-2 py-1 rounded font-medium" style="background-color: #E8F5E9; color: #44843C;">
+                                                                    ✓ Validé
+                                                                </span>
+                                                            @else
+                                                                <span class="px-2 py-1 rounded font-medium" style="background-color: #FFF9E5; color: #F57C00;">
+                                                                    ⏳ En attente de validation
+                                                                </span>
+                                                            @endif
+                                                        </div>
                                                     </div>
                                                 @endforeach
                                             </div>
@@ -409,7 +426,7 @@
 
                                         @if($user->ownedClubs->count() > 0)
                                             <div class="mt-4 pt-4 border-t border-gray-200">
-                                                <p class="text-xs font-bold text-gray-700 mb-2">Clubs dont il est propriétaire :</p>
+                                                <p class="text-xs font-bold text-gray-700 mb-2">Clubs dont il est le responsable :</p>
                                                 <div class="space-y-2">
                                                     @foreach($user->ownedClubs as $ownedClub)
                                                         <div class="text-xs px-3 py-2 rounded" style="background-color: #FBC02D; color: #5D4037;">
@@ -430,7 +447,7 @@
     </div>
 
     {{-- Modal de modification d'utilisateur --}}
-    <div id="editModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeEditModal()">
+    <div id="editModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onclick="closeEditModal()">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white">
                 <div class="flex items-center gap-3">
@@ -474,8 +491,10 @@
 
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-2">Téléphone</label>
-                        <input type="text" name="user_phone" id="edit_user_phone"
-                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                        <input type="tel" name="user_phone" id="edit_user_phone" maxlength="10" pattern="0[0-9]{9}"
+                            class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500"
+                            placeholder="Ex: 0612345678">
+                        <p class="text-xs text-gray-500 mt-1">10 chiffres, doit commencer par 0</p>
                     </div>
 
                     <div>
@@ -522,15 +541,69 @@
                                     class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
                                 <p class="text-xs text-gray-500 mt-1">Laissez vide si non applicable</p>
                             </div>
-                            <div>
-                                <label class="block text-sm font-bold text-gray-700 mb-2">
-                                    Numéro de Licence
-                                    <span class="text-xs font-normal text-gray-500">(Club principal)</span>
-                                </label>
-                                <input type="text" name="memb_license_number" id="edit_memb_license_number"
-                                    placeholder="Ex: 123456"
-                                    class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
-                                <p class="text-xs text-gray-500 mt-1">Sera associé au premier club de l'utilisateur</p>
+                        </div>
+                    </div>
+
+                    {{-- Section de gestion des clubs --}}
+                    <div class="border-t border-gray-200 pt-6 mt-2">
+                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            Gestion des Clubs
+                        </h4>
+
+                        <div id="userClubsList" class="space-y-3 mb-4">
+                            {{-- Les clubs seront chargés dynamiquement ici --}}
+                        </div>
+
+                        <button type="button" onclick="showAddClubForm()"
+                            class="w-full px-4 py-3 border-2 rounded-lg font-bold transition flex items-center justify-center gap-2"
+                            style="border-color: #44843C; color: #44843C; hover:background-color: #F1F8E9;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 12h14"/>
+                                <path d="M12 5v14"/>
+                            </svg>
+                            Ajouter un club
+                        </button>
+
+                        {{-- Formulaire d'ajout de club (caché par défaut) --}}
+                        <div id="addClubForm" class="hidden mt-4 p-4 border-2 border-gray-200 rounded-lg" style="background-color: #F9F9F9;">
+                            <h5 class="font-bold text-gray-900 mb-3">Ajouter un nouveau club</h5>
+
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionner un club *</label>
+                                    <select id="new_club_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none">
+                                        <option value="">-- Sélectionner un club --</option>
+                                        @foreach($clubs as $club)
+                                            <option value="{{ $club->club_id }}">{{ $club->club_name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Numéro de Licence *</label>
+                                    <input type="text" id="edit_memb_license_number"
+                                        placeholder="Ex: 123456"
+                                        class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
+                                    <p class="text-xs text-gray-500 mt-1">Le numéro de licence sera associé à ce club</p>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="hideAddClubForm()"
+                                        class="flex-1 px-3 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
+                                        Annuler
+                                    </button>
+                                    <button type="button" onclick="addClubToUser()"
+                                        class="flex-1 px-3 py-2 text-white rounded-lg font-bold hover:opacity-90 transition"
+                                        style="background-color: #44843C;">
+                                        Ajouter
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -552,7 +625,7 @@
     </div>
 
     {{-- Modal de gestion des rôles --}}
-    <div id="roleModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick="closeRoleModal()">
+    <div id="roleModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onclick="closeRoleModal()">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between p-6 border-b border-gray-200">
                 <div class="flex items-center gap-3">
@@ -585,20 +658,62 @@
 
                     <div class="space-y-3">
                         @foreach($roles as $role)
-                            <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
-                                <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
-                                    class="w-5 h-5 border-gray-300 rounded focus:ring-2"
-                                    style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @elseif($role->role_id === 3) #5D4037 @elseif($role->role_id === 4) #1976D2 @else #44843C @endif;">
-                                <div class="flex-1">
-                                    <div class="flex items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                            style="color: @if($role->role_id === 1) #D32F2F @elseif($role->role_id === 2) #FBC02D @elseif($role->role_id === 3) #5D4037 @elseif($role->role_id === 4) #1976D2 @else #44843C @endif;">
-                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                                        </svg>
-                                        <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                            @if(in_array($role->role_id, [1, 2, 5]))
+                            @if($role->role_id === 2)
+                                {{-- Role Responsable de Club avec sélection de club --}}
+                                <div class="border-2 border-gray-200 rounded-lg p-4 hover:border-gray-400 transition hover:shadow-sm">
+                                    <label class="flex items-center gap-3 cursor-pointer">
+                                        <input type="checkbox" name="roles[]" value="{{ $role->role_id }}" id="role_club_manager"
+                                            class="w-5 h-5 border-gray-300 rounded focus:ring-2"
+                                            style="color: #FBC02D;"
+                                            onchange="toggleClubManagerOptions()">
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                                </svg>
+                                                <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <div id="club_manager_options" class="hidden mt-4 pl-8 space-y-3">
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionnez le club à gérer :</label>
+                                            <select id="selected_club_id" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500" onchange="checkClubManager()">
+                                                <option value="">-- Sélectionner un club --</option>
+                                                @foreach($clubs as $club)
+                                                    <option value="{{ $club->club_id }}" data-owner-id="{{ $club->user_id }}" data-owner-name="{{ $club->owner ? $club->owner->user_firstname . ' ' . $club->owner->user_name : 'Aucun' }}">
+                                                        {{ $club->club_name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div id="club_replacement_info" class="hidden p-3 rounded-lg" style="background-color: #FFF9E5; border: 2px solid #FBC02D;">
+                                            <p class="text-sm font-bold text-gray-900 mb-1">⚠️ Remplacement de responsable</p>
+                                            <p class="text-xs text-gray-700">
+                                                Le responsable actuel <strong id="current_owner_name"></strong> perdra son rôle de responsable et deviendra membre du club.
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
-                            </label>
+                            @else
+                                {{-- Autres rôles --}}
+                                <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
+                                    <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
+                                        class="w-5 h-5 border-gray-300 rounded focus:ring-2"
+                                        style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                            </svg>
+                                            <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            @endif
+                            @endif
                         @endforeach
                     </div>
                 </div>
@@ -608,7 +723,7 @@
                         class="flex-1 px-4 py-3 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
                         Annuler
                     </button>
-                    <button type="submit"
+                    <button type="button" onclick="submitRoleForm()"
                         class="flex-1 px-4 py-3 text-white rounded-lg font-bold hover:opacity-90 transition"
                         style="background-color: #44843C;">
                         Enregistrer
@@ -624,16 +739,213 @@
         @method('DELETE')
     </form>
 
-    {{-- Bouton retour --}}
-    <div class="mt-8">
-        <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m12 19-7-7 7-7"/>
-                <path d="M19 12H5"/>
-            </svg>
-            Retour à l'accueil
-        </a>
+    {{-- Modal de confirmation de suppression --}}
+    <div id="confirmDeleteModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmDeleteModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all" onclick="event.stopPropagation()">
+            {{-- Header --}}
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFEBEE;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #D32F2F;">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" x2="12" y1="9" y2="13"/>
+                            <line x1="12" x2="12.01" y1="17" y2="17"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900">Confirmer la suppression</h3>
+                        <p class="text-sm text-gray-500 mt-1">Cette action est irréversible</p>
+                    </div>
+                    <button onclick="closeConfirmDeleteModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body --}}
+            <div class="p-6">
+                <p class="text-gray-700 leading-relaxed">
+                    Êtes-vous sûr de vouloir supprimer le compte de <span id="confirmDeleteUserName" class="font-bold text-gray-900"></span> ?
+                </p>
+                <div class="mt-4 p-4 rounded-lg" style="background-color: #FFF9E5; border-left: 4px solid #FBC02D;">
+                    <p class="text-sm" style="color: #F57C00;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                        Toutes les données associées à cet utilisateur seront définitivement supprimées.
+                    </p>
+                </div>
+            </div>
+
+            {{-- Footer --}}
+            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
+                <button type="button" onclick="closeConfirmDeleteModal()"
+                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeDelete()"
+                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                    style="background-color: #D32F2F;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                    Supprimer
+                </button>
+            </div>
+        </div>
     </div>
+
+    {{-- Modal de remplacement de responsable --}}
+<div id="replacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeReplacementModal()">
+    
+    {{-- AJOUT ICI : max-h-[90vh] pour limiter la hauteur et flex flex-col pour la structure --}}
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+        
+        {{-- Header (Reste fixe en haut) --}}
+        <div class="p-6 border-b border-gray-100 flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-xl font-bold text-gray-900">Désigner un remplaçant</h3>
+                    <p class="text-sm text-gray-500 mt-1">Cet utilisateur a des responsabilités</p>
+                </div>
+                <button onclick="closeReplacementModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" x2="6" y1="6" y2="18"/>
+                        <line x1="6" x2="18" y1="6" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        {{-- Body (C'est ICI que ça scroll) --}}
+        {{-- AJOUT ICI : overflow-y-auto pour scroller si le contenu dépasse --}}
+        <div class="p-6 overflow-y-auto">
+            <p class="text-gray-700 leading-relaxed mb-4">
+                <span id="replacementUserName" class="font-bold text-gray-900"></span> est responsable de :
+            </p>
+
+            <div id="responsibilitiesList" class="space-y-3 mb-6">
+                {{-- Les responsabilités seront listées ici dynamiquement --}}
+            </div>
+
+            <div class="mt-6 p-4 rounded-lg border-2 border-yellow-200" style="background-color: #FFF9E5;">
+                <p class="text-sm font-medium text-gray-900 mb-3">Sélectionnez un remplaçant pour chaque responsabilité :</p>
+
+                <div id="replacementSelectors" class="space-y-4">
+                    {{-- Les sélecteurs de remplacement seront ajoutés ici --}}
+                </div>
+            </div>
+
+            <div class="mt-4 p-4 rounded-lg" style="background-color: #FFEBEE; border-left: 4px solid #D32F2F;">
+                <p class="text-sm" style="color: #C62828;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" x2="12" y1="8" y2="12"/>
+                        <line x1="12" x2="12.01" y1="16" y2="16"/>
+                    </svg>
+                    Les remplaçants recevront automatiquement les rôles correspondants.
+                </p>
+            </div>
+        </div>
+
+        {{-- Footer (Reste fixe en bas) --}}
+        <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3 flex-shrink-0">
+            <button type="button" onclick="closeReplacementModal()"
+                class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                Annuler
+            </button>
+            <button type="button" onclick="executeDeleteWithReplacement()"
+                class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                style="background-color: #D32F2F;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+                Confirmer et supprimer
+            </button>
+        </div>
+    </div>
+</div>
+
+    {{-- Modal de confirmation de suppression de club --}}
+    <div id="confirmRemoveClubModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmRemoveClubModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all" onclick="event.stopPropagation()">
+            {{-- Header --}}
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900">Retirer du club</h3>
+                        <p class="text-sm text-gray-500 mt-1">Confirmer l'action</p>
+                    </div>
+                    <button onclick="closeConfirmRemoveClubModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body --}}
+            <div class="p-6">
+                <p class="text-gray-700 leading-relaxed">
+                    Êtes-vous sûr de vouloir retirer cet utilisateur du club <span id="confirmRemoveClubName" class="font-bold text-gray-900"></span> ?
+                </p>
+            </div>
+
+            {{-- Footer --}}
+            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
+                <button type="button" onclick="closeConfirmRemoveClubModal()"
+                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeRemoveClub()"
+                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                    style="background-color: #D32F2F;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    </svg>
+                    Retirer
+                </button>
+            </div>
+        </div>
+    </div>
+
+        {{-- Bouton retour --}}
+        <div class="mt-8">
+            <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 19-7-7 7-7"/>
+                    <path d="M19 12H5"/>
+                </svg>
+                Retour à l'accueil
+            </a>
+        </div>
+    </main>
 </div>
 
 <script>
@@ -671,8 +983,25 @@ function sortTable(columnIndex) {
                 bValue = b.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
                 break;
             case 4:
-                aValue = a.cells[columnIndex].textContent.trim();
-                bValue = b.cells[columnIndex].textContent.trim();
+                // Tri par hiérarchie de rôles
+                const roleHierarchy = {
+                    'Administrateur': 1,
+                    'Responsable Club': 2,
+                    'Responsable Raid': 3,
+                    'Responsable Course': 4,
+                    'Coureur': 5
+                };
+
+                const aRoles = Array.from(a.cells[columnIndex].querySelectorAll('span.inline-flex')).map(span => span.textContent.trim());
+                const bRoles = Array.from(b.cells[columnIndex].querySelectorAll('span.inline-flex')).map(span => span.textContent.trim());
+
+                // Récupérer le rôle le plus élevé (plus petit nombre)
+                aValue = Math.min(...aRoles.map(role => roleHierarchy[role] || 999));
+                bValue = Math.min(...bRoles.map(role => roleHierarchy[role] || 999));
+
+                // Si aucun rôle, mettre à la fin
+                if (aRoles.length === 0) aValue = 999;
+                if (bRoles.length === 0) bValue = 999;
                 break;
             default:
                 aValue = a.cells[columnIndex].textContent.trim();
@@ -718,20 +1047,17 @@ function openEditModal(userId) {
             document.getElementById('edit_user_country').value = data.user.user_country || '';
             document.getElementById('edit_user_medical_doc_path').value = data.user.user_medical_doc_path || '';
 
-            // Charger le numéro de licence du premier club
-            if (data.user.clubs && data.user.clubs.length > 0) {
-                const firstClub = data.user.clubs[0];
-                document.getElementById('edit_memb_license_number').value = firstClub.pivot.memb_license_number || '';
-            } else {
-                document.getElementById('edit_memb_license_number').value = '';
-            }
+            // Charger la liste des clubs de l'utilisateur
+            loadUserClubs(data.user);
 
             document.getElementById('editModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
         });
 }
 
 function closeEditModal() {
     document.getElementById('editModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
 }
 
 function openRoleModal(userId, userName, currentRoles) {
@@ -750,24 +1076,406 @@ function openRoleModal(userId, userName, currentRoles) {
     });
 
     modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
 }
 
 function closeRoleModal() {
     document.getElementById('roleModal').classList.add('hidden');
+    // Reset club manager options
+    document.getElementById('club_manager_options').classList.add('hidden');
+    document.getElementById('club_replacement_info').classList.add('hidden');
+    document.getElementById('selected_club_id').value = '';
+    document.body.style.overflow = 'auto';
 }
 
-function confirmDelete(userId, userName) {
-    if (confirm(`Êtes-vous sûr de vouloir supprimer le compte de ${userName} ?\n\nCette action est irréversible.`)) {
-        const form = document.getElementById('deleteForm');
-        form.action = `/admin/users/${userId}`;
-        form.submit();
+// Gestion du rôle de responsable de club
+function toggleClubManagerOptions() {
+    const checkbox = document.getElementById('role_club_manager');
+    const options = document.getElementById('club_manager_options');
+
+    if (checkbox.checked) {
+        options.classList.remove('hidden');
+    } else {
+        options.classList.add('hidden');
+        document.getElementById('club_replacement_info').classList.add('hidden');
+        document.getElementById('selected_club_id').value = '';
     }
+}
+
+function checkClubManager() {
+    const select = document.getElementById('selected_club_id');
+    const selectedOption = select.options[select.selectedIndex];
+    const replacementInfo = document.getElementById('club_replacement_info');
+    const currentOwnerName = document.getElementById('current_owner_name');
+
+    if (selectedOption.value && selectedOption.dataset.ownerId) {
+        currentOwnerName.textContent = selectedOption.dataset.ownerName;
+        replacementInfo.classList.remove('hidden');
+    } else {
+        replacementInfo.classList.add('hidden');
+    }
+}
+
+function submitRoleForm() {
+    const form = document.getElementById('roleForm');
+    const clubManagerCheckbox = document.getElementById('role_club_manager');
+    const clubSelect = document.getElementById('selected_club_id');
+
+    // Si le rôle de responsable de club est coché, vérifier qu'un club est sélectionné
+    if (clubManagerCheckbox && clubManagerCheckbox.checked) {
+        if (!clubSelect.value) {
+            showToast('Veuillez sélectionner un club pour le rôle de responsable de club.', 'error');
+            return;
+        }
+
+        // Ajouter le club_id au formulaire
+        const clubIdInput = document.createElement('input');
+        clubIdInput.type = 'hidden';
+        clubIdInput.name = 'club_id';
+        clubIdInput.value = clubSelect.value;
+        form.appendChild(clubIdInput);
+    }
+
+    form.submit();
+}
+
+// Charger la liste des clubs de l'utilisateur
+let currentUserId = null;
+
+function loadUserClubs(user) {
+    currentUserId = user.user_id;
+    const clubsList = document.getElementById('userClubsList');
+
+    if (!user.clubs || user.clubs.length === 0) {
+        clubsList.innerHTML = `
+            <div class="text-center py-4 text-gray-500 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 opacity-50">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="m15 9-6 6"/>
+                    <path d="m9 9 6 6"/>
+                </svg>
+                Aucun club associé
+            </div>
+        `;
+        return;
+    }
+
+    clubsList.innerHTML = user.clubs.map(club => `
+        <div class="flex items-center justify-between p-3 border-2 border-gray-200 rounded-lg bg-white">
+            <div class="flex-1">
+                <div class="font-bold text-gray-900">${club.club_name}</div>
+            </div>
+            <button type="button" onclick="confirmRemoveClub(${club.club_id}, '${club.club_name}')"
+                class="px-3 py-2 text-white rounded-lg text-sm font-bold hover:opacity-90 transition"
+                style="background-color: #D32F2F;"
+                title="Retirer du club">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                </svg>
+            </button>
+        </div>
+    `).join('');
+}
+
+// Afficher le formulaire d'ajout de club
+function showAddClubForm() {
+    document.getElementById('addClubForm').classList.remove('hidden');
+    document.getElementById('new_club_id').value = '';
+}
+
+// Masquer le formulaire d'ajout de club
+function hideAddClubForm() {
+    document.getElementById('addClubForm').classList.add('hidden');
+    // Réinitialiser les champs
+    document.getElementById('new_club_id').value = '';
+    document.getElementById('edit_memb_license_number').value = '';
+}
+
+// Ajouter un club à l'utilisateur
+function addClubToUser() {
+    const clubId = document.getElementById('new_club_id').value;
+    const license = document.getElementById('edit_memb_license_number').value;
+
+    if (!clubId) {
+        showToast('Veuillez sélectionner un club.', 'error');
+        return;
+    }
+
+    if (!license || license.trim() === '') {
+        showToast('Veuillez renseigner un numéro de licence.', 'error');
+        return;
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/admin/users/${currentUserId}/clubs`;
+
+    form.innerHTML = `
+        @csrf
+        <input type="hidden" name="club_id" value="${clubId}">
+        <input type="hidden" name="memb_license_number" value="${license}">
+    `;
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Variables globales pour les modales de confirmation
+let pendingDeleteUserId = null;
+let pendingRemoveClubId = null;
+
+// Confirmer la suppression d'un club
+function confirmRemoveClub(clubId, clubName) {
+    pendingRemoveClubId = clubId;
+    document.getElementById('confirmRemoveClubName').textContent = clubName;
+    document.getElementById('confirmRemoveClubModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeConfirmRemoveClubModal() {
+    document.getElementById('confirmRemoveClubModal').classList.add('hidden');
+    pendingRemoveClubId = null;
+    document.body.style.overflow = 'auto';
+}
+
+function executeRemoveClub() {
+    if (!pendingRemoveClubId) return;
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/admin/users/${currentUserId}/clubs/${pendingRemoveClubId}`;
+
+    form.innerHTML = `
+        @csrf
+        @method('DELETE')
+    `;
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+async function confirmDelete(userId, userName) {
+    pendingDeleteUserId = userId;
+
+    // Vérifier si l'utilisateur a des responsabilités
+    try {
+        const response = await fetch(`/admin/users/${userId}/check-responsibilities`);
+        const data = await response.json();
+
+        if (data.hasResponsibilities) {
+            // Afficher la modale de remplacement
+            showReplacementModal(userId, userName, data.responsibilities, data.usersByResponsibility);
+        } else {
+            // Afficher la modale de confirmation simple
+            document.getElementById('confirmDeleteUserName').textContent = userName;
+            document.getElementById('confirmDeleteModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    } catch (error) {
+        console.error('Erreur lors de la vérification des responsabilités:', error);
+        showToast('Une erreur est survenue lors de la vérification des responsabilités.', 'error');
+    }
+}
+
+// Gestion de la modale de remplacement
+let pendingReplacements = {};
+
+function showReplacementModal(userId, userName, responsibilities, usersByResponsibility) {
+    document.getElementById('replacementUserName').textContent = userName;
+
+    // Afficher la liste des responsabilités
+    const responsibilitiesList = document.getElementById('responsibilitiesList');
+    responsibilitiesList.innerHTML = responsibilities.map(resp => {
+        const icons = {
+            'club': '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;"><circle cx="12" cy="12" r="10"/></svg>',
+            'raid': '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>',
+            'race': '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+        };
+
+        return `
+            <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 border border-gray-200">
+                ${icons[resp.type]}
+                <div class="flex-1">
+                    <p class="font-bold text-gray-900">${resp.name}</p>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    // Créer les sélecteurs de remplacement
+    const replacementSelectors = document.getElementById('replacementSelectors');
+    replacementSelectors.innerHTML = responsibilities.map(resp => {
+        const responsibilityKey = `${resp.type}_${resp.id}`;
+        const availableUsers = usersByResponsibility[responsibilityKey] || [];
+
+        const typeLabels = {
+            'club': 'le club',
+            'raid': 'le raid',
+            'race': 'la course'
+        };
+
+        return `
+            <div class="bg-white p-4 rounded-lg border-2 border-gray-200">
+                <label class="block text-sm font-bold text-gray-700 mb-2">
+                    Remplaçant pour ${typeLabels[resp.type]} : <span class="text-gray-900">${resp.name}</span>
+                </label>
+                ${availableUsers.length > 0 ? `
+                    <select data-type="${resp.type}" data-id="${resp.id}" class="replacement-selector w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none" style="border-color: ${resp.type === 'club' ? '#FBC02D' : resp.type === 'raid' ? '#5D4037' : '#1976D2'};">
+                        <option value="">-- Sélectionner un utilisateur --</option>
+                        ${availableUsers.map(user => `
+                            <option value="${user.user_id}">${user.user_firstname} ${user.user_name}</option>
+                        `).join('')}
+                    </select>
+                ` : `
+                    <div class="w-full px-4 py-3 bg-red-50 border-2 border-red-200 rounded-lg text-red-700 text-sm">
+                        ⚠️ Aucun membre disponible pour ce ${typeLabels[resp.type]}
+                    </div>
+                `}
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('replacementModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeReplacementModal() {
+    document.getElementById('replacementModal').classList.add('hidden');
+    pendingReplacements = {};
+    document.body.style.overflow = 'auto';
+}
+
+function executeDeleteWithReplacement() {
+    // Récupérer tous les sélecteurs
+    const selectors = document.querySelectorAll('.replacement-selector');
+    const replacements = [];
+    let allSelected = true;
+
+    selectors.forEach(selector => {
+        const replacementUserId = selector.value;
+        if (!replacementUserId) {
+            allSelected = false;
+            return;
+        }
+
+        replacements.push({
+            type: selector.dataset.type,
+            id: selector.dataset.id,
+            replacement_user_id: replacementUserId
+        });
+    });
+
+    if (!allSelected) {
+        showToast('Veuillez sélectionner un remplaçant pour chaque responsabilité.', 'error');
+        return;
+    }
+
+    // Créer le formulaire avec les données de remplacement
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/admin/users/${pendingDeleteUserId}`;
+
+    form.innerHTML = `
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="replacements" value='${JSON.stringify(replacements)}'>
+    `;
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function closeConfirmDeleteModal() {
+    document.getElementById('confirmDeleteModal').classList.add('hidden');
+    pendingDeleteUserId = null;
+    document.body.style.overflow = 'auto';
+}
+
+function executeDelete() {
+    if (!pendingDeleteUserId) return;
+
+    const form = document.getElementById('deleteForm');
+    form.action = `/admin/users/${pendingDeleteUserId}`;
+    form.submit();
 }
 
 document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
         closeEditModal();
         closeRoleModal();
+        closeConfirmDeleteModal();
+        closeConfirmRemoveClubModal();
+        closeReplacementModal();
+    }
+});
+
+// Système de notifications toast
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+
+    const colors = {
+        success: { bg: '#E8F5E9', border: '#44843C', text: '#44843C', icon: '#44843C' },
+        error: { bg: '#FFEBEE', border: '#D32F2F', text: '#C62828', icon: '#D32F2F' }
+    };
+
+    const color = colors[type];
+
+    toast.className = 'transform transition-all duration-300 ease-in-out translate-x-full opacity-0';
+    toast.innerHTML = `
+        <div class="flex items-center gap-3 px-6 py-4 rounded-xl shadow-2xl backdrop-blur-sm border-l-4 min-w-[320px] max-w-md"
+             style="background: ${color.bg}; border-color: ${color.border}; color: ${color.text};">
+            <div class="flex-shrink-0">
+                ${type === 'success' ? `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: ${color.icon};">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                ` : `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: ${color.icon};">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" x2="9" y1="9" y2="15"/>
+                        <line x1="9" x2="15" y1="9" y2="15"/>
+                    </svg>
+                `}
+            </div>
+            <p class="flex-1 font-medium text-sm">${message}</p>
+            <button onclick="this.parentElement.parentElement.remove()" class="flex-shrink-0 hover:opacity-70 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" x2="6" y1="6" y2="18"/>
+                    <line x1="6" x2="18" y1="6" y2="18"/>
+                </svg>
+            </button>
+        </div>
+    `;
+
+    container.appendChild(toast);
+
+    // Animation d'entrée
+    setTimeout(() => {
+        toast.classList.remove('translate-x-full', 'opacity-0');
+    }, 10);
+
+    // Auto-suppression après 5 secondes
+    setTimeout(() => {
+        toast.classList.add('translate-x-full', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
+}
+
+// Afficher les notifications au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    const successNotif = document.getElementById('success-notification');
+    const errorNotif = document.getElementById('error-notification');
+
+    if (successNotif) {
+        showToast(successNotif.textContent, 'success');
+    }
+
+    if (errorNotif) {
+        showToast(errorNotif.textContent, 'error');
     }
 });
 </script>

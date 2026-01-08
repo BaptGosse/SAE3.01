@@ -180,39 +180,34 @@
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Contact et informations</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Contact --}}
+                {{-- Contact (readonly - provenant du club) --}}
                 <div class="md:col-span-2">
-                    <label for="raid_contact_info" class="block text-sm font-medium text-gray-700 mb-2">
-                        Contact (email ou téléphone) <span class="text-red-500">*</span>
+                    <label for="club_contact_info" class="block text-sm font-medium text-gray-700 mb-2">
+                        Contact (informations du club)
                     </label>
-                    <input type="text" 
-                           id="raid_contact_info" 
-                           name="raid_contact_info" 
-                           value="{{ old('raid_contact_info', $raid->raid_contact_info) }}"
-                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent @error('raid_contact_info') border-red-500 @enderror"
-                           maxlength="64"
-                           placeholder="contact@example.com ou 06 12 34 56 78"
-                           required>
-                    @error('raid_contact_info')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
+                    <input type="text"
+                           id="club_contact_info"
+                           value="{{ $club->club_contact_info ?? 'Non renseigné' }}"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                           readonly>
+                    <p class="text-gray-500 text-xs mt-1">
+                        Ces informations proviennent du club et peuvent être modifiées dans la gestion du club.
+                    </p>
                 </div>
 
-                {{-- Site web --}}
+                {{-- Site web (readonly - provenant du club) --}}
                 <div class="md:col-span-2">
-                    <label for="raid_website" class="block text-sm font-medium text-gray-700 mb-2">
-                        Site web
+                    <label for="club_website" class="block text-sm font-medium text-gray-700 mb-2">
+                        Site web (informations du club)
                     </label>
-                    <input type="url" 
-                           id="raid_website" 
-                           name="raid_website" 
-                           value="{{ old('raid_website', $raid->raid_website) }}"
-                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent @error('raid_website') border-red-500 @enderror"
-                           maxlength="255"
-                           placeholder="https://example.com">
-                    @error('raid_website')
-                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                    @enderror
+                    <input type="text"
+                           id="club_website"
+                           value="{{ $club->club_website ?? 'Non renseigné' }}"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                           readonly>
+                    <p class="text-gray-500 text-xs mt-1">
+                        Ces informations proviennent du club et peuvent être modifiées dans la gestion du club.
+                    </p>
                 </div>
 
                 {{-- Illustration --}}

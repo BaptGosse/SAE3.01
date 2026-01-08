@@ -31,7 +31,7 @@
                             required
                             autofocus
                             autocomplete="email"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('email') border-red-500 @enderror"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('email') border-red-500 @enderror"
                         >
                         @error('email')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -50,7 +50,7 @@
                                 name="password"
                                 required
                                 autocomplete="current-password"
-                                class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3c883c] focus:border-[#3c883c] @error('password') border-red-500 @enderror"
+                                class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] @error('password') border-red-500 @enderror"
                             >
                             <button
                                 type="button"
@@ -74,7 +74,7 @@
                             id="remember"
                             type="checkbox"
                             name="remember"
-                            class="w-4 h-4 text-[#3c883c] bg-gray-100 border-gray-300 rounded focus:ring-[#3c883c] focus:ring-2"
+                            class="w-4 h-4 text-[#44843c] bg-gray-100 border-gray-300 rounded focus:ring-[#44843c] focus:ring-2"
                         >
                         <label for="remember" class="ml-2 text-sm text-gray-700">
                             Se souvenir de moi
@@ -84,14 +84,14 @@
                     <div class="flex flex-col gap-4">
                         <button
                             type="submit"
-                            class="w-full bg-[#3c883c] text-white py-2 px-4 rounded-lg hover:bg-[#2d6b2d] focus:ring-4 focus:ring-[#3c883c]/50 font-medium transition"
+                            class="w-full bg-[#44843c] text-white py-2 px-4 rounded-lg hover:bg-[#2D5C28] focus:ring-4 focus:ring-[#44843c]/50 font-medium transition"
                         >
                             Se connecter
                         </button>
 
                         <p class="text-center text-sm text-gray-600">
                             Vous n'avez pas de compte ?
-                            <a href="{{ route('register') }}" class="text-[#3c883c] hover:text-[#2d6b2d] font-medium">
+                            <a href="{{ route('register') }}" class="text-[#44843c] hover:text-[#2D5C28] font-medium">
                                 S'inscrire
                             </a>
                         </p>

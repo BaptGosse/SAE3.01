@@ -14,7 +14,7 @@
             padding: 20px;
         }
         .header {
-            background-color: #3b82f6;
+            background-color: #1976D2;
             color: white;
             padding: 20px;
             text-align: center;
@@ -27,7 +27,7 @@
         }
         .button {
             display: inline-block;
-            background-color: #10b981;
+            background-color: #44843C;
             color: white;
             padding: 12px 30px;
             text-decoration: none;
@@ -43,7 +43,7 @@
         }
         .info-box {
             background-color: white;
-            border-left: 4px solid #3b82f6;
+            border-left: 4px solid #1976D2;
             padding: 15px;
             margin: 20px 0;
         }

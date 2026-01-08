@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(vendor/bin/pint:*)",
+      "Bash(find:*)",
+      "Bash(for file in resources/views/auth/login.blade.php resources/views/auth/register.blade.php resources/views/emails/team-participant-added.blade.php resources/views/race/signupRace.blade.php resources/views/team/create.blade.php resources/views/team/index.blade.php resources/views/team/show.blade.php)",
+      "Bash(do sed -i 's/#3c883c/#44843C/gi' \"$file\")",
+      "Bash(done)",
+      "Bash(do sed -i 's/#2d6b2d/#2D5C28/gi' \"$file\")",
+      "mcp__laravel-boost__database-schema",
+      "Bash(php artisan route:list:*)",
+      "Bash(php artisan:*)",
+      "mcp__laravel-boost__last-error",
+      "mcp__laravel-boost__database-query",
+      "Bash(curl:*)",
+      "Bash(npm run build)",
+      "Bash(pgrep:*)",
+      "Bash(kill:*)",
+      "Bash(test:*)",
+      "mcp__laravel-boost__get-absolute-url"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "laravel-boost"
+  ]
+}

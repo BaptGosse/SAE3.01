@@ -17,9 +17,6 @@
                     Prêt à relever un nouveau défi ce week-end ?
                 </p>
                 <div class="flex gap-4 justify-center md:justify-start">
-                    <a href="#" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
-                        Mon calendrier
-                    </a>
                     
                     @if(auth()->user()->isClubManager())
                         <a href="{{ route('raids.index') }}" class="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700 transition">
@@ -55,7 +52,7 @@
                         Votre portail dédié aux <span class="text-green-700">Sports Nature</span>
                     </h2>
                     <p class="text-lg text-white-600 leading-relaxed">
-                        Bienvenue sur la plateforme officielle d'inscription. Que vous soyez un orienteur débutant ou un raideur confirmé, trouvez facilement votre prochaine épreuve.
+                        Bienvenue sur la plateforme officielle d'inscription. Que vous soyez un orienteur débutant ou un raideur confirmé, trouvez facilement votre prochaine course.
                     </p>
                 </div>
             </div>
@@ -69,10 +66,21 @@
                     <label for="location" class="block text-sm font-bold text-gray-700 mb-1">Où (Ville, Lieu)</label>
                     <input type="text" name="location" id="location" value="{{ request('location') }}" placeholder="Ex: Caen, Clécy..." class="w-full border-gray-300 rounded-md shadow-sm p-2 focus:border-green-500 focus:ring focus:ring-green-200">
                 </div>
+                <div class="w-full md:w-48">
+                    <label for="min_age" class="block text-sm font-bold text-gray-700 mb-1">Âge minimum</label>
+                    <select name="min_age" id="min_age" class="w-full border-gray-300 rounded-md shadow-sm p-2 focus:border-green-500 focus:ring focus:ring-green-200">
+                        <option value="">Tous les âges</option>
+                        <option value="12" {{ request('min_age') == '12' ? 'selected' : '' }}>12 ans et +</option>
+                        <option value="14" {{ request('min_age') == '14' ? 'selected' : '' }}>14 ans et + (Mineurs)</option>
+                        <option value="16" {{ request('min_age') == '16' ? 'selected' : '' }}>16 ans et +</option>
+                        <option value="18" {{ request('min_age') == '18' ? 'selected' : '' }}>18 ans et + (Adultes)</option>
+                        <option value="21" {{ request('min_age') == '21' ? 'selected' : '' }}>21 ans et +</option>
+                    </select>
+                </div>
                 <button type="submit" class="bg-gray-800 text-white px-6 py-2.5 rounded-md font-bold hover:bg-black transition w-full md:w-auto">
                     Filtrer
                 </button>
-                @if(request()->has('location'))
+                @if(request()->has('location') || request()->has('min_age'))
                     <a href="{{ route('home') }}" class="text-gray-500 underline text-sm pb-3 hover:text-gray-800">Réinitialiser</a>
                 @endif
             </form>

@@ -7,7 +7,7 @@
     <main class="bg-[#f5f5f5] flex-1 flex flex-col items-center justify-center px-6 py-20">
         {{-- Title --}}
         <div class="mb-8 text-center">
-            <h1 class="text-[72px] font-bold text-[#3e2723] tracking-[-2.16px] leading-tight">
+            <h1 class="text-[72px] font-bold text-[#5D4037] tracking-[-2.16px] leading-tight">
                 Inscription à la course
             </h1>
             @if($race->race_max_team)
@@ -19,6 +19,32 @@
                         <span class="ml-2 px-3 py-1 bg-yellow-100 text-yellow-700 text-sm rounded-full font-medium">Bientôt complet</span>
                     @endif
                 </p>
+            @endif
+
+            {{-- Règles d'âge --}}
+            @if($race->race_min_age < 18 && ($race->race_limit_age || $race->race_major_age))
+                <div class="bg-blue-50 border-2 border-blue-500 rounded-lg p-4 mt-4 mx-auto max-w-2xl text-left">
+                    <p class="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Règles d'âge pour cette course
+                    </p>
+                    <div class="space-y-2 text-sm text-blue-800">
+                        <p class="mb-2"><strong>Âge minimum :</strong> {{ $race->race_min_age }} ans</p>
+                        <ul class="space-y-1 list-disc list-inside ml-2">
+                            @if($race->race_limit_age)
+                                <li><strong>{{ $race->race_min_age }}-{{ $race->race_limit_age }} ans :</strong> Un majeur (18 ans ou plus) est obligatoire dans l'équipe</li>
+                                @if($race->race_major_age)
+                                    <li><strong>{{ $race->race_limit_age }}-{{ $race->race_major_age }} ans :</strong> Majeur non obligatoire si tous les participants de cette tranche d'âge sont licenciés</li>
+                                    <li><strong>{{ $race->race_major_age }}+ ans :</strong> Participation libre sans restriction</li>
+                                @endif
+                            @elseif($race->race_major_age)
+                                <li><strong>{{ $race->race_major_age }}+ ans :</strong> Participation libre sans restriction</li>
+                            @endif
+                        </ul>
+                    </div>
+                </div>
             @endif
         </div>
 
@@ -38,7 +64,7 @@
                             <select 
                                 id="team_id" 
                                 name="team_id" 
-                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#328132] focus:border-transparent @error('team_id') border-red-500 @enderror"
+                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#44843C] focus:border-transparent @error('team_id') border-red-500 @enderror"
                                 required
                                 onchange="this.form.submit();"
                             >
@@ -69,7 +95,7 @@
                                                 type="checkbox" 
                                                 name="members[]" 
                                                 value="{{ $member->user_id }}"
-                                                class="w-5 h-5 text-[#328132] border-gray-300 rounded focus:ring-2 focus:ring-[#328132]"
+                                                class="w-5 h-5 text-[#44843C] border-gray-300 rounded focus:ring-2 focus:ring-[#44843C]"
                                                 {{ in_array($member->user_id, old('members', [])) ? 'checked' : '' }}
                                             >
                                             <span class="text-[#1e1e1e] text-base flex-1">
@@ -95,10 +121,10 @@
 
                             {{-- Submit Button --}}
                             <div>
-                                <button 
-                                    type="submit" 
-                                    class="w-full bg-[#3e2723] text-[#f5f5f5] text-[19.15px] font-normal py-[14.363px] px-4 rounded-lg hover:bg-[#2d1d19] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#3e2723] focus:ring-offset-2"
-                                    {{ $availableMembers->isEmpty() ? 'disabled' : '' }}
+                                <button
+                                    type="submit"
+                                    class="w-full bg-[#44843c] text-white text-[19.15px] font-normal py-[14.363px] px-4 rounded-lg hover:bg-[#2d5a27] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#44843c] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    @if($availableMembers->isEmpty()) disabled @endif
                                 >
                                     Inscrire l'équipe à la course
                                 </button>
@@ -157,6 +183,55 @@
                             <div class="text-center space-y-4">
                                 <h2 class="text-2xl font-bold text-gray-800">Comment souhaitez-vous participer ?</h2>
                                 <p class="text-gray-600">Choisissez votre mode de participation pour cette course</p>
+
+                                @if($isAlreadyParticipant)
+                                    <div class="bg-gradient-to-r from-orange-50 to-orange-100 border-2 border-orange-400 px-6 py-4 rounded-xl shadow-md">
+                                        <div class="flex items-start gap-4">
+                                            <div class="flex-shrink-0 bg-orange-400 rounded-full p-2">
+                                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                                </svg>
+                                            </div>
+                                            <div class="flex-1 text-left">
+                                                <p class="text-base text-orange-900 font-bold mb-2">⚠️ Vous participez déjà à cette course</p>
+                                                <div class="space-y-2 text-sm text-orange-800">
+                                                    <p>Vous êtes <strong>déjà inscrit en tant que participant</strong> dans une équipe pour cette course.</p>
+
+                                                    <div class="bg-white/60 rounded-lg p-3 mt-3 border border-orange-300">
+                                                        <p class="font-semibold text-orange-900 mb-2">Ce que vous pouvez faire :</p>
+                                                        <ul class="space-y-1 ml-4">
+                                                            <li class="flex items-start gap-2">
+                                                                <span class="text-green-600 font-bold">✓</span>
+                                                                <span>Créer de nouvelles équipes en tant que <strong>responsable d'équipe</strong></span>
+                                                            </li>
+                                                            <li class="flex items-start gap-2">
+                                                                <span class="text-green-600 font-bold">✓</span>
+                                                                <span>Gérer et inviter des membres dans ces équipes</span>
+                                                            </li>
+                                                        </ul>
+
+                                                        <p class="font-semibold text-orange-900 mb-2 mt-3">Ce que vous ne pouvez PAS faire :</p>
+                                                        <ul class="space-y-1 ml-4">
+                                                            <li class="flex items-start gap-2">
+                                                                <span class="text-red-600 font-bold">✗</span>
+                                                                <span>Participer vous-même dans ces nouvelles équipes</span>
+                                                            </li>
+                                                            <li class="flex items-start gap-2">
+                                                                <span class="text-red-600 font-bold">✗</span>
+                                                                <span>Rejoindre une autre équipe en tant que membre</span>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+
+                                                    <p class="text-xs text-orange-700 mt-2 italic">
+                                                        💡 Un participant ne peut être membre que d'une seule équipe par course.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+
                                 @if(!auth()->user()->hasLicence() && !auth()->user()->user_medical_doc_path)
                                     <div class="bg-yellow-50 border border-yellow-200 px-4 py-3 rounded-lg">
                                         <p class="text-sm text-yellow-800">
@@ -169,10 +244,10 @@
                             <div class="grid grid-cols-1 gap-4">
                                 {{-- Option 1: Créer une nouvelle équipe --}}
                                 <a href="{{ route('teams.create', ['race_id' => $race->race_id]) }}"
-                                   class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#3c883c] hover:bg-green-50 transition group">
+                                   class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#44843c] hover:bg-green-50 transition group">
                                 <div class="flex items-start gap-4">
                                     <div class="flex-shrink-0">
-                                        <svg class="w-8 h-8 text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-8 h-8 text-[#44843c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                                         </svg>
                                     </div>
@@ -180,11 +255,11 @@
                                         <h3 class="text-lg font-bold text-gray-900 mb-2">Créer une nouvelle équipe</h3>
                                         <p class="text-gray-600 text-sm">
                                             Formez votre propre équipe et invitez d'autres participants à vous rejoindre.
-                                            Vous serez le capitaine de l'équipe.
+                                            Vous serez le responsable de l'équipe.
                                         </p>
                                     </div>
                                     <div class="flex-shrink-0">
-                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#44843c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                         </svg>
                                     </div>
@@ -193,22 +268,22 @@
 
                             {{-- Option 2: Mes équipes existantes --}}
                             <a href="{{ route('teams.index') }}"
-                               class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#3c883c] hover:bg-green-50 transition group">
+                               class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#44843c] hover:bg-green-50 transition group">
                                 <div class="flex items-start gap-4">
                                     <div class="flex-shrink-0">
-                                        <svg class="w-8 h-8 text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-8 h-8 text-[#44843c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
                                         </svg>
                                     </div>
                                     <div class="flex-1">
                                         <h3 class="text-lg font-bold text-gray-900 mb-2">Voir mes équipes</h3>
                                         <p class="text-gray-600 text-sm">
-                                            Consultez les équipes dont vous êtes capitaine ou membre.
+                                            Consultez les équipes dont vous êtes responsable ou membre.
                                             Vous avez peut-être déjà une équipe pour cette course.
                                         </p>
                                     </div>
                                     <div class="flex-shrink-0">
-                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#3c883c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-6 h-6 text-gray-400 group-hover:text-[#44843c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                         </svg>
                                     </div>
