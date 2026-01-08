@@ -77,7 +77,15 @@ class HomeController extends Controller
     {
         $raid = Raid::with('races')->findOrFail($id);
 
-        return view('raid.show', compact('raid'));
+        // Pour chaque course, vérifier si l'utilisateur est déjà participant
+        $userParticipations = [];
+        if (auth()->check()) {
+            foreach ($raid->races as $race) {
+                $userParticipations[$race->race_id] = auth()->user()->isParticipantInRace($race->race_id);
+            }
+        }
+
+        return view('raid.show', compact('raid', 'userParticipations'));
     }
 
     public function stats($id){
