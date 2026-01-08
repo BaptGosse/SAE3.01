@@ -56,6 +56,9 @@ class AdminController extends Controller
             'club_postal_code' => $request->club_postal_code,
         ]);
 
+        $user = User::find($request->responsible_id);
+        $user->roles()->attach(2);
+
         return redirect()->route('admin.dashboard', ['section' => 'clubs'])
             ->with('status', 'Le club a été ajouté avec succès !');
     }
@@ -79,5 +82,25 @@ class AdminController extends Controller
             ]);
 
         return response()->json($users);
+    }
+
+    public function destroyClub($id) {
+        $club = Club::findOrFail($id);
+        $ownerId = $club->user_id;
+
+        $club->delete();
+
+        // Vérifier si l'utilisateur possède encore d'autres clubs
+        $otherClubsCount = Club::where('user_id', $ownerId)->count();
+
+        if ($otherClubsCount === 0) {
+            $user = User::find($ownerId);
+            if ($user) {
+                $user->roles()->detach(2);
+            }
+        }
+
+        return redirect()->route('admin.dashboard', ['section' => 'clubs'])
+            ->with('status', 'Le club a été supprimé avec succès.');
     }
 }

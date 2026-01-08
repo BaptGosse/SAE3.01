@@ -96,6 +96,7 @@ Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::clas
 Route::prefix("/admin")->as("admin.")->middleware(['auth', 'role:Administrateur'])->group(function () {
     Route::get("/dashboard", [AdminController::class, 'index'])->name("dashboard");
     Route::post("/clubs", [AdminController::class, 'storeClub'])->name("clubs.store");
+    Route::delete('/clubs/{id}', [AdminController::class, 'destroyClub'])->name('clubs.destroy');
     Route::get("/users-management", [App\Http\Controllers\UserManagementController::class, "index"])->name("users-management");
     Route::get("/users/{userId}/edit", [App\Http\Controllers\UserManagementController::class, "edit"])->name("users.edit");
     Route::get("/users/{userId}/check-responsibilities", [App\Http\Controllers\UserManagementController::class, "checkResponsibilities"])->name("users.check-responsibilities");

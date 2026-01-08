@@ -11,7 +11,7 @@
             </div>
 
             <nav class="space-y-2">
-                <a href="{{ route('admin.dashboard', ['section' => 'clubs']) }}"
+                <a href="{{ route('admin.dashboard') }}"
                     class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all {{ $section == 'clubs' ? 'bg-[#44843C] text-white font-bold shadow-md' : 'text-gray-600 hover:bg-[#E8F5E9] hover:text-[#44843C]' }}">
                     <span class="text-xl"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></span> Gestion des Clubs
                 </a>
@@ -52,7 +52,7 @@
 
                 this.isSearching = true;
                 try {
-                    const res = await fetch(`{{ route('admin.users.search') }}?q=${encodeURIComponent(this.search)}`, {
+                    const res = await fetch(`{{ route('api.users.search') }}?q=${encodeURIComponent(this.search)}`, {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
                             'Accept': 'application/json'
@@ -162,9 +162,13 @@
                         <input type="text" name="club_name" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" placeholder="ex: Vik'azim" required>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <input type="text" name="club_address" placeholder="Adresse *" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
-                        <input type="text" name="club_postal_code" placeholder="Code Postal *" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Adresse *</label>
+                        <input type="text" name="club_address" placeholder="Rue Anton Tchekhov" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Code Postal *</label>
+                        <input type="text" name="club_postal_code" placeholder="14123" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
                     </div>
 
                     @if($errors->any())
@@ -189,21 +193,42 @@
                 <h2 class="text-lg font-bold mb-6 text-gray-700">Liste des clubs</h2>
                 <div class="space-y-4">
                     @forelse($clubs as $club)
-                        <div class="flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 shadow-sm">
+                        <div class="flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+                            
+                            {{-- Club Informations --}}
                             <div>
                                 <p class="font-bold text-gray-800 uppercase tracking-tight">{{ $club->club_name }}</p>
                                 <p class="text-[14px] text-gray-500">{{ $club->club_address }} ({{ $club->club_postal_code }})</p>
                                 <div class="mt-2 flex items-center gap-2">
                                     @if($club->owner)
                                         <p class="text-[14px] text-gray-600">
-                                            Responsable : {{ $club->owner->user_firstname }} {{ $club->owner->user_name }}
+                                            <span class="text-[#44843C] font-semibold">Responsable :</span> 
+                                            {{ $club->owner->user_firstname }} {{ $club->owner->user_name }}
                                         </p>
+                                    @else
+                                        <p class="text-[14px] text-red-400 italic">Aucun responsable assigné</p>
                                     @endif
                                 </div>
                             </div>
+
+                            {{-- Delete Button --}}
+                            <div class="ml-4">
+                                <form action="{{ route('admin.clubs.destroy', $club->club_id) }}" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer le club {{ $club->club_name }} ? Cette action est irréversible.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors group" title="Supprimer ce club">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-hover:scale-110 transition-transform">
+                                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            </div>
+
                         </div>
                     @empty
-                        <p class="text-gray-400 italic text-center py-10">Aucun club enregistré pour le moment.</p>
+                        <div class="text-center py-10 bg-white rounded-xl border border-dashed border-gray-300">
+                            <p class="text-gray-400 italic">Aucun club enregistré pour le moment.</p>
+                        </div>
                     @endforelse
                 </div>
             </div>
