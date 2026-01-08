@@ -43,7 +43,6 @@ class RaidController extends Controller
 
     public function create(): View
     {
-        // Vérifier que l'utilisateur est un responsable de club
         if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
@@ -60,7 +59,6 @@ class RaidController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // Vérifier que l'utilisateur est un responsable de club
         if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
@@ -115,9 +113,7 @@ class RaidController extends Controller
         $imagePath = null;
         if ($request->hasFile('raid_image')) {
             $file = $request->file('raid_image');
-            // Générer un nom unique pour le fichier
             $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
-            // Stocker dans public/images/raids
             $file->move(public_path('images/raids'), $filename);
             $imagePath = $filename;
         }
@@ -137,6 +133,12 @@ class RaidController extends Controller
             'raid_address' => $validated['raid_address'],
             'raid_image' => $imagePath,
         ]);
+
+        // Attribuer le rôle "Responsable de raid" (role_id = 3) au responsable
+        $organizer = User::find($organizerId);
+        if ($organizer && !$organizer->hasRole(3)) {
+            $organizer->roles()->attach(3);
+        }
 
         if (!$validated['organizer_id'] && $validated['organizer_email']) {
             Mail::to($validated['organizer_email'])->send(
@@ -226,10 +228,7 @@ class RaidController extends Controller
                 unlink(public_path('images/raids/'.$raid->raid_image));
             }
             $validated['raid_image'] = null;
-        }
-        // Gestion de l'upload d'une nouvelle image
-        elseif ($request->hasFile('raid_image')) {
-            // Supprimer l'ancienne image si elle existe
+        } elseif ($request->hasFile('raid_image')) {
             if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
                 unlink(public_path('images/raids/'.$raid->raid_image));
             }
@@ -249,6 +248,12 @@ class RaidController extends Controller
 
         if ($validated['organizer_id']) {
             $validated['user_id'] = $validated['organizer_id'];
+            
+            // Attribuer le rôle "Responsable de raid" (role_id = 3) au nouveau responsable
+            $newOrganizer = User::find($validated['organizer_id']);
+            if ($newOrganizer && !$newOrganizer->hasRole(3)) {
+                $newOrganizer->roles()->attach(3);
+            }
         }
         unset($validated['organizer_id']);
 
@@ -288,7 +293,6 @@ class RaidController extends Controller
                 ->with('error', 'Impossible de supprimer ce raid car il contient des courses.');
         }
 
-        // Supprimer l'image si elle existe
         if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
             unlink(public_path('images/raids/'.$raid->raid_image));
         }
