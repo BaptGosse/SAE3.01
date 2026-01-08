@@ -23,8 +23,6 @@ class Raid extends Model
         'raid_end_insc',
         'raid_start',
         'raid_end',
-        'raid_contact_info',
-        'raid_website',
         'raid_address',
         'raid_image',
     ];

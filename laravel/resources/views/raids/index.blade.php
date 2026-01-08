@@ -91,7 +91,7 @@
                                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                                     </svg>
                                     <span class="text-gray-500">Contact :</span>
-                                    <span class="font-medium">{{ $raid->raid_contact_info }}</span>
+                                    <span class="font-medium">{{ $raid->club->club_contact_info ?? 'Non renseigné' }}</span>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list text-gray-500">
@@ -105,7 +105,7 @@
                                     <span class="text-gray-500">Inscriptions :</span>
                                     <span class="font-medium">{{ $raid->raid_start_insc->format('d/m/Y') }} → {{ $raid->raid_end_insc->format('d/m/Y') }}</span>
                                 </div>
-                                @if($raid->raid_website)
+                                @if($raid->club->club_website)
                                     <div class="col-span-2 flex items-center gap-2">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe text-gray-500">
                                             <circle cx="12" cy="12" r="10"/>
@@ -113,8 +113,8 @@
                                             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                                         </svg>
                                         <span class="text-gray-500">Site web :</span>
-                                        <a href="{{ $raid->raid_website }}" target="_blank" class="text-blue-600 hover:underline">
-                                            {{ $raid->raid_website }}
+                                        <a href="{{ $raid->club->club_website }}" target="_blank" class="text-blue-600 hover:underline">
+                                            {{ $raid->club->club_website }}
                                         </a>
                                     </div>
                                 @endif

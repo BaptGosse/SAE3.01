@@ -30,6 +30,8 @@ class UpdateClubRequest extends FormRequest
             'club_name' => ['required', 'string', 'max:255'],
             'club_address' => ['nullable', 'string', 'max:255'],
             'club_postal_code' => ['nullable', 'integer'],
+            'club_contact_info' => ['nullable', 'string', 'max:255'],
+            'club_website' => ['nullable', 'string', 'url', 'max:255'],
         ];
     }
 }
