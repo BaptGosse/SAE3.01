@@ -52,7 +52,11 @@
             <div>
                 <label for="club_postal_code" class="block text-sm font-medium text-gray-700">Code Postal</label>
                 @if($isEditing ?? false)
-                    <input type="text" name="club_postal_code" id="club_postal_code" value="{{ old('club_postal_code', $club->club_postal_code) }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                    <input type="text" name="club_postal_code" id="club_postal_code" value="{{ old('club_postal_code', $club->club_postal_code) }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm @error('club_postal_code') border-red-500 @enderror" maxlength="5">
+                    <p id="postal_code_error" class="text-red-500 text-sm mt-1 hidden">Le code postal doit contenir 5 caractères (ex: 14000, 22000, 2A000)</p>
+                    @error('club_postal_code')
+                        <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                    @enderror
                 @else
                     <p class="mt-1">{{ $club->club_postal_code ?? 'Non spécifié' }}</p>
                 @endif
@@ -232,13 +236,68 @@
 
     {{--Return button --}}
     <div class="mt-8">
-        <a href="{{ route('dashboard') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
+        <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left">
                 <path d="m12 19-7-7 7-7"/>
                 <path d="M19 12H5"/>
             </svg>
-            Retour au tableau de bord
+            Retour à l'accueil
         </a>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const clubForm = document.querySelector('form[action*="club.members.update"]');
+    const postalCodeInput = document.getElementById('club_postal_code');
+    const postalCodeError = document.getElementById('postal_code_error');
+
+    if (clubForm && postalCodeInput) {
+        // Validation en temps réel lors de la saisie
+        postalCodeInput.addEventListener('input', function() {
+            validatePostalCode();
+        });
+
+        // Validation lors du blur (perte de focus)
+        postalCodeInput.addEventListener('blur', function() {
+            validatePostalCode();
+        });
+
+        // Validation avant la soumission du formulaire
+        clubForm.addEventListener('submit', function(event) {
+            if (!validatePostalCode()) {
+                event.preventDefault();
+                postalCodeInput.focus();
+                return false;
+            }
+        });
+
+        function validatePostalCode() {
+            const value = postalCodeInput.value.trim().toUpperCase();
+            // Accept standard 5-digit codes (14000) or Corsican codes (2A000, 2B000)
+            const postalCodeRegex = /^([0-9]{5}|2[AB][0-9]{3})$/;
+
+            if (value === '') {
+                // Code postal vide est accepté (nullable)
+                postalCodeInput.classList.remove('border-red-500');
+                postalCodeError.classList.add('hidden');
+                return true;
+            }
+
+            if (!postalCodeRegex.test(value)) {
+                // Code postal invalide
+                postalCodeInput.classList.add('border-red-500');
+                postalCodeError.classList.remove('hidden');
+                return false;
+            }
+
+            // Code postal valide
+            postalCodeInput.classList.remove('border-red-500');
+            postalCodeError.classList.add('hidden');
+            return true;
+        }
+    }
+});
+</script>
+
 @endsection
