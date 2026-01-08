@@ -93,19 +93,18 @@ Route::middleware('auth')->group(function () {
 // API routes for team member search
 Route::get('/api/teams/search-users', [App\Http\Controllers\TeamController::class, 'searchUsers'])->middleware('auth');
 
-Route::prefix('/admin')->as('admin.')->middleware('auth')->group(function () {
-    Route::get('/dashboard', [AdminController::class, 'index'])->name('dashboard');
-    Route::post('/clubs', [AdminController::class, 'storeClub'])->name('clubs.store');
-    Route::get('/users/search', [AdminController::class, 'searchUsers'])->name('users.search');
-    Route::get('/users-management', [App\Http\Controllers\UserManagementController::class, 'index'])->name('users-management');
-    Route::get('/users/{userId}/edit', [App\Http\Controllers\UserManagementController::class, 'edit'])->name('users.edit');
-    Route::get('/users/{userId}/check-responsibilities', [App\Http\Controllers\UserManagementController::class, 'checkResponsibilities'])->name('users.check-responsibilities');
-    Route::put('/users/{userId}', [App\Http\Controllers\UserManagementController::class, 'update'])->name('users.update');
-    Route::delete('/users/{userId}', [App\Http\Controllers\UserManagementController::class, 'destroy'])->name('users.destroy');
-    Route::put('/users/{userId}/roles', [App\Http\Controllers\UserManagementController::class, 'updateRoles'])->name('users.roles.update');
-    Route::post('/users/{userId}/clubs', [App\Http\Controllers\UserManagementController::class, 'addClub'])->name('users.clubs.add');
-    Route::delete('/users/{userId}/clubs/{clubId}', [App\Http\Controllers\UserManagementController::class, 'removeClub'])->name('users.clubs.remove');
-    Route::put('/users/{userId}/clubs/{clubId}', [App\Http\Controllers\UserManagementController::class, 'updateClubLicense'])->name('users.clubs.update');
+Route::prefix("/admin")->as("admin.")->middleware(['auth', 'role:Administrateur'])->group(function () {
+    Route::get("/dashboard", [AdminController::class, 'index'])->name("dashboard");
+    Route::post("/clubs", [AdminController::class, 'storeClub'])->name("clubs.store");
+    Route::get("/users-management", [App\Http\Controllers\UserManagementController::class, "index"])->name("users-management");
+    Route::get("/users/{userId}/edit", [App\Http\Controllers\UserManagementController::class, "edit"])->name("users.edit");
+    Route::get("/users/{userId}/check-responsibilities", [App\Http\Controllers\UserManagementController::class, "checkResponsibilities"])->name("users.check-responsibilities");
+    Route::put("/users/{userId}", [App\Http\Controllers\UserManagementController::class, "update"])->name("users.update");
+    Route::delete("/users/{userId}", [App\Http\Controllers\UserManagementController::class, "destroy"])->name("users.destroy");
+    Route::put("/users/{userId}/roles", [App\Http\Controllers\UserManagementController::class, "updateRoles"])->name("users.roles.update");
+    Route::post("/users/{userId}/clubs", [App\Http\Controllers\UserManagementController::class, "addClub"])->name("users.clubs.add");
+    Route::delete("/users/{userId}/clubs/{clubId}", [App\Http\Controllers\UserManagementController::class, "removeClub"])->name("users.clubs.remove");
+    Route::put("/users/{userId}/clubs/{clubId}", [App\Http\Controllers\UserManagementController::class, "updateClubLicense"])->name("users.clubs.update");
 });
 
 Route::middleware('auth')->group(function () {
@@ -169,6 +168,11 @@ Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
         ->name('results.import-csv');
     Route::get('/{raceId}/results/download-template', [RaceResultsController::class, 'downloadTemplate'])
         ->name('results.download-template');
+
+
+    //Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
+    //Route::post('/admin/clubs', [AdminController::class, 'storeClub'])->name('admin.clubs.store');
+    // Route::get('/api/teams/search-users', [AdminController::class, 'searchUsers']);
 });
 
 Route::get('/race/create', [RaceController::class, 'create'])->name('race.create');

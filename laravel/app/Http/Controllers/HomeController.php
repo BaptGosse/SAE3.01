@@ -86,7 +86,7 @@ class HomeController extends Controller
 
     public function show($id)
     {
-        $raid = Raid::with('races')->findOrFail($id);
+        $raid = Raid::with('races', 'club')->findOrFail($id);
 
         // Pour chaque course, vérifier si l'utilisateur est déjà participant
         $userParticipations = [];

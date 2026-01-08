@@ -17,9 +17,6 @@
                     Prêt à relever un nouveau défi ce week-end ?
                 </p>
                 <div class="flex gap-4 justify-center md:justify-start">
-                    <a href="#" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
-                        Mon calendrier
-                    </a>
                     
                     @if(auth()->user()->isClubManager())
                         <a href="{{ route('raids.index') }}" class="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700 transition">

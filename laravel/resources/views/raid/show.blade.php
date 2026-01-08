@@ -29,8 +29,8 @@
             </p>
 
             <div class="flex gap-4 justify-center md:justify-start">
-                @if($raid->raid_website)
-                    <a href="{{ $raid->raid_website }}" target="_blank" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
+                @if($raid->club->club_website)
+                    <a href="{{ $raid->club->club_website }}" target="_blank" class="bg-white text-green-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition">
                         Site officiel
                     </a>
                 @endif
@@ -41,7 +41,7 @@
 
                 @auth
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('raids.stats', $raid->raid_id) }}" 
+                        <a href="{{ route('raids.stats', $raid->raid_id) }}"
                            class="bg-gray-900 text-white border-2 border-gray-900 px-6 py-3 rounded-lg font-bold hover:bg-gray-700 hover:border-gray-700 transition shadow-lg flex items-center gap-2">
                             📊 Stats
                         </a>
@@ -52,14 +52,14 @@
     </div>
 
     <div class="container mx-auto px-6 py-12">
-        
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
-            
+
             <div class="lg:col-span-2 space-y-8">
                 <div>
                     <h2 class="text-2xl font-bold text-gray-800 mb-4">À propos</h2>
                     <p class="text-gray-600 leading-relaxed">
-                        Bienvenue sur la page officielle du <strong>{{ $raid->raid_name }}</strong>. 
+                        Bienvenue sur la page officielle du <strong>{{ $raid->raid_name }}</strong>.
                         Organisé par <em>{{ $raid->club->club_name ?? 'Club organisateur' }}</em>.
                     </p>
                 </div>
@@ -69,11 +69,13 @@
                 <h3 class="font-bold text-gray-900 mb-4">Informations</h3>
                 <div class="space-y-4 text-sm">
                     <div class="flex justify-between border-b border-gray-200 pb-2">
-                        <span class="text-gray-500">Inscriptions jusqu'au</span>
+                        <span class="text-gray-500">Inscriptions du</span>
+                        <span class="font-medium text-red-600">{{ $raid->raid_start_insc->format('d/m/Y') }}</span>
+                        <span class="text-gray-500"> jusqu'au</span>
                         <span class="font-medium text-red-600">{{ $raid->raid_end_insc->format('d/m/Y') }}</span>
                     </div>
                     <div class="text-gray-500 italic text-xs">
-                        Contact : {{ $raid->raid_contact_info }}
+                        Contact : {{ $raid->club->club_contact_info ?? 'Non renseigné' }}
                     </div>
                 </div>
             </div>

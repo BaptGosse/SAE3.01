@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Club;
 use App\Models\Raid;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -55,7 +54,9 @@ class RaidController extends Controller
                 ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
         }
 
-        return view('raids.create', compact('clubs'));
+        $club = $clubs->first();
+
+        return view('raids.create', compact('clubs', 'club'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -74,8 +75,6 @@ class RaidController extends Controller
             'raid_end_insc' => ['required', 'date', 'before:raid_start'],
             'raid_start' => ['required', 'date', 'before:raid_end'],
             'raid_end' => ['required', 'date', 'after:raid_start'],
-            'raid_contact_info' => ['required', 'string', 'max:64'],
-            'raid_website' => ['nullable', 'url', 'max:255'],
             'raid_address' => ['nullable', 'string', 'max:64'],
             'raid_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:2048'],
         ], [
@@ -94,10 +93,6 @@ class RaidController extends Controller
             'raid_start.before' => 'La date de début doit être avant la date de fin du raid.',
             'raid_end.required' => 'La date de fin du raid est obligatoire.',
             'raid_end.after' => 'La date de fin doit être après la date de début du raid.',
-            'raid_contact_info.required' => 'Les informations de contact sont obligatoires.',
-            'raid_contact_info.max' => 'Les informations de contact ne peuvent pas dépasser 64 caractères.',
-            'raid_website.url' => 'Le site web doit être une URL valide.',
-            'raid_website.max' => 'L\'URL du site web ne peut pas dépasser 255 caractères.',
             'raid_address.max' => 'L\'adresse ne peut pas dépasser 64 caractères.',
             'raid_image.image' => 'Le fichier doit être une image.',
             'raid_image.mimes' => 'L\'image doit être au format: jpeg, jpg, png, gif ou webp.',
@@ -129,19 +124,17 @@ class RaidController extends Controller
             'raid_end_insc' => $validated['raid_end_insc'],
             'raid_start' => $validated['raid_start'],
             'raid_end' => $validated['raid_end'],
-            'raid_contact_info' => $validated['raid_contact_info'],
-            'raid_website' => $validated['raid_website'],
             'raid_address' => $validated['raid_address'],
             'raid_image' => $imagePath,
         ]);
 
         // Attribuer le rôle "Responsable de raid" (role_id = 3) au responsable
         $organizer = User::find($organizerId);
-        if ($organizer && !$organizer->hasRole(3)) {
+        if ($organizer && ! $organizer->hasRole(3)) {
             $organizer->roles()->attach(3);
         }
 
-        if (!$validated['organizer_id'] && $validated['organizer_email']) {
+        if (! $validated['organizer_id'] && $validated['organizer_email']) {
             Mail::to($validated['organizer_email'])->send(
                 new \App\Mail\RaidOrganizerInvitation(
                     $raid,
@@ -171,8 +164,9 @@ class RaidController extends Controller
         }
 
         $clubs = Auth::user()->ownedClubs;
+        $club = $raid->club;
 
-        return view('raids.edit', compact('raid', 'clubs'));
+        return view('raids.edit', compact('raid', 'clubs', 'club'));
     }
 
     public function update(Request $request, Raid $raid): RedirectResponse
@@ -193,8 +187,6 @@ class RaidController extends Controller
             'raid_end_insc' => ['required', 'date', 'before:raid_start'],
             'raid_start' => ['required', 'date', 'before:raid_end'],
             'raid_end' => ['required', 'date', 'after:raid_start'],
-            'raid_contact_info' => ['required', 'string', 'max:64'],
-            'raid_website' => ['nullable', 'url', 'max:255'],
             'raid_address' => ['nullable', 'string', 'max:64'],
             'raid_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
@@ -214,10 +206,6 @@ class RaidController extends Controller
             'raid_start.before' => 'La date de début doit être avant la date de fin du raid.',
             'raid_end.required' => 'La date de fin du raid est obligatoire.',
             'raid_end.after' => 'La date de fin doit être après la date de début du raid.',
-            'raid_contact_info.required' => 'Les informations de contact sont obligatoires.',
-            'raid_contact_info.max' => 'Les informations de contact ne peuvent pas dépasser 64 caractères.',
-            'raid_website.url' => 'Le site web doit être une URL valide.',
-            'raid_website.max' => 'L\'URL du site web ne peut pas dépasser 255 caractères.',
             'raid_address.max' => 'L\'adresse ne peut pas dépasser 64 caractères.',
             'raid_image.image' => 'Le fichier doit être une image.',
             'raid_image.mimes' => 'L\'image doit être au format: jpeg, jpg, png, gif ou webp.',
@@ -249,10 +237,10 @@ class RaidController extends Controller
 
         if ($validated['organizer_id']) {
             $validated['user_id'] = $validated['organizer_id'];
-            
+
             // Attribuer le rôle "Responsable de raid" (role_id = 3) au nouveau responsable
             $newOrganizer = User::find($validated['organizer_id']);
-            if ($newOrganizer && !$newOrganizer->hasRole(3)) {
+            if ($newOrganizer && ! $newOrganizer->hasRole(3)) {
                 $newOrganizer->roles()->attach(3);
             }
         }
@@ -295,19 +283,19 @@ class RaidController extends Controller
             foreach ($race->teams as $team) {
                 // Supprimer les participants de l'équipe (table VIK_PARTICIPATES_IN)
                 $team->members()->detach();
-                
+
                 // Supprimer l'image de l'équipe si elle existe
                 if ($team->team_image && file_exists(public_path('images/teams/'.$team->team_image))) {
                     unlink(public_path('images/teams/'.$team->team_image));
                 }
-                
+
                 // Supprimer l'équipe
                 $team->delete();
             }
-            
+
             // Supprimer les catégories de prix de la course
             $race->priceCategories()->delete();
-            
+
             // Supprimer la course
             $race->delete();
         }
