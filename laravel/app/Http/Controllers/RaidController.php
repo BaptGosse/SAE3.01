@@ -288,19 +288,39 @@ class RaidController extends Controller
             abort(403, 'Vous ne pouvez supprimer que les raids de vos clubs.');
         }
 
-        if ($raid->races()->count() > 0) {
-            return redirect()->route('raids.index')
-                ->with('error', 'Impossible de supprimer ce raid car il contient des courses.');
+        // Supprimer les courses et leurs dépendances
+        foreach ($raid->races as $race) {
+            // Pour chaque course, supprimer les équipes et leurs participants
+            foreach ($race->teams as $team) {
+                // Supprimer les participants de l'équipe (table VIK_PARTICIPATES_IN)
+                $team->members()->detach();
+                
+                // Supprimer l'image de l'équipe si elle existe
+                if ($team->team_image && file_exists(public_path('images/teams/'.$team->team_image))) {
+                    unlink(public_path('images/teams/'.$team->team_image));
+                }
+                
+                // Supprimer l'équipe
+                $team->delete();
+            }
+            
+            // Supprimer les catégories de prix de la course
+            $race->priceCategories()->delete();
+            
+            // Supprimer la course
+            $race->delete();
         }
 
+        // Supprimer l'image du raid si elle existe
         if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
             unlink(public_path('images/raids/'.$raid->raid_image));
         }
 
+        // Supprimer le raid
         $raid->delete();
 
         return redirect()->route('raids.index')
-            ->with('success', 'Le raid a été supprimé avec succès.');
+            ->with('success', 'Le raid et toutes ses courses ont été supprimés avec succès.');
     }
 
     public function searchOrganizers(Request $request): JsonResponse
