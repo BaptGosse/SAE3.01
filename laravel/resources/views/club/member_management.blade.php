@@ -203,7 +203,7 @@
                             </div>
                             <div>
                                 <p class="text-3xl font-bold text-blue-600">{{ $averageParticipants }}</p>
-                                <p class="text-sm text-gray-600">Participants / raid</p>
+                                <p class="text-sm text-gray-600">Moyenne de participants / raid</p>
                             </div>
                         </div>
 
@@ -212,7 +212,7 @@
                             @foreach ($clubRaids->take(5) as $raid)
                                 <li class="flex justify-between items-center text-sm">
                                     <span class="font-semibold text-gray-700">{{ $raid->raid_name }}</span>
-                                    <span class="text-gray-500">{{ $raid->raid_start->format('d/m/Y') }}</span>
+                                    <span class="text-gray-500">{{ $raid->raid_start->format('d/m/Y') }} - {{ $raid->raid_end->format('d/m/Y') }}</span>
                                 </li>
                             @endforeach
                         </ul>
