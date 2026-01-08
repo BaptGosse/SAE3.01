@@ -6,6 +6,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RaceValidationController;
 use App\Http\Controllers\RaidController;
 use App\Http\Controllers\SignupRaceController;
+use App\Http\Controllers\RaceResultsController;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -120,40 +121,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-races', [MyRacesController::class, 'index'])->name('my-races.index');
 });
 
-Route::get('/logs/{file}', function (string $file) {
-    if ($file === 'laravel') {
-        $content = Storage::disk('laravelLog')->get('laravel.log');
-
-        return view('log', [
-            'file' => 'laravel.log',
-            'content' => $content,
-            'route' => route('logs.delete', ['disk' => 'laravelLog', 'file' => 'laravel.log']),
-        ]);
-    } else {
-        Log::debug('accessing log path : '.Storage::disk('log')->path("$file.log"));
-        if (Storage::disk('log')->exists("$file.log")) {
-            Log::debug('exists : OK');
-            $content = Storage::disk('log')->get("$file.log");
-
-            return view('log', [
-                'file' => "$file.log",
-                'content' => $content,
-                'route' => null,
-            ]);
-        } else {
-            Log::debug('exists : OK');
-
-            return "<h1>$file.log</h1><p style='color:red'>Not Found</p>";
-        }
-    }
-});
-
-Route::post('/logs/{disk}/{file}/delete', function (string $disk, string $file) {
-    Storage::disk($disk)->delete($file);
-
-    return Redirect::back();
-})->name('logs.delete');
-
 // Race Validation Routes
 Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
 
@@ -174,9 +141,20 @@ Route::middleware('auth')->prefix('/race')->as('race.')->group(function () {
         ->name('bib-distribution');
     Route::post('/team/{teamId}/distribute-bib', [RaceValidationController::class, 'distributeBib'])
         ->name('distribute-bib');
+    
+    // Gestion des résultats
+    Route::get('/{raceId}/results', [RaceResultsController::class, 'index'])
+        ->name('results.index');
+    Route::post('/team/{teamId}/results', [RaceResultsController::class, 'update'])
+        ->name('results.update');
+    
+    // IMPORTANT: Routes CSV avec les bons paramètres
+    Route::post('/{raceId}/results/import-csv', [RaceResultsController::class, 'importCsv'])
+        ->name('results.import-csv');
+    Route::get('/{raceId}/results/download-template', [RaceResultsController::class, 'downloadTemplate'])
+        ->name('results.download-template');
 });
+
 Route::get('/race/create', [RaceController::class, 'create'])->name('race.create');
 Route::post('/race/store', [RaceController::class, 'store'])->name('race.store');
 Route::post('/race/signup', [RaceController::class, 'signup'])->name('race.signup');
-
-// Route moved to line 33-40 with TeamController
