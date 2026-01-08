@@ -16,14 +16,34 @@
         @else
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($racesWithStats as $data)
-                    @php $race = $data['race']; @endphp
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition">
-                        <div class="p-6">
-                            <div class="flex justify-between items-start mb-4">
-                                <h2 class="text-xl font-bold text-gray-900">{{ $race->race_name }}</h2>
-                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded uppercase">
-                                    {{ $race->raid->raid_name }}
-                                </span>
+
+                    @php
+                        $race = $data['race'];
+                        $isPast = $race->race_end < now();
+                        $isToday = $race->race_start->isToday();
+                    @endphp
+                    
+                    <div class="bg-white rounded-lg shadow-sm hover:shadow-md transition overflow-hidden">
+                        <!-- Race Header -->
+                        <div class="bg-[#44843C] px-6 py-4">
+                            <h2 class="text-xl font-bold text-white truncate">{{ $race->race_name }}</h2>
+                            <p class="text-white/80 text-sm mt-1">{{ $race->raid->raid_name }}</p>
+                        </div>
+
+                        <!-- Race Info -->
+                        <div class="px-6 py-4 space-y-3">
+                            <!-- Date -->
+                            <div class="flex items-center gap-2 text-gray-700">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                </svg>
+                                <span class="text-sm">
+                                    {{ $race->race_start->format('d/m/Y') }}
+                                    @if($isToday)
+                                        <span class="ml-2 px-2 py-0.5 bg-red-100 text-red-800 text-xs font-medium rounded">Aujourd'hui</span>
+                                    @elseif($isPast)
+                                        <span class="ml-2 px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded">Terminée</span>
+                                    @endif
                             </div>
 
                             <div class="space-y-3 mb-6">

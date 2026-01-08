@@ -130,11 +130,27 @@
                 </a>
             @endguest
 
-            @auth
-                <!-- Profile avec avatar -->
-                <a href="{{ route('dashboard') }}"
-                   class="flex items-center gap-3 text-white px-4 py-2 rounded-md font-medium hover:bg-white/10 transition">
-                    <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden flex-shrink-0">
+            @if(auth()->check() && auth()->user()->isClubManager())
+                <a href="{{ route('club.members.index') }}"
+                   class="text-white font-medium hover:underline border-l border-white/30 pl-6">
+                    Gestion du club
+                </a>
+            @endif
+
+            @if(auth()->user()->isAdmin())
+                <a href="{{ route('admin.dashboard') }}"
+                   class="text-white font-medium hover:underline border-l border-white/30 pl-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                    </svg>
+                    Administration
+                </a>
+            @endif
+
+            <a href="{{ route('dashboard') }}">
+                <div class="flex items-center gap-2 group cursor-default">
+                    <span class="text-white font-medium hover:underline border-l border-white/30 pl-6">Mon compte</span>
+                    <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden">
                         <img src="{{ auth()->user()->profile_photo_path ? asset('storage/' . auth()->user()->profile_photo_path) : asset('images/avatar.jpg') }}"
                              alt="Avatar"
                              class="w-full h-full object-cover"

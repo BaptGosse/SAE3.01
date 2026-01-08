@@ -430,7 +430,7 @@
                         if (data.features && data.features.length > 0) {
                             data.features.forEach((feature, index) => {
                                 const div = document.createElement('div');
-                                div.className = 'px-4 py-3 hover:bg-[#e8f5e8] cursor-pointer border-b border-gray-100 last:border-b-0';
+                                div.className = 'px-4 py-3 hover:bg-[#E8F5E9] cursor-pointer border-b border-gray-100 last:border-b-0';
                                 div.innerHTML = `
                                     <div class="font-medium text-gray-900">${feature.properties.name || feature.properties.label}</div>
                                     <div class="text-sm text-gray-600">${feature.properties.postcode || ''} ${feature.properties.city || ''}</div>
@@ -495,9 +495,9 @@
         function setActive(suggestions) {
             suggestions.forEach((s, i) => {
                 if (i === currentFocus) {
-                    s.classList.add('bg-[#e8f5e8]');
+                    s.classList.add('bg-[#E8F5E9]');
                 } else {
-                    s.classList.remove('bg-[#e8f5e8]');
+                    s.classList.remove('bg-[#E8F5E9]');
                 }
             });
         }

@@ -7,7 +7,7 @@
     <main class="bg-[#f5f5f5] flex-1 flex flex-col items-center justify-center px-6 py-20">
         {{-- Title --}}
         <div class="mb-8 text-center">
-            <h1 class="text-[72px] font-bold text-[#3e2723] tracking-[-2.16px] leading-tight">
+            <h1 class="text-[72px] font-bold text-[#5D4037] tracking-[-2.16px] leading-tight">
                 Inscription à la course
             </h1>
             @if($race->race_max_team)
@@ -38,7 +38,7 @@
                             <select 
                                 id="team_id" 
                                 name="team_id" 
-                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#328132] focus:border-transparent @error('team_id') border-red-500 @enderror"
+                                class="w-full px-4 py-3 border border-[#d9d9d9] rounded-lg text-[#1e1e1e] text-base focus:outline-none focus:ring-2 focus:ring-[#44843C] focus:border-transparent @error('team_id') border-red-500 @enderror"
                                 required
                                 onchange="this.form.submit();"
                             >
@@ -69,7 +69,7 @@
                                                 type="checkbox" 
                                                 name="members[]" 
                                                 value="{{ $member->user_id }}"
-                                                class="w-5 h-5 text-[#328132] border-gray-300 rounded focus:ring-2 focus:ring-[#328132]"
+                                                class="w-5 h-5 text-[#44843C] border-gray-300 rounded focus:ring-2 focus:ring-[#44843C]"
                                                 {{ in_array($member->user_id, old('members', [])) ? 'checked' : '' }}
                                             >
                                             <span class="text-[#1e1e1e] text-base flex-1">
