@@ -109,7 +109,7 @@
                             <input type="number" name="race_min_age" value="0" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium mb-1">Âge Limite *</label>
+                            <label class="block text-sm font-medium mb-1">Âge d'autonomie *</label>
                             <input type="number" name="race_limit_age" value="99" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
