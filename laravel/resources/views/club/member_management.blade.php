@@ -57,6 +57,28 @@
                     <p class="mt-1">{{ $club->club_postal_code ?? 'Non spécifié' }}</p>
                 @endif
             </div>
+            <div>
+                <label for="club_contact_info" class="block text-sm font-medium text-gray-700">Contact</label>
+                @if($isEditing ?? false)
+                    <input type="text" name="club_contact_info" id="club_contact_info" value="{{ old('club_contact_info', $club->club_contact_info) }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                @else
+                    <p class="mt-1">{{ $club->club_contact_info ?? 'Non spécifié' }}</p>
+                @endif
+            </div>
+            <div>
+                <label for="club_website" class="block text-sm font-medium text-gray-700">Site Web</label>
+                @if($isEditing ?? false)
+                    <input type="url" name="club_website" id="club_website" value="{{ old('club_website', $club->club_website) }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" placeholder="https://exemple.com">
+                @else
+                    <p class="mt-1">
+                        @if($club->club_website)
+                            <a href="{{ $club->club_website }}" target="_blank" class="text-blue-600 hover:text-blue-800 underline">{{ $club->club_website }}</a>
+                        @else
+                            Non spécifié
+                        @endif
+                    </p>
+                @endif
+            </div>
         </div>
 
         @if($isEditing ?? false)
