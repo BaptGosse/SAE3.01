@@ -27,7 +27,7 @@ class CreateTeamRequest extends FormRequest
             'participants' => ['nullable', 'array'],
             'participants.*' => ['string', 'exists:vik_user,user_id'],
             'pps' => ['nullable', 'array'],
-            'pps.*' => ['nullable', 'string', 'regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/', 'min:11', 'max:11'],
+            'pps.*' => ['nullable', 'string', 'regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$|^$/'],
             'invitations' => ['nullable', 'array'],
             'invitations.*.firstname' => ['required_with:invitations', 'string', 'max:32'],
             'invitations.*.name' => ['required_with:invitations', 'string', 'max:32'],

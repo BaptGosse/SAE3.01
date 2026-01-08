@@ -61,12 +61,22 @@ class TeamController extends Controller
         $membersWithConflicts = [];
         $membersAlreadyParticipant = [];
 
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $race->race_puce == 1 || $race->race_id_vik_allocate == 1;
+        $nonLicensedMembers = [];
+
         foreach ($participants as $userId) {
             $user = User::find($userId);
             if ($user) {
                 // Vérifier si déjà participant (non responsable) à cette course
                 if ($user->isParticipantInRace($race->race_id)) {
                     $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
+                }
+
+                // Vérifier si non-licencié alors que la course nécessite une licence
+                if ($requiresLicense && ! $user->hasLicence()) {
+                    $reason = $race->race_puce == 1 ? 'puce obligatoire' : 'compétition';
+                    $nonLicensedMembers[] = "{$user->user_firstname} {$user->user_name} ({$reason})";
                 }
 
                 // Vérifier les conflits d'horaires
@@ -83,6 +93,14 @@ class TeamController extends Controller
         if (! empty($membersAlreadyParticipant)) {
             return redirect()->back()
                 ->with('error', 'Impossible de créer l\'équipe. Les membres suivants sont déjà inscrits en tant que participants à cette course : '.implode(', ', $membersAlreadyParticipant).'. Ils ne peuvent pas rejoindre une autre équipe.')
+                ->withInput();
+        }
+
+        if (! empty($nonLicensedMembers)) {
+            $raceTypeMessage = $race->race_puce == 1 ? 'nécessite une puce' : 'est une compétition';
+
+            return redirect()->back()
+                ->with('error', 'Impossible de créer l\'équipe. Cette course '.$raceTypeMessage.' et seuls les membres licenciés peuvent y participer. Les membres suivants ne sont pas licenciés : '.implode(', ', $nonLicensedMembers))
                 ->withInput();
         }
 
@@ -254,6 +272,9 @@ class TeamController extends Controller
         // Charger la course si un race_id est fourni
         $race = $raceId ? Race::find($raceId) : null;
 
+        // Vérifier si la course nécessite une licence
+        $requiresLicense = $race && ($race->race_puce == 1 || $race->race_id_vik_allocate == 1);
+
         $users = User::query()
             ->where(function ($q) use ($query) {
                 $q->where('user_firstname', 'LIKE', "%{$query}%")
@@ -263,14 +284,22 @@ class TeamController extends Controller
             ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path')
             ->limit(10)
             ->get()
-            ->map(function ($user) use ($race, $raceId) {
+            ->map(function ($user) use ($race, $raceId, $requiresLicense) {
                 $hasConflict = false;
                 $conflictingRaces = [];
                 $isAlreadyParticipant = false;
+                $notEligible = false;
+                $notEligibleReason = '';
 
                 // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
                 if ($raceId) {
                     $isAlreadyParticipant = $user->isParticipantInRace($raceId);
+                }
+
+                // Vérifier si l'utilisateur n'est pas licencié alors que la course nécessite une licence
+                if ($requiresLicense && ! $user->hasLicence()) {
+                    $notEligible = true;
+                    $notEligibleReason = $race->race_puce == 1 ? 'Puce obligatoire - licence requise' : 'Compétition - licence requise';
                 }
 
                 // Vérifier les conflits d'horaires si une course est fournie
@@ -297,6 +326,8 @@ class TeamController extends Controller
                     'hasScheduleConflict' => $hasConflict,
                     'conflictingRaces' => $conflictingRaces,
                     'isAlreadyParticipant' => $isAlreadyParticipant,
+                    'notEligible' => $notEligible,
+                    'notEligibleReason' => $notEligibleReason,
                 ];
             });
 
@@ -554,6 +585,14 @@ class TeamController extends Controller
 
         if ($alreadyMember) {
             return redirect()->back()->with('error', "{$user->user_firstname} {$user->user_name} est déjà membre de cette équipe.");
+        }
+
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $team->race->race_puce == 1 || $team->race->race_id_vik_allocate == 1;
+        if ($requiresLicense && ! $user->hasLicence()) {
+            $raceTypeMessage = $team->race->race_puce == 1 ? 'nécessite une puce' : 'est une compétition';
+
+            return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name}. Cette course {$raceTypeMessage} et seuls les membres licenciés peuvent y participer.");
         }
 
         // Vérifier les conflits d'horaires
@@ -834,11 +873,21 @@ class TeamController extends Controller
         $membersWithConflicts = [];
         $membersAlreadyParticipant = [];
 
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $race->race_puce == 1 || $race->race_id_vik_allocate == 1;
+        $nonLicensedMembers = [];
+
         foreach ($participants as $userId) {
             $user = User::find($userId);
             if ($user) {
                 if ($user->isParticipantInRace($race->race_id)) {
                     $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
+                }
+
+                // Vérifier si non-licencié alors que la course nécessite une licence
+                if ($requiresLicense && ! $user->hasLicence()) {
+                    $reason = $race->race_puce == 1 ? 'chip required' : 'competition';
+                    $nonLicensedMembers[] = "{$user->user_firstname} {$user->user_name} ({$reason})";
                 }
 
                 $scheduleCheck = $user->hasScheduleConflict($race);
@@ -854,6 +903,14 @@ class TeamController extends Controller
         if (! empty($membersAlreadyParticipant)) {
             return response()->json([
                 'message' => 'The following members are already registered as participants in this race: '.implode(', ', $membersAlreadyParticipant),
+            ], 422);
+        }
+
+        if (! empty($nonLicensedMembers)) {
+            $raceTypeMessage = $race->race_puce == 1 ? 'requires a chip' : 'is a competition';
+
+            return response()->json([
+                'message' => 'This race '.$raceTypeMessage.' and only licensed members can participate. The following members are not licensed: '.implode(', ', $nonLicensedMembers),
             ], 422);
         }
 
@@ -1001,6 +1058,16 @@ class TeamController extends Controller
 
         if ($alreadyMember) {
             return response()->json(['message' => 'User is already a member of this team'], 422);
+        }
+
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $team->race->race_puce == 1 || $team->race->race_id_vik_allocate == 1;
+        if ($requiresLicense && ! $user->hasLicence()) {
+            $raceTypeMessage = $team->race->race_puce == 1 ? 'requires a chip' : 'is a competition';
+
+            return response()->json([
+                'message' => "Cannot add this user. This race {$raceTypeMessage} and only licensed members can participate.",
+            ], 422);
         }
 
         // Vérifier les conflits d'horaires
