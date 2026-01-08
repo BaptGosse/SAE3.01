@@ -106,7 +106,7 @@
                  x-data="teamForm()"
                  x-init="init()">
 
-                <form method="POST" action="{{ route('teams.store') }}">
+                <form method="POST" action="{{ route('teams.store') }}" id="createTeamForm" onsubmit="console.log('Form submitting...'); return true;">
                     @csrf
                     <input type="hidden" name="race_id" value="{{ $race->race_id }}">
 
@@ -314,11 +314,12 @@
                     <!-- Submit Button -->
                     <div class="flex gap-4">
                         <button type="submit"
-                                class="flex-1 bg-[#44843c] text-white py-3 px-6 rounded-lg hover:bg-[#2d5a27] font-medium transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#44843c] focus:ring-offset-2">
+                                onclick="console.log('Button clicked!'); return true;"
+                                class="flex-1 bg-[#44843c] text-white py-3 px-6 rounded-lg hover:bg-[#2d5a27] font-medium transition focus:outline-none focus:ring-2 focus:ring-[#44843c] focus:ring-offset-2">
                             Créer l'équipe
                         </button>
                         <a href="{{ route('raid.show', $race->raid_id) }}"
-                           class="px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition cursor-pointer text-center">
+                           class="px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition text-center">
                             Annuler
                         </a>
                     </div>

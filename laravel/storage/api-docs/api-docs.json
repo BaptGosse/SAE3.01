@@ -1843,6 +1843,103 @@
                 ]
             }
         },
+        "/api/v1/users/search": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Search for users (autocomplete)",
+                "description": "Search for users (autocomplete API).",
+                "operationId": "6a02ab79d02eadbb9db4894e552ee49e",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search query (minimum 2 characters)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "Jean"
+                        }
+                    },
+                    {
+                        "name": "race_id",
+                        "in": "query",
+                        "description": "Race ID to check for conflicts and participation",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of matching users with conflict and license information",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "example": "USR001"
+                                            },
+                                            "name": {
+                                                "type": "string",
+                                                "example": "Jean DUPONT"
+                                            },
+                                            "email": {
+                                                "type": "string",
+                                                "example": "jean.dupont@example.com"
+                                            },
+                                            "hasLicense": {
+                                                "type": "boolean",
+                                                "example": true
+                                            },
+                                            "pps": {
+                                                "type": "string",
+                                                "example": "PABC123EFG4"
+                                            },
+                                            "hasScheduleConflict": {
+                                                "type": "boolean",
+                                                "example": false
+                                            },
+                                            "conflictingRaces": {
+                                                "type": "array",
+                                                "items": {
+                                                    "properties": {
+                                                        "name": {
+                                                            "type": "string",
+                                                            "example": "Course Sprint"
+                                                        },
+                                                        "start": {
+                                                            "type": "string",
+                                                            "example": "15/06/2024 09:00"
+                                                        },
+                                                        "end": {
+                                                            "type": "string",
+                                                            "example": "15/06/2024 17:00"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "isAlreadyParticipant": {
+                                                "type": "boolean",
+                                                "example": false
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/teams": {
             "get": {
                 "tags": [
@@ -2159,6 +2256,10 @@
         {
             "name": "Raids",
             "description": "Raids"
+        },
+        {
+            "name": "Users",
+            "description": "Users"
         },
         {
             "name": "Teams",
