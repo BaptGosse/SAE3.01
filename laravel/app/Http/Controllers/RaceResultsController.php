@@ -38,7 +38,7 @@ class RaceResultsController extends Controller
     public function update(Request $request, string $teamId): RedirectResponse
     {
         $team = Team::with('race')->findOrFail($teamId);
-        
+
         $this->authorizeRaceOrganizer($team->race);
 
         $validated = $request->validate([
@@ -71,12 +71,12 @@ class RaceResultsController extends Controller
         try {
             $file = $request->file('csv_file');
             $path = $file->getRealPath();
-            
+
             Log::info("Starting CSV import for race {$raceId}");
-            
+
             $content = file_get_contents($path);
             $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
-            
+
             $lines = explode("\n", $content);
             $lines = array_map('trim', $lines);
             $lines = array_filter($lines);
@@ -110,7 +110,7 @@ class RaceResultsController extends Controller
             Log::info('CSV Headers detected (raw):', $headers);
             
             $columnMapping = $this->detectColumnMapping($headers);
-            
+
             if (!$columnMapping) {
                 $foundColumns = [];
                 foreach ($headers as $h) {
@@ -134,7 +134,7 @@ class RaceResultsController extends Controller
 
             for ($i = 1; $i < count($csvData); $i++) {
                 $row = $csvData[$i];
-                
+
                 if (empty(array_filter($row))) {
                     continue;
                 }
@@ -195,7 +195,7 @@ class RaceResultsController extends Controller
             if (!empty($notFoundTeams)) {
                 $message .= " Équipes non trouvées (ID) : " . implode(', ', $notFoundTeams) . ".";
             }
-            
+
             if (!empty($errors)) {
                 $message .= " Erreurs : " . implode(' | ', array_slice($errors, 0, 3));
                 if (count($errors) > 3) {
@@ -228,7 +228,7 @@ class RaceResultsController extends Controller
 
         return response()->stream(function () use ($race) {
             $handle = fopen('php://output', 'w');
-            
+
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
             
             fputcsv($handle, ['CLT', 'PUCE', 'EQUIPE', 'CATÉGORIE', 'TEMPS', 'PTS'], ';');
@@ -243,7 +243,7 @@ class RaceResultsController extends Controller
                     $team->team_total_point ?? ''
                 ], ';');
             }
-            
+
             fclose($handle);
         }, 200, $headers);
     }
@@ -251,7 +251,7 @@ class RaceResultsController extends Controller
     private function detectColumnMapping(array $headers): ?array
     {
         $mapping = [];
-        
+
         foreach ($headers as $index => $header) {
             $normalizedHeader = strtolower(trim($header));
             $normalizedHeader = $this->removeAccents($normalizedHeader);
@@ -267,7 +267,7 @@ class RaceResultsController extends Controller
                 $mapping['time'] = $index;
                 Log::info("Found TEMPS column at index {$index}");
             }
-            
+
             if (in_array($normalizedHeader, ['points', 'pts', 'point'])) {
                 $mapping['points'] = $index;
                 Log::info("Found POINTS column at index {$index}");
@@ -284,7 +284,7 @@ class RaceResultsController extends Controller
             ]);
             return null;
         }
-        
+
         return $mapping;
     }
 
@@ -311,7 +311,7 @@ class RaceResultsController extends Controller
     private function parseTime(string $timeStr): ?int
     {
         $timeStr = trim($timeStr);
-        
+
         if (empty($timeStr)) {
             return null;
         }

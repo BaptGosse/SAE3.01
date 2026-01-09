@@ -61,12 +61,22 @@ class TeamController extends Controller
         $membersWithConflicts = [];
         $membersAlreadyParticipant = [];
 
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $race->race_puce == 1 || $race->race_id_vik_allocate == 1;
+        $nonLicensedMembers = [];
+
         foreach ($participants as $userId) {
             $user = User::find($userId);
             if ($user) {
                 // Vérifier si déjà participant (non responsable) à cette course
                 if ($user->isParticipantInRace($race->race_id)) {
                     $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
+                }
+
+                // Vérifier si non-licencié alors que la course nécessite une licence
+                if ($requiresLicense && ! $user->hasLicence()) {
+                    $reason = $race->race_puce == 1 ? 'puce obligatoire' : 'compétition';
+                    $nonLicensedMembers[] = "{$user->user_firstname} {$user->user_name} ({$reason})";
                 }
 
                 // Vérifier les conflits d'horaires
@@ -86,9 +96,37 @@ class TeamController extends Controller
                 ->withInput();
         }
 
+        if (! empty($nonLicensedMembers)) {
+            $raceTypeMessage = $race->race_puce == 1 ? 'nécessite une puce' : 'est une compétition';
+
+            return redirect()->back()
+                ->with('error', 'Impossible de créer l\'équipe. Cette course '.$raceTypeMessage.' et seuls les membres licenciés peuvent y participer. Les membres suivants ne sont pas licenciés : '.implode(', ', $nonLicensedMembers))
+                ->withInput();
+        }
+
         if (! empty($membersWithConflicts)) {
             return redirect()->back()
                 ->with('error', 'Impossible de créer l\'équipe. Les membres suivants ont des conflits d\'horaires avec cette course : '.implode('; ', $membersWithConflicts))
+                ->withInput();
+        }
+
+        // Vérifier l'âge minimum requis pour la course
+        $membersTooYoung = [];
+        foreach ($participants as $userId) {
+            $user = User::find($userId);
+            if ($user && $user->user_birth_date) {
+                $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+                $age = floor($birthDate->diffInYears($race->race_start));
+
+                if ($age < $race->race_min_age) {
+                    $membersTooYoung[] = "{$user->user_firstname} {$user->user_name} ({$age} ans à la date de la course, minimum requis : {$race->race_min_age} ans)";
+                }
+            }
+        }
+
+        if (! empty($membersTooYoung)) {
+            return redirect()->back()
+                ->with('error', 'Impossible de créer l\'équipe. Les membres suivants ne respectent pas l\'âge minimum requis pour cette course : '.implode(', ', $membersTooYoung))
                 ->withInput();
         }
 
@@ -109,7 +147,7 @@ class TeamController extends Controller
                 'team_name' => $request->team_name,
                 'team_image' => null,
                 'team_bib_number' => $teamId, // On pourrait générer un dossard unique
-                'team_is_paid' => 0.00,
+                'team_has_paid' => 0,
                 'team_total_time' => null,
                 'team_total_point' => null,
             ]);
@@ -254,23 +292,45 @@ class TeamController extends Controller
         // Charger la course si un race_id est fourni
         $race = $raceId ? Race::find($raceId) : null;
 
+        // Vérifier si la course nécessite une licence
+        $requiresLicense = $race && ($race->race_puce == 1 || $race->race_id_vik_allocate == 1);
+
         $users = User::query()
             ->where(function ($q) use ($query) {
                 $q->where('user_firstname', 'LIKE', "%{$query}%")
                     ->orWhere('user_name', 'LIKE', "%{$query}%")
                     ->orWhere('user_email', 'LIKE', "%{$query}%");
             })
-            ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path')
+            ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path', 'user_birth_date')
             ->limit(10)
             ->get()
-            ->map(function ($user) use ($race, $raceId) {
+            ->map(function ($user) use ($race, $raceId, $requiresLicense) {
                 $hasConflict = false;
                 $conflictingRaces = [];
                 $isAlreadyParticipant = false;
+                $notEligible = false;
+                $notEligibleReason = '';
 
                 // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
                 if ($raceId) {
                     $isAlreadyParticipant = $user->isParticipantInRace($raceId);
+                }
+
+                // Vérifier l'âge minimum si une course est fournie
+                if ($race && $user->user_birth_date) {
+                    $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+                    $age = floor($birthDate->diffInYears($race->race_start));
+
+                    if ($age < $race->race_min_age) {
+                        $notEligible = true;
+                        $notEligibleReason = "Âge minimum requis : {$race->race_min_age} ans (âge à la date de la course : {$age} ans)";
+                    }
+                }
+
+                // Vérifier si l'utilisateur n'est pas licencié alors que la course nécessite une licence
+                if (! $notEligible && $requiresLicense && ! $user->hasLicence()) {
+                    $notEligible = true;
+                    $notEligibleReason = $race->race_puce == 1 ? 'Puce obligatoire - licence requise' : 'Compétition - licence requise';
                 }
 
                 // Vérifier les conflits d'horaires si une course est fournie
@@ -297,6 +357,8 @@ class TeamController extends Controller
                     'hasScheduleConflict' => $hasConflict,
                     'conflictingRaces' => $conflictingRaces,
                     'isAlreadyParticipant' => $isAlreadyParticipant,
+                    'notEligible' => $notEligible,
+                    'notEligibleReason' => $notEligibleReason,
                 ];
             });
 
@@ -556,6 +618,14 @@ class TeamController extends Controller
             return redirect()->back()->with('error', "{$user->user_firstname} {$user->user_name} est déjà membre de cette équipe.");
         }
 
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $team->race->race_puce == 1 || $team->race->race_id_vik_allocate == 1;
+        if ($requiresLicense && ! $user->hasLicence()) {
+            $raceTypeMessage = $team->race->race_puce == 1 ? 'nécessite une puce' : 'est une compétition';
+
+            return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name}. Cette course {$raceTypeMessage} et seuls les membres licenciés peuvent y participer.");
+        }
+
         // Vérifier les conflits d'horaires
         $scheduleCheck = $user->hasScheduleConflict($team->race);
         if ($scheduleCheck['hasConflict']) {
@@ -564,6 +634,16 @@ class TeamController extends Controller
                 ->join(', ');
 
             return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name} à l'équipe. Ce membre a des conflits d'horaires avec cette course : {$conflictingRaceNames}");
+        }
+
+        // Vérifier l'âge minimum requis pour la course
+        if ($user->user_birth_date) {
+            $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+            $age = floor($birthDate->diffInYears($team->race->race_start));
+
+            if ($age < $team->race->race_min_age) {
+                return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name} à l'équipe. Ce membre ne respecte pas l'âge minimum requis pour cette course ({$age} ans à la date de la course, minimum requis : {$team->race->race_min_age} ans).");
+            }
         }
 
         // Vérifier la limite de participants
@@ -834,11 +914,21 @@ class TeamController extends Controller
         $membersWithConflicts = [];
         $membersAlreadyParticipant = [];
 
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $race->race_puce == 1 || $race->race_id_vik_allocate == 1;
+        $nonLicensedMembers = [];
+
         foreach ($participants as $userId) {
             $user = User::find($userId);
             if ($user) {
                 if ($user->isParticipantInRace($race->race_id)) {
                     $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
+                }
+
+                // Vérifier si non-licencié alors que la course nécessite une licence
+                if ($requiresLicense && ! $user->hasLicence()) {
+                    $reason = $race->race_puce == 1 ? 'chip required' : 'competition';
+                    $nonLicensedMembers[] = "{$user->user_firstname} {$user->user_name} ({$reason})";
                 }
 
                 $scheduleCheck = $user->hasScheduleConflict($race);
@@ -857,9 +947,37 @@ class TeamController extends Controller
             ], 422);
         }
 
+        if (! empty($nonLicensedMembers)) {
+            $raceTypeMessage = $race->race_puce == 1 ? 'requires a chip' : 'is a competition';
+
+            return response()->json([
+                'message' => 'This race '.$raceTypeMessage.' and only licensed members can participate. The following members are not licensed: '.implode(', ', $nonLicensedMembers),
+            ], 422);
+        }
+
         if (! empty($membersWithConflicts)) {
             return response()->json([
                 'message' => 'The following members have schedule conflicts: '.implode('; ', $membersWithConflicts),
+            ], 422);
+        }
+
+        // Vérifier l'âge minimum requis pour la course
+        $membersTooYoung = [];
+        foreach ($participants as $userId) {
+            $user = User::find($userId);
+            if ($user && $user->user_birth_date) {
+                $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+                $age = floor($birthDate->diffInYears($race->race_start));
+
+                if ($age < $race->race_min_age) {
+                    $membersTooYoung[] = "{$user->user_firstname} {$user->user_name} (age at race date: {$age} years, minimum required: {$race->race_min_age} years)";
+                }
+            }
+        }
+
+        if (! empty($membersTooYoung)) {
+            return response()->json([
+                'message' => 'The following members do not meet the minimum age requirement for this race: '.implode(', ', $membersTooYoung),
             ], 422);
         }
 
@@ -878,7 +996,7 @@ class TeamController extends Controller
                 'team_name' => $request->team_name,
                 'team_image' => null,
                 'team_bib_number' => $teamId,
-                'team_is_paid' => 0.00,
+                'team_has_paid' => 0,
                 'team_total_time' => null,
                 'team_total_point' => null,
             ]);
@@ -1003,6 +1121,16 @@ class TeamController extends Controller
             return response()->json(['message' => 'User is already a member of this team'], 422);
         }
 
+        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        $requiresLicense = $team->race->race_puce == 1 || $team->race->race_id_vik_allocate == 1;
+        if ($requiresLicense && ! $user->hasLicence()) {
+            $raceTypeMessage = $team->race->race_puce == 1 ? 'requires a chip' : 'is a competition';
+
+            return response()->json([
+                'message' => "Cannot add this user. This race {$raceTypeMessage} and only licensed members can participate.",
+            ], 422);
+        }
+
         // Vérifier les conflits d'horaires
         $scheduleCheck = $user->hasScheduleConflict($team->race);
         if ($scheduleCheck['hasConflict']) {
@@ -1013,6 +1141,18 @@ class TeamController extends Controller
             return response()->json([
                 'message' => "User has schedule conflicts with: {$conflictingRaceNames}",
             ], 422);
+        }
+
+        // Vérifier l'âge minimum requis pour la course
+        if ($user->user_birth_date) {
+            $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+            $age = floor($birthDate->diffInYears($team->race->race_start));
+
+            if ($age < $team->race->race_min_age) {
+                return response()->json([
+                    'message' => "Cannot add this user. They do not meet the minimum age requirement for this race (age at race date: {$age} years, minimum required: {$team->race->race_min_age} years).",
+                ], 422);
+            }
         }
 
         // Vérifier la limite de participants

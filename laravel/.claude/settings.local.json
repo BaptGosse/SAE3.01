@@ -17,9 +17,13 @@
       "Bash(pgrep:*)",
       "Bash(kill:*)",
       "Bash(test:*)",
+<<<<<<< HEAD
       "mcp__laravel-boost__get-absolute-url",
       "mcp__laravel-boost__tinker",
       "mcp__laravel-boost__browser-logs"
+=======
+      "mcp__laravel-boost__get-absolute-url"
+>>>>>>> origin/stable
     ]
   },
   "enableAllProjectMcpServers": true,

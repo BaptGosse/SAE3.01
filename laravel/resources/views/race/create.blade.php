@@ -6,7 +6,7 @@
     <title>Création de votre course</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #f3f4f6; } 
+        body { background-color: #f3f4f6; }
         .card { background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .btn-brown { background-color: #5D4037; color: white; }
         .suggestions-list {
@@ -29,7 +29,7 @@
     @include('components.header')
 
     <main class="flex-grow flex flex-col items-center py-10 px-4">
-        
+
         <h1 class="text-4xl font-bold text-[#44843C] mb-8">Création de votre course</h1>
 
         <div class="card w-full max-w-6xl p-8 mb-10">
@@ -81,16 +81,16 @@
                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label class="block font-semibold mb-1">Départ *</label>
-                        <input type="datetime-local" name="race_start" 
-                               min="{{ $raid->raid_start->format('Y-m-d\TH:i') }}" 
+                        <input type="datetime-local" name="race_start"
+                               min="{{ $raid->raid_start->format('Y-m-d\TH:i') }}"
                                max="{{ $raid->raid_end->format('Y-m-d\TH:i') }}"
                                value="{{ old('race_start', $raid->raid_start->format('Y-m-d\TH:i')) }}"
                                class="w-full border p-2 rounded" required>
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Fin *</label>
-                        <input type="datetime-local" name="race_end" 
-                               min="{{ $raid->raid_start->format('Y-m-d\TH:i') }}" 
+                        <input type="datetime-local" name="race_end"
+                               min="{{ $raid->raid_start->format('Y-m-d\TH:i') }}"
                                max="{{ $raid->raid_end->format('Y-m-d\TH:i') }}"
                                value="{{ old('race_end', $raid->raid_end->format('Y-m-d\TH:i')) }}"
                                class="w-full border p-2 rounded" required>
@@ -116,7 +116,6 @@
                             <label class="block text-sm font-medium mb-1">Âge Majorité (Tarif adulte) *</label>
                             <input type="number" name="race_major_age" value="18" class="w-full border p-2 rounded" required>
                         </div>
-                        
                     </div>
                 </div>
 
@@ -135,7 +134,9 @@
                             <input type="number" step="0.01" name="race_price_adult" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
+
                             <label class="block font-semibold text-sm mb-1">Prix Licenciés (€) *</label>
+
                             <input type="number" step="0.01" name="race_licprice" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
@@ -194,11 +195,11 @@
     @include('components.footer')
 
     <script>
-        const members = @json($membres); 
+        const members = @json($membres);
         const searchInput = document.getElementById('search_member');
         const hiddenInput = document.getElementById('user_id_input');
         const suggestionsBox = document.getElementById('suggestions');
-        
+
         const typeSelect = document.getElementById('race_type');
         const puceCheckbox = document.getElementById('puce');
         const warningBox = document.getElementById('license-warning');
@@ -217,13 +218,13 @@
         searchInput.addEventListener('input', function() {
             const query = this.value.toLowerCase();
             suggestionsBox.innerHTML = '';
-            
+
             if (query.length < 1) {
                 suggestionsBox.classList.add('hidden');
                 return;
             }
-            const filtered = members.filter(m => 
-                m.user_firstname.toLowerCase().includes(query) || 
+            const filtered = members.filter(m =>
+                m.user_firstname.toLowerCase().includes(query) ||
                 m.user_name.toLowerCase().includes(query)
             );
 

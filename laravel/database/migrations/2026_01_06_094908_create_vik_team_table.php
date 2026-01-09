@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('team_name', 32);
             $table->string('team_image', 255)->nullable();
             $table->integer('team_bib_number');
-            $table->decimal('team_is_paid', 13, 2);
+            $table->integer('team_has_paid');
             $table->integer('team_total_time')->nullable();
             $table->integer('team_total_point')->nullable();
             $table->timestamps();

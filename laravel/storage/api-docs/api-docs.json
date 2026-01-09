@@ -1843,6 +1843,7 @@
                 ]
             }
         },
+<<<<<<< HEAD
         "/api/v1/users/search": {
             "get": {
                 "tags": [
@@ -1940,6 +1941,8 @@
                 }
             }
         },
+=======
+>>>>>>> origin/stable
         "/api/v1/teams": {
             "get": {
                 "tags": [
@@ -2258,10 +2261,13 @@
             "description": "Raids"
         },
         {
+<<<<<<< HEAD
             "name": "Users",
             "description": "Users"
         },
         {
+=======
+>>>>>>> origin/stable
             "name": "Teams",
             "description": "Teams"
         }

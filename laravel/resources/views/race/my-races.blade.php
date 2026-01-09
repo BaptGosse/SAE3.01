@@ -5,6 +5,7 @@
 <div class="min-h-screen bg-gray-50 py-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-8">
+
             <h1 class="text-3xl font-bold text-gray-900">Mes Courses</h1>
             <p class="mt-2 text-gray-600">Gérez vos courses, validez les équipes et gérez les résultats.</p>
         </div>
@@ -77,7 +78,6 @@
                                     <span
                                         class="ml-2 px-2 py-0.5 bg-gray-100 text-gray-600 text-xs font-medium rounded">Terminée</span>
                                     @endif
-                                </span>
                             </div>
 
                             <div class="flex items-center gap-1 text-gray-700">

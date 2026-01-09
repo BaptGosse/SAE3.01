@@ -29,6 +29,7 @@
                         <a href="{{ route('admin.dashboard') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                             Gestion club
+
                         </a>
                         <a href="{{ route('admin.users-management') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -47,6 +48,7 @@
                         <a href="{{ route('raids.organizer') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                             Organiser des courses
+
                         </a>
                     @endif
 
