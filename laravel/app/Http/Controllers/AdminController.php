@@ -7,14 +7,33 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Controller for administrative operations.
+ *
+ * Handles admin dashboard display, club creation, user search functionality,
+ * and club deletion operations. Only accessible to users with admin role.
+ */
 class AdminController extends Controller
 {
+    /**
+     * Display the admin dashboard.
+     *
+     * Shows either clubs or users section based on query parameter.
+     * Requires user to have admin privileges.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return \Illuminate\View\View The admin dashboard view
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If user is not admin
+     */
     public function index(Request $request)
     {
+        // Check if the authenticated user has admin privileges
         if (! $request->user()->isAdmin()) {
             abort(403, 'Accès interdit.');
         }
 
+        // Determine which section to display (default is 'clubs')
         $section = $request->query('section', 'clubs');
 
         $data = [
@@ -23,6 +42,7 @@ class AdminController extends Controller
             'users' => [],
         ];
 
+        // Fetch data based on the selected section
         if ($section === 'clubs') {
             $data['clubs'] = Club::with('owner')->get();
         } elseif ($section === 'users') {
@@ -32,8 +52,20 @@ class AdminController extends Controller
         return view('admin.dashboard', $data);
     }
 
+    /**
+     * Store a newly created club.
+     *
+     * Creates a new club and assigns the "Responsable Club" role to the designated user.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return \Illuminate\Http\RedirectResponse Redirects to admin dashboard with success message
+     *
+     * @warning The club ID generation using Club::count() may have concurrency issues in high-load environments.
+     * Consider using a database sequence or UUID instead.
+     */
     public function storeClub(Request $request)
     {
+        // Validate the incoming request data for club creation
         $request->validate([
             'club_name' => 'required|max:255',
             'club_address' => 'required|max:255',
@@ -44,10 +76,12 @@ class AdminController extends Controller
             'exists' => 'Le responsable sélectionné est invalide.',
         ]);
 
-        // Générer un ID de club unique
+        // Generate a unique club ID (e.g., CLB001)
+        // Note: This simple count approach might have concurrency issues
         $clubCount = Club::count() + 1;
         $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
 
+        // Create the new club record
         Club::create([
             'club_id' => $clubId,
             'user_id' => $request->responsible_id,
@@ -56,6 +90,7 @@ class AdminController extends Controller
             'club_postal_code' => $request->club_postal_code,
         ]);
 
+        // Assign the "Responsable Club" role (ID 2) to the designated user
         $user = User::find($request->responsible_id);
         $user->roles()->attach(2);
 
@@ -63,8 +98,18 @@ class AdminController extends Controller
             ->with('status', 'Le club a été ajouté avec succès !');
     }
 
+    /**
+     * Search for users by name or email.
+     *
+     * Provides autocomplete functionality for user search fields.
+     * Returns up to 5 matching users in JSON format.
+     *
+     * @param  Request  $request  The incoming HTTP request with 'q' query parameter
+     * @return JsonResponse JSON array of matching users with id, name, and email
+     */
     public function searchUsers(Request $request): JsonResponse
     {
+        // Search for users by name or email (autocomplete functionality)
         $query = $request->input('q', '');
         if (strlen($query) < 2) {
             return response()->json([]);
@@ -84,15 +129,27 @@ class AdminController extends Controller
         return response()->json($users);
     }
 
-    public function destroyClub($id) {
+    /**
+     * Delete a club and manage role changes for its owner.
+     *
+     * Removes a club from the system. If the owner has no other clubs,
+     * their "Responsable Club" role is also removed.
+     *
+     * @param  string  $id  The club ID to delete
+     * @return \Illuminate\Http\RedirectResponse Redirects to admin dashboard with success message
+     */
+    public function destroyClub($id)
+    {
+        // Find the club to be deleted
         $club = Club::findOrFail($id);
         $ownerId = $club->user_id;
 
         $club->delete();
 
-        // Vérifier si l'utilisateur possède encore d'autres clubs
+        // Check if the user manages any other clubs
         $otherClubsCount = Club::where('user_id', $ownerId)->count();
 
+        // If not, remove the "Responsable Club" role (ID 2)
         if ($otherClubsCount === 0) {
             $user = User::find($ownerId);
             if ($user) {

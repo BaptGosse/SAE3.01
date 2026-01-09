@@ -5,15 +5,27 @@ namespace Database\Seeders;
 use App\Models\Race;
 use Illuminate\Database\Seeder;
 
+/**
+ * Race Seeder
+ *
+ * Seeds individual race competitions within raid events.
+ * Includes main races for testing normal operations and test races for conflict scenarios.
+ *
+ * Races:
+ * - 4 main races across 3 raids with varied difficulty, age restrictions, and pricing
+ * - 2 test races (901, 902) for testing time conflict scenarios with overlapping schedules
+ */
 class RaceSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * Creates 6 races total: 4 main races and 2 test scenario races.
      */
     public function run(): void
     {
         $races = [
-            // Main races
+            // Main races for normal testing
             [
                 'race_id' => 101,
                 'raid_id' => 10,

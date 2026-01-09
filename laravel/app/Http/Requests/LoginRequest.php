@@ -9,10 +9,21 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Login Request
+ *
+ * Handles validation and authentication for user login attempts.
+ * Includes rate limiting protection to prevent brute force attacks
+ * (maximum 5 attempts per email/IP combination).
+ */
 class LoginRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
+     *
+     * Login requests are always authorized (no pre-authorization required).
+     *
+     * @return bool Always returns true
      */
     public function authorize(): bool
     {
@@ -21,6 +32,8 @@ class LoginRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
+     *
+     * Validates email format and ensures password is provided.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -35,6 +48,8 @@ class LoginRequest extends FormRequest
     /**
      * Get custom error messages for validation rules.
      *
+     * Provides French error messages for better user experience.
+     *
      * @return array<string, string>
      */
     public function messages(): array
@@ -48,12 +63,20 @@ class LoginRequest extends FormRequest
 
     /**
      * Attempt to authenticate the request's credentials.
+     *
+     * This method:
+     * 1. Checks rate limiting to prevent brute force attacks
+     * 2. Maps form fields to database columns (email -> user_email)
+     * 3. Attempts authentication with "remember me" option
+     * 4. Records failed attempts or clears rate limit on success
+     *
+     * @throws \Illuminate\Validation\ValidationException If authentication fails or rate limit exceeded
      */
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        // Utiliser user_email pour l'authentification
+        // Map form email field to custom database column user_email
         $credentials = [
             'user_email' => $this->email,
             'password' => $this->password,
@@ -72,6 +95,12 @@ class LoginRequest extends FormRequest
 
     /**
      * Ensure the login request is not rate limited.
+     *
+     * Checks if the user has exceeded the maximum number of login attempts (5)
+     * within the rate limit window. If exceeded, triggers a Lockout event and
+     * throws a validation exception with the remaining wait time.
+     *
+     * @throws \Illuminate\Validation\ValidationException If rate limit exceeded
      */
     public function ensureIsNotRateLimited(): void
     {
@@ -90,6 +119,11 @@ class LoginRequest extends FormRequest
 
     /**
      * Get the rate limiting throttle key for the request.
+     *
+     * Creates a unique key combining the email address and IP address
+     * to track login attempts per user per location.
+     *
+     * @return string Throttle key in format "email|ip"
      */
     public function throttleKey(): string
     {

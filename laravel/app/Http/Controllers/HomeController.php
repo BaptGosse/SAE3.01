@@ -6,12 +6,30 @@ use App\Models\Race;
 use App\Models\Raid;
 use Illuminate\Http\Request;
 
+/**
+ * Controller for the home page and raid display.
+ *
+ * Handles the main landing page with raids and races listings,
+ * filtering by location, difficulty, and age. Supports AJAX pagination
+ * for infinite scroll. Also handles individual raid display and statistics.
+ */
 class HomeController extends Controller
 {
+    /**
+     * Display the home page with raids and races.
+     *
+     * Supports filtering by location, difficulty, and minimum age.
+     * Handles both regular page loads and AJAX requests for pagination.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return \Illuminate\View\View|\Illuminate\Http\JsonResponse View for regular requests, JSON for AJAX
+     */
     public function index(Request $request)
     {
+        // Handle AJAX requests for pagination (infinite scroll or load more)
         if ($request->ajax()) {
 
+            // Pagination for Raids
             if ($request->has('page_raids')) {
                 $raids = Raid::orderBy('raid_start', 'asc')->paginate(3, ['*'], 'page_raids');
 
@@ -27,12 +45,14 @@ class HomeController extends Controller
                     ];
                 });
 
+                // Return JSON response for frontend dynamic loading
                 return response()->json([
                     'data' => $data,
                     'hasMore' => $raids->hasMorePages(),
                 ]);
             }
 
+            // Pagination for Races
             if ($request->has('page_races')) {
                 $races = Race::orderBy('race_start', 'asc')->paginate(3, ['*'], 'page_races');
 
@@ -54,20 +74,23 @@ class HomeController extends Controller
             }
         }
 
+        // Initialize queries for standard page load
         $raidsQuery = Raid::query();
         $racesQuery = Race::query();
 
+        // Filter by location (address)
         if ($request->filled('location')) {
             $search = '%'.$request->location.'%';
             $raidsQuery->where('raid_address', 'like', $search);
             $racesQuery->where('race_address', 'like', $search);
         }
 
+        // Filter by race difficulty
         if ($request->filled('difficulty')) {
             $racesQuery->where('race_difficulty', $request->difficulty);
         }
 
-        // Filtrer par âge minimum
+        // Filter by minimum age
         if ($request->filled('min_age')) {
             $minAge = (int) $request->min_age;
             $racesQuery->where('race_min_age', '>=', $minAge);
@@ -78,6 +101,7 @@ class HomeController extends Controller
             });
         }
 
+        // Fetch initial paginated results
         $raids = $raidsQuery->orderBy('raid_start', 'asc')->paginate(3, ['*'], 'page_raids');
         $races = $racesQuery->orderBy('race_start', 'asc')->paginate(3, ['*'], 'page_races');
 
@@ -88,7 +112,7 @@ class HomeController extends Controller
     {
         $raid = Raid::with('races', 'club')->findOrFail($id);
 
-        // Pour chaque course, vérifier si l'utilisateur est déjà participant
+        // For each race, check if the authenticated user is already a participant
         $userParticipations = [];
         if (auth()->check()) {
             foreach ($raid->races as $race) {
@@ -103,6 +127,7 @@ class HomeController extends Controller
     {
         $raid = \App\Models\Raid::with('races.teams.user')->findOrFail($id);
 
+        // Authorization check: Only admins can view statistics
         if (! auth()->user()->isAdmin()) {
             abort(403, 'Accès non autorisé');
         }

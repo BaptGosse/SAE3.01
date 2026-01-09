@@ -3,10 +3,16 @@
 namespace App\Http\Controllers;
 
 /**
+ * Base controller class for the application.
+ *
+ * This class serves as the parent for all controllers in the application.
+ * It contains OpenAPI documentation annotations that define the API structure,
+ * security schemes, and tags for the entire application.
+ *
  * @OA\Info(
- *     title="API Course d'Orientation",
+ *     title="Orienteering Race Management API",
  *     version="1.0.0",
- *     description="API complète pour la gestion des courses d'orientation, raids, équipes et inscriptions",
+ *     description="Complete API for managing orienteering races, raids, teams and registrations",
  *
  *     @OA\Contact(
  *         email="support@course-orientation.fr"

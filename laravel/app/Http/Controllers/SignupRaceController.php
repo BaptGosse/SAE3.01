@@ -12,41 +12,41 @@ use Illuminate\Support\Facades\Validator;
 class SignupRaceController extends Controller
 {
     /**
-     * Affiche le formulaire d'inscription à la course
+     * Display the race registration form.
      */
     public function show(Request $request, $id)
     {
         $race = Race::findOrFail($id);
 
-        // Vérifier si le nombre maximal d'équipes est atteint
+        // Check if the maximum number of teams has been reached
         $teamsCount = Team::where('race_id', $race->race_id)->count();
         $maxTeamsReached = $race->race_max_team !== null && $teamsCount >= $race->race_max_team;
 
-        // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
+        // Check if the user is already a participant (not just a manager) in this race
         $isAlreadyParticipant = false;
         if (auth()->check()) {
             $isAlreadyParticipant = auth()->user()->isParticipantInRace($race->race_id);
         }
 
-        // Récupérer l'équipe sélectionnée si elle existe
+        // Retrieve the selected team if it exists
         $selectedTeamId = $request->get('selected_team') ?? old('team_id');
         $selectedTeam = null;
         $availableMembers = collect();
 
-        // Si un responsable club a sélectionné une équipe
+        // If a Club Manager has selected a team
         if (auth()->check() && auth()->user()->hasRole('Responsable Club') && $selectedTeamId) {
             $selectedTeam = auth()->user()->team($race->race_id)->firstWhere('team_id', $selectedTeamId);
 
             if ($selectedTeam) {
-                // Récupérer tous les membres des clubs du responsable
+                // Retrieve all members from the manager's clubs
                 $allMembers = auth()->user()->clubs->flatMap->members->unique('user_id');
 
-                // Récupérer les membres déjà dans l'équipe
+                // Retrieve members already in the team
                 $alreadyInTeam = DB::table('vik_participates_in')
                     ->where('team_id', $selectedTeam->team_id)
                     ->pluck('user_id');
 
-                // Filtrer pour ne garder que les membres disponibles
+                // Filter to keep only available members
                 $availableMembers = $allMembers->reject(function ($member) use ($alreadyInTeam) {
                     return $alreadyInTeam->contains($member->user_id);
                 });
@@ -57,13 +57,13 @@ class SignupRaceController extends Controller
     }
 
     /**
-     * Inscription d'une équipe à la course (Responsable Club)
+     * Register a team for the race (Club Manager).
      */
     public function registerTeam(Request $request, $id)
     {
         $race = Race::findOrFail($id);
 
-        // Validation des données
+        // Validate data
         $validator = Validator::make($request->all(), [
             'team_id' => 'required|exists:vik_team,team_id',
             'members' => 'required|array|min:1',
@@ -82,7 +82,7 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
-        // Vérification des conflits d'horaires pour chaque membre
+        // Check for schedule conflicts for each member
         $membersWithConflicts = [];
         foreach ($request->members as $memberId) {
             $member = User::find($memberId);
@@ -103,7 +103,7 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
-        // Vérifier que l'équipe appartient bien à l'utilisateur
+        // Verify that the team belongs to the user
         $team = Team::where('team_id', $request->team_id)
             ->where('user_id', auth()->id())
             ->where('race_id', $race->race_id)
@@ -115,13 +115,13 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
-        // Les liaisons majeur-mineur pourront être définies plus tard depuis la page de l'équipe
+        // Major-minor links can be defined later from the team page
         $newResponsibles = [];
 
         try {
             DB::beginTransaction();
 
-            // Vérifier que les membres appartiennent bien aux clubs de l'utilisateur
+            // Verify that members belong to the user's clubs
             $userClubIds = auth()->user()->clubs->pluck('club_id')->toArray();
 
             $addedMembers = 0;
@@ -137,7 +137,7 @@ class SignupRaceController extends Controller
                     continue;
                 }
 
-                // Vérifier que le membre appartient à un des clubs du responsable
+                // Verify that the member belongs to one of the manager's clubs
                 $memberClubIds = $member->clubs->pluck('club_id')->toArray();
                 $hasCommonClub = ! empty(array_intersect($userClubIds, $memberClubIds));
 
@@ -147,7 +147,7 @@ class SignupRaceController extends Controller
                     continue;
                 }
 
-                // Vérifier si le membre n'est pas déjà dans l'équipe
+                // Check if the member is not already in the team
                 $exists = DB::table('vik_participates_in')
                     ->where('team_id', $team->team_id)
                     ->where('user_id', $memberId)
@@ -159,7 +159,7 @@ class SignupRaceController extends Controller
                     continue;
                 }
 
-                // Vérifier la limite de participants par équipe
+                // Check the participant limit per team
                 if ($race->race_max_participant_team) {
                     $currentMembersCount = DB::table('vik_participates_in')
                         ->where('team_id', $team->team_id)
@@ -174,11 +174,11 @@ class SignupRaceController extends Controller
                     }
                 }
 
-                // Insérer le membre dans la table VIK_PARTICIPATES_IN
+                // Insert the member into the VIK_PARTICIPATES_IN table
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $memberId,
-                    'responsible_user_id' => null, // À définir plus tard
+                    'responsible_user_id' => null, // To be defined later
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -186,7 +186,7 @@ class SignupRaceController extends Controller
                 $addedMembers++;
             }
 
-            // Si des erreurs sont survenues mais que des membres ont été ajoutés
+            // If errors occurred but some members were added
             if (! empty($errors) && $addedMembers > 0) {
                 DB::commit();
                 $errorMessage = implode(' ', $errors);
@@ -196,7 +196,7 @@ class SignupRaceController extends Controller
                     ->with('success', "L'inscription a été partiellement complétée.");
             }
 
-            // Si aucun membre n'a été ajouté
+            // If no members were added
             if ($addedMembers === 0) {
                 DB::rollBack();
 
@@ -219,7 +219,7 @@ class SignupRaceController extends Controller
 
             DB::commit();
 
-            // Message de succès
+            // Success message
             $message = "Équipe inscrite avec succès ! {$addedMembers} membre(s) ajouté(s).";
             if ($alreadyInTeam > 0) {
                 $message .= " ({$alreadyInTeam} déjà inscrit(s))";
@@ -231,7 +231,7 @@ class SignupRaceController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            // Logger l'erreur pour le débogage
+            // Log the error for debugging
             \Log::error('Erreur lors de l\'inscription de l\'équipe : '.$e->getMessage());
 
             return redirect()->back()
@@ -241,13 +241,13 @@ class SignupRaceController extends Controller
     }
 
     /**
-     * Inscription d'un coureur individuel (avec numéro PPS)
+     * Register an individual runner (with PPS number).
      */
     public function register(Request $request, $id)
     {
         $race = Race::findOrFail($id);
 
-        // Vérification des conflits d'horaires
+        // Check for schedule conflicts
         $scheduleCheck = auth()->user()->hasScheduleConflict($race);
         if ($scheduleCheck['hasConflict']) {
             $conflictingRaceNames = $scheduleCheck['conflictingRaces']
@@ -259,7 +259,7 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
-        // Vérifier les règles d'âge
+        // Check age rules
         $ageValidation = $race->validateAgeRules(collect([auth()->user()]));
 
         if (! $ageValidation['valid']) {
@@ -268,7 +268,7 @@ class SignupRaceController extends Controller
                 ->withInput();
         }
 
-        // Validation du numéro PPS
+        // Validate PPS number
         $validator = Validator::make($request->all(), [
             'numero_pps' => 'required|string|regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/',
         ], [
@@ -285,16 +285,16 @@ class SignupRaceController extends Controller
         try {
             DB::beginTransaction();
 
-            // Mettre à jour le PPS de l'utilisateur
+            // Update user PPS
             User::where('user_id', auth()->id())->update([
                 'user_medical_doc_path' => $request->numero_pps,
             ]);
 
-            // Génération d'un ID d'équipe unique
+            // Generate a unique team ID
             $teamId = Team::max('team_id') + 1;
             $bibNumber = Team::where('race_id', $race->race_id)->max('team_bib_number') + 1;
 
-            // Créer une équipe pour le coureur
+            // Create a team for the runner
             $team = Team::create([
                 'team_id' => $teamId,
                 'race_id' => $race->race_id,
@@ -307,11 +307,11 @@ class SignupRaceController extends Controller
                 'team_total_point' => null,
             ]);
 
-            // Ajouter le coureur à son équipe
+            // Add the runner to their team
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => auth()->id(),
-                'responsible_user_id' => null, // Pas de responsable pour un solo
+                'responsible_user_id' => null, // No responsible for a solo
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

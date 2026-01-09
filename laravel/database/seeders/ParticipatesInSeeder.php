@@ -5,10 +5,22 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Participates In Seeder
+ *
+ * Seeds team participation records linking users to teams.
+ * Represents which users are members of which teams for races.
+ *
+ * Participations:
+ * - Main teams with 1-2 participants each
+ * - Test teams (991, 992) with USR_TEST in both for conflict testing
+ */
 class ParticipatesInSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * Creates team participation records using direct DB insertion for timestamp management.
      */
     public function run(): void
     {

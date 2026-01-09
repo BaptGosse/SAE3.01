@@ -11,13 +11,23 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
+/**
+ * Controller for club management operations.
+ *
+ * Handles CRUD operations for clubs including listing, creation, updating,
+ * and deletion. Provides both web and API interfaces. Includes member
+ * management functionality.
+ */
 class ClubController extends Controller
 {
     /**
-     * Display a listing of clubs.
+     * Display a listing of all clubs.
+     *
+     * @return View The clubs index view with all clubs and their member counts
      */
     public function index(): View
     {
+        // Fetch all clubs with their owners and member counts for the list view
         $clubs = Club::with(['owner'])
             ->withCount('members')
             ->orderBy('club_name')
@@ -39,19 +49,24 @@ class ClubController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Ensure the user has the right permissions (Club Manager or Admin)
         if (! Auth::user()->isClubManager() && ! Auth::user()->isAdmin()) {
             abort(403, 'Only club managers can create clubs');
         }
 
+        // Validate the club details
         $validated = $request->validate([
             'club_name' => 'required|string|max:255',
             'club_address' => 'required|string|max:255',
             'club_postal_code' => 'required|string|max:20',
         ]);
 
+        // Start a transaction to ensure data integrity
         DB::beginTransaction();
 
         try {
+            // Generate a custom Club ID (e.g., CLB001)
+            // Note: Potential race condition here if multiple clubs are created simultaneously
             $clubCount = Club::count() + 1;
             $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
 
@@ -63,11 +78,13 @@ class ClubController extends Controller
                 'club_postal_code' => $validated['club_postal_code'],
             ]);
 
+            // Commit the transaction if successful
             DB::commit();
 
             return redirect()->route('clubs.index')
                 ->with('success', 'Club created successfully');
         } catch (\Exception $e) {
+            // Rollback if creation fails
             DB::rollBack();
 
             return redirect()->back()
@@ -95,6 +112,7 @@ class ClubController extends Controller
     {
         $club = Club::findOrFail($id);
 
+        // Authorization check: User must own the club or be an admin
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             abort(403, 'Only the club owner can edit this club');
         }
@@ -109,6 +127,7 @@ class ClubController extends Controller
     {
         $club = Club::findOrFail($id);
 
+        // Authorization check
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             abort(403, 'Only the club owner can update this club');
         }
@@ -132,6 +151,7 @@ class ClubController extends Controller
     {
         $club = Club::findOrFail($id);
 
+        // Authorization check
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             abort(403, 'Only the club owner can delete this club');
         }
@@ -284,6 +304,7 @@ class ClubController extends Controller
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
+        // Check role authorization
         if (! Auth::user()->isClubManager() && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only club managers can create clubs'], 403);
         }
@@ -294,9 +315,11 @@ class ClubController extends Controller
             'club_postal_code' => 'required|string|max:20',
         ]);
 
+        // Start transaction
         DB::beginTransaction();
 
         try {
+            // Generate custom ID
             $clubCount = Club::count() + 1;
             $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
 
@@ -308,6 +331,7 @@ class ClubController extends Controller
                 'club_postal_code' => $validated['club_postal_code'],
             ]);
 
+            // Commit transaction
             DB::commit();
 
             $club->load(['owner']);
@@ -317,6 +341,7 @@ class ClubController extends Controller
                 'club' => $club,
             ], 201);
         } catch (\Exception $e) {
+            // Rollback on error
             DB::rollBack();
 
             return response()->json([
@@ -378,6 +403,7 @@ class ClubController extends Controller
             return response()->json(['message' => 'Club not found'], 404);
         }
 
+        // Authorization check
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the club owner can update this club'], 403);
         }
@@ -439,6 +465,7 @@ class ClubController extends Controller
             return response()->json(['message' => 'Club not found'], 404);
         }
 
+        // Authorization check
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the club owner can delete this club'], 403);
         }
@@ -539,6 +566,7 @@ class ClubController extends Controller
             return response()->json(['message' => 'Club not found'], 404);
         }
 
+        // Authorization check
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the club owner can add members'], 403);
         }
@@ -548,6 +576,7 @@ class ClubController extends Controller
             'license_number' => 'required|string|max:50',
         ]);
 
+        // Check if user is already a member
         $alreadyMember = $club->members()->where('user_id', $validated['user_id'])->exists();
 
         if ($alreadyMember) {
@@ -609,6 +638,7 @@ class ClubController extends Controller
             return response()->json(['message' => 'Club not found'], 404);
         }
 
+        // Authorization check
         if (! Auth::user()->ownsClub($club) && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the club owner can remove members'], 403);
         }

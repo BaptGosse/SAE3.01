@@ -24,7 +24,7 @@ class TeamController extends Controller
         $raceId = $request->query('race_id');
         $race = Race::with(['raid', 'raceType'])->findOrFail($raceId);
 
-        // Vérifier si le nombre maximal d'équipes est atteint
+        // Check if the maximum number of teams has been reached
         $teamsCount = Team::where('race_id', $race->race_id)->count();
         $maxTeamsReached = $race->race_max_team !== null && $teamsCount >= $race->race_max_team;
 
@@ -36,10 +36,10 @@ class TeamController extends Controller
      */
     public function store(CreateTeamRequest $request): RedirectResponse
     {
-        // Vérifier si le nombre maximal d'équipes est atteint
+        // Retrieve the race with its raid
         $race = Race::with('raid')->findOrFail($request->race_id);
 
-        // Vérifier si la date de clôture des inscriptions du raid est passée
+        // Check if the raid registration deadline has passed
         if ($race->raid->raid_end_insc && now()->isAfter($race->raid->raid_end_insc)) {
             return redirect()->back()
                 ->with('error', 'Les inscriptions pour ce raid sont clôturées. Création d\'équipe impossible.')
@@ -56,30 +56,30 @@ class TeamController extends Controller
             }
         }
 
-        // Vérifier les conflits d'horaires et si déjà participant pour les participants ajoutés
+        // Check for schedule conflicts and if participants are already registered
         $participants = $request->input('participants', []);
         $membersWithConflicts = [];
         $membersAlreadyParticipant = [];
 
-        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        // Check if the race requires a license (chip required or competition)
         $requiresLicense = $race->race_puce == 1 || $race->race_id_vik_allocate == 1;
         $nonLicensedMembers = [];
 
         foreach ($participants as $userId) {
             $user = User::find($userId);
             if ($user) {
-                // Vérifier si déjà participant (non responsable) à cette course
+                // Check if already a participant (not just a manager) in this race
                 if ($user->isParticipantInRace($race->race_id)) {
                     $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
                 }
 
-                // Vérifier si non-licencié alors que la course nécessite une licence
+                // Check if unlicensed when the race requires a license
                 if ($requiresLicense && ! $user->hasLicence()) {
                     $reason = $race->race_puce == 1 ? 'puce obligatoire' : 'compétition';
                     $nonLicensedMembers[] = "{$user->user_firstname} {$user->user_name} ({$reason})";
                 }
 
-                // Vérifier les conflits d'horaires
+                // Check for schedule conflicts
                 $scheduleCheck = $user->hasScheduleConflict($race);
                 if ($scheduleCheck['hasConflict']) {
                     $conflictingRaceNames = $scheduleCheck['conflictingRaces']
@@ -110,57 +110,57 @@ class TeamController extends Controller
                 ->withInput();
         }
 
-        // Note: La vérification des règles d'âge avec liaison majeur-mineur
-        // se fera après la création de l'équipe, depuis la page de détails de l'équipe
+        // Note: Age rule verification with major-minor links will be done after team creation,
+        // from the team details page
 
         DB::beginTransaction();
 
         try {
-            // Générer un team_id unique
+            // Generate a unique team_id
             $teamId = Team::max('team_id') + 1;
 
-            // Créer l'équipe avec le user connecté comme capitaine
+            // Create the team with the logged-in user as captain
             $team = Team::create([
                 'team_id' => $teamId,
                 'race_id' => $request->race_id,
                 'user_id' => Auth::id(),
                 'team_name' => $request->team_name,
                 'team_image' => null,
-                'team_bib_number' => $teamId, // On pourrait générer un dossard unique
+                'team_bib_number' => $teamId, // We could generate a unique bib number
                 'team_is_paid' => 0.00,
                 'team_total_time' => null,
                 'team_total_point' => null,
             ]);
 
-            // Ajouter tous les participants et mettre à jour leur PPS si nécessaire
+            // Add all participants and update their PPS if necessary
             $participants = $request->input('participants', []);
             $ppsNumbers = $request->input('pps', []);
 
             foreach ($participants as $userId) {
-                // Insérer le participant dans l'équipe
+                // Insert the participant into the team
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $userId,
-                    'responsible_user_id' => null, // À définir plus tard depuis la page de détails
+                    'responsible_user_id' => null, // To be defined later from the details page
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
 
-                // Mettre à jour le PPS de l'utilisateur s'il est fourni
+                // Update the user's PPS if provided
                 if (isset($ppsNumbers[$userId]) && ! empty($ppsNumbers[$userId])) {
                     User::where('user_id', $userId)->update([
                         'user_medical_doc_path' => $ppsNumbers[$userId],
                     ]);
                 }
 
-                // Envoyer un email au participant
+                // Send an email to the participant
                 $participant = User::find($userId);
                 if ($participant) {
                     \Mail::to($participant->user_email)->send(new \App\Mail\TeamParticipantAdded($team, $participant));
                 }
             }
 
-            // Gérer les invitations pour les utilisateurs non inscrits
+            // Handle invitations for unregistered users
             $invitations = $request->input('invitations', []);
             foreach ($invitations as $invitation) {
                 \Mail::to($invitation['email'])->send(new \App\Mail\TeamInvitation($team, $invitation));
@@ -168,7 +168,7 @@ class TeamController extends Controller
 
             DB::commit();
 
-            // Vérifier les PPS manquants
+            // Check for missing PPS
             $participantsWithoutPps = [];
             foreach ($participants as $userId) {
                 $participant = User::find($userId);
@@ -182,14 +182,14 @@ class TeamController extends Controller
                 $successMessage .= ' Attention : '.count($participantsWithoutPps).' participant(s) doivent encore ajouter leur PPS : '.implode(', ', $participantsWithoutPps).'.';
             }
 
-            // Avertir si l'équipe est incomplète
+            // Warn if the team is incomplete
             $team->load('race');
             if (! $team->isComplete()) {
                 $minParticipants = $race->race_min_participant ?? 1;
                 $successMessage .= " L'équipe est actuellement incomplète ({$team->participants()->count()}/{$minParticipants} participants minimum).";
             }
 
-            // Vérifier si des mineurs nécessitent un majeur responsable
+            // Check if minors require a responsible adult
             $allParticipants = User::whereIn('user_id', $participants)->get();
             $ageValidation = $race->validateAgeRules($allParticipants, []);
 
@@ -263,16 +263,16 @@ class TeamController extends Controller
     public function searchUsers(Request $request): JsonResponse
     {
         $query = $request->input('q', '');
-        $raceId = $request->input('race_id'); // Obtenir l'ID de la course
+        $raceId = $request->input('race_id'); // Get the race ID
 
         if (strlen($query) < 2) {
             return response()->json([]);
         }
 
-        // Charger la course si un race_id est fourni
+        // Load the race if a race_id is provided
         $race = $raceId ? Race::find($raceId) : null;
 
-        // Vérifier si la course nécessite une licence
+        // Check if the race requires a license
         $requiresLicense = $race && ($race->race_puce == 1 || $race->race_id_vik_allocate == 1);
 
         $users = User::query()
@@ -291,18 +291,18 @@ class TeamController extends Controller
                 $notEligible = false;
                 $notEligibleReason = '';
 
-                // Vérifier si l'utilisateur est déjà participant (non responsable) à cette course
+                // Check if the user is already a participant (not just a manager) in this race
                 if ($raceId) {
                     $isAlreadyParticipant = $user->isParticipantInRace($raceId);
                 }
 
-                // Vérifier si l'utilisateur n'est pas licencié alors que la course nécessite une licence
+                // Check if the user is unlicensed when the race requires a license
                 if ($requiresLicense && ! $user->hasLicence()) {
                     $notEligible = true;
                     $notEligibleReason = $race->race_puce == 1 ? 'Puce obligatoire - licence requise' : 'Compétition - licence requise';
                 }
 
-                // Vérifier les conflits d'horaires si une course est fournie
+                // Check for schedule conflicts if a race is provided
                 if ($race) {
                     $scheduleCheck = $user->hasScheduleConflict($race);
                     $hasConflict = $scheduleCheck['hasConflict'];
@@ -341,13 +341,13 @@ class TeamController extends Controller
     {
         $team = Team::with(['race.raid', 'race', 'captain', 'participants'])->findOrFail($id);
 
-        // Récupérer les liaisons actuelles majeur-mineur
+        // Retrieve current major-minor links
         $currentResponsibles = DB::table('vik_participates_in')
             ->where('team_id', $id)
             ->pluck('responsible_user_id', 'user_id')
             ->toArray();
 
-        // Calculer les âges des participants à la date de la course
+        // Calculate participant ages at the date of the race
         $raceDate = $team->race->race_start;
         $participantsWithAge = $team->participants->map(function ($participant) use ($raceDate) {
             $birthDate = \Carbon\Carbon::parse($participant->user_birth_date);
@@ -360,7 +360,7 @@ class TeamController extends Controller
             ];
         });
 
-        // Identifier les mineurs nécessitant un responsable
+        // Identify minors needing a responsible adult
         $minorsNeedingResponsible = [];
         if ($team->race->race_min_age < 18) {
             if ($team->race->race_limit_age) {
@@ -369,7 +369,7 @@ class TeamController extends Controller
                 })->pluck('participant')->all();
             }
 
-            // Ajouter aussi ceux dans la zone intermédiaire sans licence
+            // Also add those in the intermediate zone without a license
             if ($team->race->race_limit_age && $team->race->race_major_age) {
                 $intermediateMinors = $participantsWithAge->filter(function ($data) use ($team) {
                     return $data['age'] >= $team->race->race_limit_age &&
@@ -381,7 +381,7 @@ class TeamController extends Controller
             }
         }
 
-        // Identifier les majeurs disponibles pour être responsables
+        // Identify majors available to be responsible adults
         $availableMajors = $participantsWithAge->filter(function ($data) {
             return $data['is_major'];
         })->pluck('participant')->all();
@@ -432,7 +432,7 @@ class TeamController extends Controller
      */
     public function updatePps(Request $request): RedirectResponse
     {
-        // Vérifier que l'utilisateur n'est pas licencié
+        // Check that the user is not licensed
         if (Auth::user()->hasLicence()) {
             return redirect()->back()->with('error', 'Les utilisateurs licenciés n\'ont pas besoin de PPS.');
         }
@@ -458,20 +458,20 @@ class TeamController extends Controller
     {
         $team = Team::with('race')->findOrFail($teamId);
 
-        // Vérifier que l'utilisateur est le capitaine
+        // Verify that the user is the captain
         if ($team->user_id !== Auth::id()) {
             return redirect()->back()->with('error', 'Seul le capitaine peut modifier les responsables.');
         }
 
         $responsibles = $request->input('responsibles', []);
 
-        // Récupérer tous les participants de l'équipe
+        // Retrieve all team participants
         $allParticipants = User::whereIn('user_id', DB::table('vik_participates_in')
             ->where('team_id', $teamId)
             ->pluck('user_id'))
             ->get();
 
-        // Valider les règles d'âge avec les nouvelles liaisons
+        // Validate age rules with the new links
         $ageValidation = $team->race->validateAgeRules($allParticipants, $responsibles);
 
         if (! $ageValidation['valid']) {
@@ -481,7 +481,7 @@ class TeamController extends Controller
         DB::beginTransaction();
 
         try {
-            // Mettre à jour les liaisons
+            // Update the links
             foreach ($responsibles as $userId => $responsibleId) {
                 DB::table('vik_participates_in')
                     ->where('team_id', $teamId)
@@ -507,14 +507,14 @@ class TeamController extends Controller
      */
     public function updateMemberPps(Request $request, string $teamId, string $userId): RedirectResponse
     {
-        // Vérifier que l'utilisateur est le capitaine de l'équipe
+        // Verify that the user is the team captain
         $team = Team::findOrFail($teamId);
 
         if ($team->user_id !== Auth::id()) {
             return redirect()->back()->with('error', 'Seul le capitaine peut modifier les PPS des membres de l\'équipe.');
         }
 
-        // Vérifier que l'utilisateur est membre de l'équipe
+        // Verify that the user is a member of the team
         $isMember = DB::table('vik_participates_in')
             ->where('team_id', $teamId)
             ->where('user_id', $userId)
@@ -524,13 +524,13 @@ class TeamController extends Controller
             return redirect()->back()->with('error', 'Cet utilisateur n\'est pas membre de l\'équipe.');
         }
 
-        // Vérifier que l'utilisateur n'est pas licencié (les licenciés n'ont pas besoin de PPS)
+        // Verify that the user is not licensed (licensed users do not need PPS)
         $user = User::findOrFail($userId);
         if ($user->hasLicence()) {
             return redirect()->back()->with('error', 'Les utilisateurs licenciés n\'ont pas besoin de PPS.');
         }
 
-        // Validation du PPS
+        // PPS Validation
         $request->validate([
             'pps' => ['required', 'string', 'regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/'],
         ], [
@@ -538,7 +538,7 @@ class TeamController extends Controller
             'pps.regex' => 'Le format du numéro PPS est invalide. Format attendu : PABC123EFG4',
         ]);
 
-        // Mettre à jour le PPS du membre
+        // Update the member's PPS
         $user = User::findOrFail($userId);
         $user->update([
             'user_medical_doc_path' => $request->pps,
@@ -554,12 +554,12 @@ class TeamController extends Controller
     {
         $team = Team::with('race.raid')->findOrFail($teamId);
 
-        // Vérifier que l'utilisateur est le capitaine
+        // Verify that the user is the captain
         if ($team->user_id !== Auth::id()) {
             return redirect()->back()->with('error', 'Seul le capitaine peut ajouter des membres à l\'équipe.');
         }
 
-        // Vérifier si la date de clôture des inscriptions du raid est passée
+        // Check if the raid registration deadline has passed
         if ($team->race->raid->raid_end_insc && now()->isAfter($team->race->raid->raid_end_insc)) {
             return redirect()->back()->with('error', 'Les inscriptions pour ce raid sont clôturées. Ajout de membre impossible.');
         }
@@ -577,7 +577,7 @@ class TeamController extends Controller
         $userId = $request->user_id;
         $user = User::findOrFail($userId);
 
-        // Vérifier que l'utilisateur n'est pas déjà dans l'équipe
+        // Verify that the user is not already in the team
         $alreadyMember = DB::table('vik_participates_in')
             ->where('team_id', $teamId)
             ->where('user_id', $userId)
@@ -587,7 +587,7 @@ class TeamController extends Controller
             return redirect()->back()->with('error', "{$user->user_firstname} {$user->user_name} est déjà membre de cette équipe.");
         }
 
-        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        // Check if the race requires a license (chip required or competition)
         $requiresLicense = $team->race->race_puce == 1 || $team->race->race_id_vik_allocate == 1;
         if ($requiresLicense && ! $user->hasLicence()) {
             $raceTypeMessage = $team->race->race_puce == 1 ? 'nécessite une puce' : 'est une compétition';
@@ -595,7 +595,7 @@ class TeamController extends Controller
             return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name}. Cette course {$raceTypeMessage} et seuls les membres licenciés peuvent y participer.");
         }
 
-        // Vérifier les conflits d'horaires
+        // Check for schedule conflicts
         $scheduleCheck = $user->hasScheduleConflict($team->race);
         if ($scheduleCheck['hasConflict']) {
             $conflictingRaceNames = $scheduleCheck['conflictingRaces']
@@ -605,7 +605,7 @@ class TeamController extends Controller
             return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name} à l'équipe. Ce membre a des conflits d'horaires avec cette course : {$conflictingRaceNames}");
         }
 
-        // Vérifier la limite de participants
+        // Check participant limit
         if ($team->race->race_max_participant_team) {
             $currentMembersCount = DB::table('vik_participates_in')
                 ->where('team_id', $teamId)
@@ -616,13 +616,13 @@ class TeamController extends Controller
             }
         }
 
-        // La liaison du majeur responsable pourra être définie plus tard depuis la page de l'équipe
+        // The responsible major link can be defined later from the team page
         $newResponsible = $request->input('responsible_user_id');
 
         DB::beginTransaction();
 
         try {
-            // Ajouter le membre à l'équipe
+            // Add the member to the team
             DB::table('vik_participates_in')->insert([
                 'team_id' => $teamId,
                 'user_id' => $userId,
@@ -631,26 +631,26 @@ class TeamController extends Controller
                 'updated_at' => now(),
             ]);
 
-            // Mettre à jour le PPS si fourni et si l'utilisateur n'est pas licencié
+            // Update PPS if provided and user is not licensed
             if ($request->pps && ! $user->hasLicence()) {
                 $user->update([
                     'user_medical_doc_path' => $request->pps,
                 ]);
             }
 
-            // Envoyer un email au nouveau membre
+            // Send an email to the new member
             \Mail::to($user->user_email)->send(new \App\Mail\TeamParticipantAdded($team, $user));
 
             DB::commit();
 
             $message = "{$user->user_firstname} {$user->user_name} a été ajouté à l'équipe avec succès.";
 
-            // Avertir si le PPS est manquant
+            // Warn if PPS is missing
             if (! $user->hasLicence() && ! $user->user_medical_doc_path) {
                 $message .= ' Attention : ce membre doit encore ajouter son numéro PPS.';
             }
 
-            // Informer sur le statut de l'équipe
+            // Inform about team status
             $team->load('race');
             if ($team->isComplete()) {
                 $message .= ' L\'équipe est maintenant complète !';
@@ -660,7 +660,7 @@ class TeamController extends Controller
                 $message .= " L'équipe a {$currentCount}/{$minParticipants} participants minimum.";
             }
 
-            // Vérifier si le nouveau membre est un mineur nécessitant un responsable
+            // Check if the new member is a minor needing a responsible adult
             $allParticipantIds = DB::table('vik_participates_in')
                 ->where('team_id', $teamId)
                 ->pluck('user_id');
@@ -850,14 +850,14 @@ class TeamController extends Controller
 
         $race = Race::with('raid')->findOrFail($request->race_id);
 
-        // Vérifier si la date de clôture des inscriptions du raid est passée
+        // Check if the raid registration deadline has passed
         if ($race->raid->raid_end_insc && now()->isAfter($race->raid->raid_end_insc)) {
             return response()->json([
                 'message' => 'Registrations for this raid are closed. Team creation impossible.',
             ], 422);
         }
 
-        // Vérifier le nombre maximal d'équipes
+        // Check maximum number of teams
         if ($race->race_max_team !== null) {
             $currentTeamsCount = Team::where('race_id', $race->race_id)->count();
 
@@ -868,12 +868,12 @@ class TeamController extends Controller
             }
         }
 
-        // Vérifier les conflits d'horaires et participants existants
+        // Check for schedule conflicts and existing participants
         $participants = $request->input('participants', []);
         $membersWithConflicts = [];
         $membersAlreadyParticipant = [];
 
-        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        // Check if the race requires a license (chip required or competition)
         $requiresLicense = $race->race_puce == 1 || $race->race_id_vik_allocate == 1;
         $nonLicensedMembers = [];
 
@@ -884,7 +884,7 @@ class TeamController extends Controller
                     $membersAlreadyParticipant[] = "{$user->user_firstname} {$user->user_name}";
                 }
 
-                // Vérifier si non-licencié alors que la course nécessite une licence
+                // Check if unlicensed when the race requires a license
                 if ($requiresLicense && ! $user->hasLicence()) {
                     $reason = $race->race_puce == 1 ? 'chip required' : 'competition';
                     $nonLicensedMembers[] = "{$user->user_firstname} {$user->user_name} ({$reason})";
@@ -920,8 +920,7 @@ class TeamController extends Controller
             ], 422);
         }
 
-        // Note: La vérification des règles d'âge avec liaison majeur-mineur
-        // se fera après la création de l'équipe
+        // Note: Age rule verification with major-minor links will be done after team creation
 
         DB::beginTransaction();
 
@@ -940,14 +939,14 @@ class TeamController extends Controller
                 'team_total_point' => null,
             ]);
 
-            // Ajouter tous les participants et mettre à jour leur PPS si nécessaire
+            // Add all participants and update their PPS if necessary
             $ppsNumbers = $request->input('pps', []);
 
             foreach ($participants as $userId) {
                 DB::table('vik_participates_in')->insert([
                     'team_id' => $team->team_id,
                     'user_id' => $userId,
-                    'responsible_user_id' => null, // À définir plus tard
+                    'responsible_user_id' => null, // To be defined later
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -1037,7 +1036,7 @@ class TeamController extends Controller
             return response()->json(['message' => 'Only the team captain can add members'], 403);
         }
 
-        // Vérifier si la date de clôture des inscriptions du raid est passée
+        // Check if the raid registration deadline has passed
         if ($team->race->raid->raid_end_insc && now()->isAfter($team->race->raid->raid_end_insc)) {
             return response()->json(['message' => 'Registrations for this raid are closed'], 422);
         }
@@ -1050,7 +1049,7 @@ class TeamController extends Controller
         $userId = $request->user_id;
         $user = User::findOrFail($userId);
 
-        // Vérifier que l'utilisateur n'est pas déjà dans l'équipe
+        // Verify that the user is not already in the team
         $alreadyMember = DB::table('vik_participates_in')
             ->where('team_id', $teamId)
             ->where('user_id', $userId)
@@ -1060,7 +1059,7 @@ class TeamController extends Controller
             return response()->json(['message' => 'User is already a member of this team'], 422);
         }
 
-        // Vérifier si la course nécessite une licence (puce obligatoire ou compétition)
+        // Check if the race requires a license (chip required or competition)
         $requiresLicense = $team->race->race_puce == 1 || $team->race->race_id_vik_allocate == 1;
         if ($requiresLicense && ! $user->hasLicence()) {
             $raceTypeMessage = $team->race->race_puce == 1 ? 'requires a chip' : 'is a competition';
@@ -1070,7 +1069,7 @@ class TeamController extends Controller
             ], 422);
         }
 
-        // Vérifier les conflits d'horaires
+        // Check for schedule conflicts
         $scheduleCheck = $user->hasScheduleConflict($team->race);
         if ($scheduleCheck['hasConflict']) {
             $conflictingRaceNames = $scheduleCheck['conflictingRaces']
@@ -1082,7 +1081,7 @@ class TeamController extends Controller
             ], 422);
         }
 
-        // Vérifier la limite de participants
+        // Check participant limit
         if ($team->race->race_max_participant_team) {
             $currentMembersCount = DB::table('vik_participates_in')
                 ->where('team_id', $teamId)
@@ -1095,7 +1094,7 @@ class TeamController extends Controller
             }
         }
 
-        // La liaison du majeur responsable pourra être définie plus tard
+        // The responsible major link can be defined later
         $newResponsible = $request->input('responsible_user_id');
 
         DB::beginTransaction();

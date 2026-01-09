@@ -14,10 +14,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
+/**
+ * Controller for user registration.
+ *
+ * Handles new user registration for both web and API interfaces,
+ * including optional club membership and license validation.
+ */
 class RegisteredUserController extends Controller
 {
     /**
      * Display the registration form.
+     *
+     * @return View The registration page view
      */
     public function create(): View
     {
@@ -25,7 +33,14 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Handle an incoming registration request (Web).
+     * Handle an incoming registration request for web interface.
+     *
+     * Creates a new user account and automatically logs them in.
+     *
+     * @param  RegisterRequest  $request  The validated registration request
+     * @return RedirectResponse Redirect to home page
+     *
+     * @throws \Exception If registration fails
      */
     public function store(RegisterRequest $request): RedirectResponse
     {
@@ -42,7 +57,12 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Handle an incoming registration request (API).
+     * Handle an incoming registration request for API interface.
+     *
+     * Creates a new user account and returns JSON response with user data.
+     *
+     * @param  RegisterRequest  $request  The validated registration request
+     * @return JsonResponse JSON response with success message and user data
      */
     #[OA\Post(
         path: '/api/v1/register',
@@ -149,12 +169,19 @@ class RegisteredUserController extends Controller
 
     /**
      * Core registration logic shared between web and API.
+     *
+     * Creates a new user with the "Coureur" role and optional club membership.
+     * Uses database transactions to ensure data consistency.
+     *
+     * @param  RegisterRequest  $request  The validated registration request
+     * @return User The newly created user
+     *
+     * @warning User ID generation using User::count() may have concurrency issues
+     * in high-load environments. Consider using a database sequence or UUID.
      */
     private function registerUser(RegisterRequest $request): User
     {
         DB::beginTransaction();
-
-        // Générer un ID utilisateur unique
         $userId = 'USR'.str_pad((string) (User::count() + 1), 3, '0', STR_PAD_LEFT);
 
         $user = User::query()->create([
@@ -172,10 +199,8 @@ class RegisteredUserController extends Controller
             'user_medical_doc_path' => null,
         ]);
 
-        // Attribuer automatiquement le rôle "Coureur" (ID 5)
         $user->roles()->attach(5);
 
-        // Si l'utilisateur est licencié, créer l'entrée dans vik_member
         if ($request->boolean('is_licensed') && $request->filled('club_id') && $request->filled('license_number')) {
             Member::query()->create([
                 'user_id' => $user->user_id,

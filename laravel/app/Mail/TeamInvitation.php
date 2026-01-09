@@ -9,12 +9,23 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Team Invitation Email
+ *
+ * Sent to non-registered users who are invited to join a team for a race.
+ * The email includes team details, race information, and a link to register
+ * on the platform so they can accept the invitation and participate.
+ */
 class TeamInvitation extends Mailable
 {
     use Queueable, SerializesModels;
 
     /**
      * Create a new message instance.
+     *
+     * @param  Team  $team  The team the person is being invited to join
+     * @param  array<string, string>  $invitedPerson  Array containing 'firstname', 'name', and 'email' of the invited person
+     * @return void
      */
     public function __construct(
         public Team $team,
@@ -25,6 +36,8 @@ class TeamInvitation extends Mailable
 
     /**
      * Get the message envelope.
+     *
+     * Defines the email subject line including the team name.
      */
     public function envelope(): Envelope
     {
@@ -35,6 +48,13 @@ class TeamInvitation extends Mailable
 
     /**
      * Get the message content definition.
+     *
+     * Provides all necessary data to the email view including:
+     * - Team name
+     * - Race and raid names
+     * - Captain's full name
+     * - Invited person's name
+     * - Registration URL to create an account
      */
     public function content(): Content
     {
@@ -54,6 +74,8 @@ class TeamInvitation extends Mailable
 
     /**
      * Get the attachments for the message.
+     *
+     * Currently, no attachments are included with this email.
      *
      * @return array<int, \Illuminate\Mail\Mailables\Attachment>
      */

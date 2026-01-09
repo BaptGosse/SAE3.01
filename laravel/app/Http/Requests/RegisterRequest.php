@@ -5,10 +5,21 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
+/**
+ * Register Request
+ *
+ * Handles validation for new user registration. Validates personal information,
+ * contact details, password strength, and optional sports club membership/license data.
+ * Ensures password meets security requirements (8+ chars, mixed case, numbers, symbols).
+ */
 class RegisterRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
+     *
+     * Registration is open to all visitors (no pre-authorization required).
+     *
+     * @return bool Always returns true
      */
     public function authorize(): bool
     {
@@ -17,6 +28,12 @@ class RegisterRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
+     *
+     * Validates:
+     * - Personal info: firstname, lastname, birth_date
+     * - Contact info: email (must be unique), phone, address, city, postal_code, country
+     * - Security: password (must be confirmed and meet complexity requirements)
+     * - Optional membership: license_number and club_id (required if is_licensed is true)
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -48,6 +65,9 @@ class RegisterRequest extends FormRequest
 
     /**
      * Get custom error messages for validation rules.
+     *
+     * Provides French error messages for all validation rules to improve
+     * user experience and clarity.
      *
      * @return array<string, string>
      */

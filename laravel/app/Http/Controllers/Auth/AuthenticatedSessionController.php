@@ -8,22 +8,37 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
-use Illuminate\Support\Facades\Log;
 
+/**
+ * Controller for managing user authentication sessions.
+ *
+ * Handles user login and logout operations for both web and API interfaces.
+ * Includes rate limiting, session management, and CSRF protection.
+ */
 class AuthenticatedSessionController extends Controller
 {
     /**
-     * Display the login form.
+     * Display the login view.
+     *
+     * @return View The login page view
      */
     public function create(): View
     {
+        // Renders the blade template resources/views/auth/login.blade.php
         return view('auth.login');
     }
 
     /**
-     * Handle an incoming authentication request (Web).
+     * Handle an incoming authentication request for the web interface.
+     *
+     * Validates credentials, regenerates session for security, and redirects
+     * to intended destination or home page.
+     *
+     * @param  LoginRequest  $request  The validated login request
+     * @return RedirectResponse Redirect to intended page or home
      */
     public function store(LoginRequest $request): RedirectResponse
     {
@@ -37,7 +52,13 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Handle an incoming authentication request (API).
+     * Handle an incoming authentication request for the API.
+     *
+     * Authenticates the user and returns a JSON response with user data.
+     * Rate limiting is applied via the LoginRequest class.
+     *
+     * @param  LoginRequest  $request  The validated login request
+     * @return JsonResponse JSON response with success message and user data
      */
     #[OA\Post(
         path: '/api/v1/login',
@@ -117,7 +138,13 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Destroy an authenticated session (Web).
+     * Destroy an authenticated session for the web interface.
+     *
+     * Logs out the user, invalidates session data, and regenerates CSRF token
+     * to prevent session-based attacks.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return RedirectResponse Redirect to home page
      */
     public function destroy(Request $request): RedirectResponse
     {
@@ -131,7 +158,12 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Destroy an authenticated session (API).
+     * Destroy an authenticated session for the API.
+     *
+     * Logs out the user from the API by invalidating their session.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return JsonResponse JSON response with success message
      */
     #[OA\Post(
         path: '/api/v1/logout',

@@ -6,11 +6,26 @@ use App\Models\Club;
 use App\Models\User;
 use Illuminate\Http\Request;
 
+/**
+ * Controller for user management operations.
+ *
+ * Handles administrative user management including role assignments,
+ * club memberships, user profile updates, and user deletion with
+ * responsibility transfers.
+ */
 class UserManagementController extends Controller
 {
+    /**
+     * Display the user management dashboard.
+     *
+     * Lists all users sorted by role hierarchy (Admin > Club Manager > Raid Organizer > Race Organizer > Runner).
+     * Shows user roles, club memberships, and team information.
+     *
+     * @return \Illuminate\View\View The user management view
+     */
     public function index()
     {
-        // Hiérarchie des rôles : Admin > Responsable Club > Responsable Raid > Responsable Course > Coureur
+        // Role hierarchy: Admin > Club Manager > Raid Organizer > Race Organizer > Runner
         $roleHierarchy = [
             'Administrateur' => 1,
             'Responsable Club' => 2,
@@ -21,9 +36,9 @@ class UserManagementController extends Controller
 
         $users = User::with(['roles', 'clubs', 'captainedTeams', 'teams', 'ownedClubs'])->get();
 
-        // Trier les utilisateurs selon la hiérarchie des rôles
+        // Sort users by role hierarchy
         $users = $users->sort(function ($a, $b) use ($roleHierarchy) {
-            // Récupérer le rôle le plus élevé de chaque utilisateur
+            // Get the highest role (lowest number) for each user
             $aHighestRole = $a->roles->min(function ($role) use ($roleHierarchy) {
                 return $roleHierarchy[$role->role_name] ?? 999;
             }) ?? 999;
@@ -41,6 +56,16 @@ class UserManagementController extends Controller
         return view('user-management', compact('users', 'roles', 'clubs'));
     }
 
+    /**
+     * Update user roles and handle club ownership transfers.
+     *
+     * Manages complex role changes including transferring club ownership
+     * when assigning or removing the "Responsable Club" role.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @param  string  $userId  The ID of the user to update
+     * @return \Illuminate\Http\RedirectResponse Redirects to user management with success message
+     */
     public function updateRoles(Request $request, string $userId)
     {
         $user = User::findOrFail($userId);
@@ -54,16 +79,16 @@ class UserManagementController extends Controller
 
         $roles = $request->input('roles', []);
 
-        // Si le rôle de responsable de club (2) est attribué avec un club spécifié
+        // If the Club Manager role (2) is assigned with a specified club
         if (in_array(2, $roles) && $request->has('club_id') && $request->input('club_id')) {
             $club = Club::findOrFail($request->input('club_id'));
             $oldOwnerId = $club->user_id;
 
-            // Transférer la propriété du club
+            // Transfer club ownership
             $club->user_id = $userId;
             $club->save();
 
-            // Ajouter le nouveau responsable au club s'il n'en fait pas déjà partie
+            // Add the new manager to the club if not already a member
             if (! $user->clubs()->where('vik_club.club_id', $club->club_id)->exists()) {
                 $user->clubs()->attach($club->club_id, [
                     'memb_license_number' => null,
@@ -71,17 +96,17 @@ class UserManagementController extends Controller
                 ]);
             }
 
-            // Gérer l'ancien propriétaire
+            // Handle the previous owner
             if ($oldOwnerId && $oldOwnerId != $userId) {
                 $oldOwner = User::find($oldOwnerId);
                 if ($oldOwner) {
-                    // Retirer le rôle de responsable de club si c'était son seul club
+                    // Remove the Club Manager role if this was their only club
                     $otherOwnedClubs = $oldOwner->ownedClubs()->where('club_id', '!=', $club->club_id)->count();
                     if ($otherOwnedClubs === 0) {
                         $oldOwner->roles()->detach(2);
                     }
 
-                    // Ajouter l'ancien propriétaire comme membre du club s'il n'en fait pas déjà partie
+                    // Add the former owner as a club member if not already one
                     if (! $oldOwner->clubs()->where('vik_club.club_id', $club->club_id)->exists()) {
                         $oldOwner->clubs()->attach($club->club_id, [
                             'memb_license_number' => null,
@@ -92,7 +117,7 @@ class UserManagementController extends Controller
             }
         }
 
-        // Gérer les remplacements de clubs si le rôle de responsable est retiré
+        // Handle club replacements if the manager role is removed
         if ($request->has('club_replacements')) {
             $clubReplacements = json_decode($request->input('club_replacements'), true);
             foreach ($clubReplacements as $replacement) {
@@ -105,16 +130,16 @@ class UserManagementController extends Controller
                     $replacementUser->roles()->attach(2);
                 }
 
-                // Ajouter ou mettre à jour le numéro de licence du remplaçant
+                // Add or update the replacement user's license number
                 $license = $replacement['license'] ?? null;
                 if ($replacementUser->clubs()->where('vik_club.club_id', $club->club_id)->exists()) {
-                    // Mettre à jour le numéro de licence
+                    // Update the license number
                     $replacementUser->clubs()->updateExistingPivot($club->club_id, [
                         'memb_license_number' => $license,
                         'validated_status' => 1,
                     ]);
                 } else {
-                    // Ajouter comme membre avec le numéro de licence
+                    // Add as member with license number
                     $replacementUser->clubs()->attach($club->club_id, [
                         'memb_license_number' => $license,
                         'validated_status' => 1,
@@ -158,7 +183,7 @@ class UserManagementController extends Controller
             'user_phone.regex' => 'Le numéro de téléphone doit contenir exactement 10 chiffres et commencer par 0.',
         ]);
 
-        // Mettre à jour les informations de l'utilisateur
+        // Update user information
         $user->update([
             'user_firstname' => $validated['user_firstname'],
             'user_name' => $validated['user_name'],
@@ -182,7 +207,7 @@ class UserManagementController extends Controller
         $responsibilities = [];
         $usersByResponsibility = [];
 
-        // Vérifier les clubs
+        // Check clubs
         foreach ($user->ownedClubs as $club) {
             $responsibilities[] = [
                 'type' => 'club',
@@ -190,7 +215,7 @@ class UserManagementController extends Controller
                 'name' => $club->club_name,
             ];
 
-            // Récupérer uniquement les membres validés de ce club
+            // Retrieve only validated members of this club
             $clubMembers = User::whereHas('clubs', function ($query) use ($club) {
                 $query->where('vik_club.club_id', $club->club_id)
                     ->where('vik_member.validated_status', 1);
@@ -200,7 +225,7 @@ class UserManagementController extends Controller
                 ->orderBy('user_firstname')
                 ->get()
                 ->map(function ($member) use ($club) {
-                    // Récupérer le numéro de licence pour ce club
+                    // Retrieve the license number for this club
                     $pivot = $member->clubs()->where('vik_club.club_id', $club->club_id)->first()?->pivot;
 
                     return [
@@ -214,7 +239,7 @@ class UserManagementController extends Controller
             $usersByResponsibility['club_'.$club->club_id] = $clubMembers;
         }
 
-        // Vérifier les raids
+        // Check raids
         foreach ($user->organizedRaids as $raid) {
             $responsibilities[] = [
                 'type' => 'raid',
@@ -222,7 +247,7 @@ class UserManagementController extends Controller
                 'name' => $raid->raid_name,
             ];
 
-            // Pour les raids, tous les utilisateurs sauf celui à supprimer
+            // For raids, all users except the one to be deleted
             $allUsers = User::where('user_id', '!=', $userId)
                 ->select('user_id', 'user_firstname', 'user_name')
                 ->orderBy('user_firstname')
@@ -231,7 +256,7 @@ class UserManagementController extends Controller
             $usersByResponsibility['raid_'.$raid->raid_id] = $allUsers;
         }
 
-        // Vérifier les courses
+        // Check races
         foreach ($user->managedRaces as $race) {
             $responsibilities[] = [
                 'type' => 'race',
@@ -239,7 +264,7 @@ class UserManagementController extends Controller
                 'name' => $race->race_name,
             ];
 
-            // Pour les courses, tous les utilisateurs sauf celui à supprimer
+            // For races, all users except the one to be deleted
             $allUsers = User::where('user_id', '!=', $userId)
                 ->select('user_id', 'user_firstname', 'user_name')
                 ->orderBy('user_firstname')
@@ -260,7 +285,7 @@ class UserManagementController extends Controller
         $user = User::findOrFail($userId);
         $userName = $user->user_firstname.' '.$user->user_name;
 
-        // Vérifier si des remplacements sont fournis
+        // Check if replacements are provided
         if ($request->has('replacements')) {
             $replacements = json_decode($request->input('replacements'), true);
 
@@ -268,48 +293,48 @@ class UserManagementController extends Controller
                 $replacementUser = User::findOrFail($replacement['replacement_user_id']);
 
                 if ($replacement['type'] === 'club') {
-                    // Transférer la propriété du club
+                    // Transfer club ownership
                     $club = Club::findOrFail($replacement['id']);
                     $club->user_id = $replacement['replacement_user_id'];
                     $club->save();
 
-                    // Attribuer le rôle de responsable de club si nécessaire
+                    // Assign the Club Manager role if necessary
                     if (! $replacementUser->hasRole(2)) {
                         $replacementUser->roles()->attach(2);
                     }
 
-                    // Ajouter ou mettre à jour le numéro de licence du remplaçant
+                    // Add or update the replacement user's license number
                     $license = $replacement['license'] ?? null;
                     if ($replacementUser->clubs()->where('vik_club.club_id', $club->club_id)->exists()) {
-                        // Mettre à jour le numéro de licence
+                        // Update the license number
                         $replacementUser->clubs()->updateExistingPivot($club->club_id, [
                             'memb_license_number' => $license,
                             'validated_status' => 1,
                         ]);
                     } else {
-                        // Ajouter comme membre avec le numéro de licence
+                        // Add as member with license number
                         $replacementUser->clubs()->attach($club->club_id, [
                             'memb_license_number' => $license,
                             'validated_status' => 1,
                         ]);
                     }
                 } elseif ($replacement['type'] === 'raid') {
-                    // Transférer l'organisation du raid
+                    // Transfer raid organization
                     $raid = \App\Models\Raid::findOrFail($replacement['id']);
                     $raid->user_id = $replacement['replacement_user_id'];
                     $raid->save();
 
-                    // Attribuer le rôle d'organisateur de raid si nécessaire
+                    // Assign the Raid Organizer role if necessary
                     if (! $replacementUser->hasRole(3)) {
                         $replacementUser->roles()->attach(3);
                     }
                 } elseif ($replacement['type'] === 'race') {
-                    // Transférer la gestion de la course
+                    // Transfer race management
                     $race = \App\Models\Race::findOrFail($replacement['id']);
                     $race->user_id = $replacement['replacement_user_id'];
                     $race->save();
 
-                    // Attribuer le rôle de responsable de course si nécessaire
+                    // Assign the Race Organizer role if necessary
                     if (! $replacementUser->hasRole(4)) {
                         $replacementUser->roles()->attach(4);
                     }
@@ -332,12 +357,12 @@ class UserManagementController extends Controller
             'memb_license_number' => 'required|integer',
         ]);
 
-        // Vérifier si l'utilisateur n'est pas déjà membre de ce club
+        // Check if the user is not already a member of this club
         if ($user->clubs()->where('vik_club.club_id', $validated['club_id'])->exists()) {
             return back()->with('error', "L'utilisateur est déjà membre de ce club.");
         }
 
-        // Ajouter l'utilisateur au club avec le numéro de licence
+        // Add the user to the club with license number
         $user->clubs()->attach($validated['club_id'], [
             'memb_license_number' => $validated['memb_license_number'],
             'validated_status' => 0,
@@ -355,7 +380,7 @@ class UserManagementController extends Controller
         $isOwner = $club->user_id == $userId;
 
         if ($isOwner) {
-            // Récupérer uniquement les membres validés de ce club
+            // Retrieve only validated members of this club
             $clubMembers = User::whereHas('clubs', function ($query) use ($club) {
                 $query->where('vik_club.club_id', $club->club_id)
                     ->where('vik_member.validated_status', 1);
@@ -364,7 +389,7 @@ class UserManagementController extends Controller
                 ->select('user_id', 'user_firstname', 'user_name')
                 ->get()
                 ->map(function ($member) use ($club) {
-                    // Récupérer le numéro de licence pour ce club
+                    // Retrieve the license number for this club
                     $pivot = $member->clubs()->where('vik_club.club_id', $club->club_id)->first()?->pivot;
 
                     return [
@@ -396,12 +421,12 @@ class UserManagementController extends Controller
             return back()->with('error', "L'utilisateur n'est pas membre de ce club.");
         }
 
-        // Si l'utilisateur est responsable du club, traiter le remplacement
+        // If the user is the club manager, handle the replacement
         if ($club->user_id == $userId && $request->has('replacement_user_id')) {
             $replacementUserId = $request->input('replacement_user_id');
             $replacementLicense = $request->input('replacement_license');
 
-            // Transférer la propriété du club
+            // Transfer club ownership
             $club->user_id = $replacementUserId;
             $club->save();
 
@@ -427,7 +452,7 @@ class UserManagementController extends Controller
                 ]);
             }
 
-            // Retirer le rôle de responsable de club à l'ancien responsable si c'était son seul club
+            // Remove Club Manager role from former manager if this was their only club
             $otherOwnedClubs = $user->ownedClubs()->where('club_id', '!=', $clubId)->count();
             if ($otherOwnedClubs === 0) {
                 $user->roles()->detach(2);
@@ -468,7 +493,7 @@ class UserManagementController extends Controller
         $validatedMembersByClub = [];
 
         foreach ($ownedClubs as $club) {
-            // Récupérer uniquement les membres validés de ce club
+            // Retrieve only validated members of this club
             $clubMembers = User::whereHas('clubs', function ($query) use ($club) {
                 $query->where('vik_club.club_id', $club->club_id)
                     ->where('vik_member.validated_status', 1);

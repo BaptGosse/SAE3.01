@@ -7,45 +7,59 @@ use App\Models\Raid;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
-use Illuminate\Support\Facades\DB;
-
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
+/**
+ * Controller for race management operations.
+ *
+ * Handles CRUD operations for races including creation, updating, deletion,
+ * and statistics display. Provides both web and API interfaces. Manages
+ * race-specific details and integrates with raid management.
+ */
 class RaceController extends Controller
 {
     /**
-     * Affiche le formulaire de création
+     * Display the race creation form.
+     *
+     * Shows the form for creating a new race within a specific raid.
+     * Requires raid_id query parameter.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return \Illuminate\View\View The race creation view
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If raid not found or unauthorized
      */
     public function create(Request $request)
     {
+        // Check if a raid ID is provided in the query string
         $raidId = $request->query('raid_id');
 
-        if (!$raidId) {
-            abort(404, "Aucun raid sélectionné.");
+        if (! $raidId) {
+            abort(404, 'Aucun raid sélectionné.');
 
         }
 
         $raid = Raid::findOrFail($raidId);
 
-        // Sécurité : Seul le responsable du raid ou un admin peut créer une course
-        if (auth()->user()->user_id !== $raid->user_id && !auth()->user()->isAdmin()) {
+        // Security check: Only the raid organizer or an admin can create a race for this raid
+        if (auth()->user()->user_id !== $raid->user_id && ! auth()->user()->isAdmin()) {
             abort(403, "Vous n'êtes pas autorisé à gérer ce raid.");
         }
 
+        // Fetch all users to populate the organizer selection dropdown
         $membres = User::orderBy('user_name')->get();
 
         return view('race.create', compact('raid', 'membres'));
     }
 
     /**
-     * Enregistre la nouvelle course dans la BDD
+     * Record the new race in DB
      */
     public function store(Request $request)
-
     {
-        // 1. Validation des données
+        // 1. Validate the incoming request data for race creation
         $request->validate([
             'race_name' => 'required|string|max:100',
             'raid_id' => 'required|exists:vik_raid,raid_id',
@@ -60,21 +74,23 @@ class RaceController extends Controller
 
         $data = $request->all();
 
+        // Set default values for optional fields
         $data['race_min_participant'] = $data['race_min_participant'] ?? 1;
         $data['race_address'] = $data['race_address'] ?? 'Non spécifiée';
         $data['race_min_age'] = $data['race_min_age'] ?? 0;
         $data['race_limit_age'] = $data['race_limit_age'] ?? 99;
 
+        // Handle the checkbox for 'race_puce' (chip required)
         $data['race_puce'] = $request->has('race_puce') ? 1 : 0;
 
         if (! isset($data['race_id_vik_allocate'])) {
             $data['race_id_vik_allocate'] = 1;
         }
 
-        // 3. Création de la course
+        // 3. Create the new race record
         Race::create($data);
 
-        // 4. Attribution du rôle "Organisateur de course"
+        // 4. Assign the "Responsable Course" (Race Organizer) role to the selected user
         $this->assignOrganizerRole($data['user_id']);
 
         return redirect()->route('raids.organizer')
@@ -82,14 +98,15 @@ class RaceController extends Controller
     }
 
     /**
-     * Affiche le formulaire de modification
+     * Display edit form
      */
     public function edit($id)
     {
         $race = Race::findOrFail($id);
 
-        if (auth()->user()->user_id !== $race->raid->user_id && !auth()->user()->isAdmin()) {
-            abort(403, "Accès interdit.");
+        // Authorization check: Ensure the user is allowed to edit this race
+        if (auth()->user()->user_id !== $race->raid->user_id && ! auth()->user()->isAdmin()) {
+            abort(403, 'Accès interdit.');
         }
 
         $raid = $race->raid;
@@ -100,17 +117,18 @@ class RaceController extends Controller
     }
 
     /**
-     * Met à jour la course existante
+     * Update current race
      */
     public function update(Request $request, $id)
     {
         $race = Race::findOrFail($id);
 
-        if (auth()->user()->user_id !== $race->raid->user_id && !auth()->user()->isAdmin()) {
-            abort(403, "Accès interdit.");
+        // Authorization check
+        if (auth()->user()->user_id !== $race->raid->user_id && ! auth()->user()->isAdmin()) {
+            abort(403, 'Accès interdit.');
         }
 
-        // 1. Validation
+        // 1. Validate update data
         $request->validate([
             'race_name' => 'required|string|max:100',
             'user_id' => 'required|exists:vik_user,user_id',
@@ -120,13 +138,13 @@ class RaceController extends Controller
 
         $data = $request->all();
 
-        // 2. Gestion de la case à cocher (obligatoire en update sinon ça repasse à 0)
+        // 2. Handle checkbox logic explicitly (unchecked checkboxes are not sent in HTML forms)
         $data['race_puce'] = $request->has('race_puce') ? 1 : 0;
 
-        // 3. Mise à jour
+        // 3. Update the race record
         $race->update($data);
 
-        // 4. Attribution du rôle si le responsable change ou si on force la mise à jour
+        // 4. Re-assign role if the organizer has changed
         if ($request->has('user_id')) {
             $this->assignOrganizerRole($request->user_id);
         }
@@ -137,23 +155,26 @@ class RaceController extends Controller
 
     private function assignOrganizerRole($userId)
     {
+        // Find the "Responsable Course" role ID
         $role = DB::table('vik_role')
             ->where('role_name', 'Responsable Course')
             ->first();
 
-        if (!$role) {
+        if (! $role) {
             return;
         }
 
+        // Check if the user already has this role
         $exists = DB::table('vik_has')
             ->where('role_id', $role->role_id)
             ->where('user_id', $userId)
             ->exists();
 
-        if (!$exists) {
+        // If not, assign the role to the user
+        if (! $exists) {
             DB::table('vik_has')->insert([
                 'role_id' => $role->role_id,
-                'user_id' => $userId
+                'user_id' => $userId,
             ]);
         }
     }
@@ -162,15 +183,18 @@ class RaceController extends Controller
     {
         $race = Race::findOrFail($id);
 
+        // Authorization check
         if (auth()->user()->user_id !== $race->raid->user_id && ! auth()->user()->isAdmin()) {
             abort(403);
         }
 
+        // Prevent deletion if the race already has registered teams
         if ($race->teams()->count() > 0) {
             return redirect()->back()
                 ->with('error', 'Impossible de supprimer cette course car elle contient des équipes.');
         }
 
+        // Delete the race
         $race->delete();
 
         return redirect()->route('raids.organizer')
@@ -230,10 +254,13 @@ class RaceController extends Controller
     )]
     public function indexApi(Request $request): JsonResponse
     {
+        // Set pagination limit
         $perPage = min($request->get('per_page', 15), 100);
 
+        // Initialize query with relationships
         $query = Race::with(['raid'])->withCount('teams');
 
+        // Apply filters
         if ($request->filled('raid_id')) {
             $query->where('raid_id', $request->raid_id);
         }
@@ -242,6 +269,7 @@ class RaceController extends Controller
             $query->where('race_difficulty', $request->difficulty);
         }
 
+        // Return paginated JSON response
         $races = $query->orderBy('race_start', 'desc')->paginate($perPage);
 
         return response()->json($races);
@@ -349,6 +377,7 @@ class RaceController extends Controller
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
+        // Validate input
         $validated = $request->validate([
             'race_name' => 'required|string|max:100',
             'raid_id' => 'required|exists:vik_raid,raid_id',
@@ -368,10 +397,12 @@ class RaceController extends Controller
 
         $raid = Raid::findOrFail($validated['raid_id']);
 
+        // Authorization check against the raid owner
         if (Auth::user()->user_id !== $raid->user_id && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the raid organizer can create races'], 403);
         }
 
+        // Set defaults and create race
         $validated['user_id'] = Auth::id();
         $validated['race_min_participant'] = $validated['race_min_participant'] ?? 1;
         $validated['race_address'] = $validated['race_address'] ?? 'Non spécifiée';
@@ -448,10 +479,12 @@ class RaceController extends Controller
 
         $race = Race::findOrFail($id);
 
+        // Authorization check
         if (Auth::user()->user_id !== $race->raid->user_id && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the raid organizer can update this race'], 403);
         }
 
+        // Validate and update
         $validated = $request->validate([
             'race_name' => 'sometimes|string|max:100',
             'race_difficulty' => 'sometimes|in:Facile,Moyen,Difficile',
@@ -519,10 +552,12 @@ class RaceController extends Controller
 
         $race = Race::findOrFail($id);
 
+        // Authorization check
         if (Auth::user()->user_id !== $race->raid->user_id && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only the raid organizer can delete this race'], 403);
         }
 
+        // Check for dependencies (teams) before deleting
         if ($race->teams()->count() > 0) {
             return response()->json([
                 'message' => 'Cannot delete this race because it contains teams',

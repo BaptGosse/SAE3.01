@@ -11,12 +11,30 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
+/**
+ * Controller for user profile management.
+ *
+ * Handles user profile display, editing, updating, and deletion.
+ * Manages user information, club memberships, and race participations.
+ * Provides both web and API interfaces.
+ */
 class ProfileController extends Controller
 {
+    /**
+     * Display the user's profile.
+     *
+     * Shows user information, club memberships, and race participations
+     * grouped by raid.
+     *
+     * @param  Request  $request  The incoming HTTP request
+     * @return View The profile view
+     */
     public function show(Request $request): View
     {
+        // Fetch the authenticated user with their clubs and race teams
         $user = User::with(['clubs', 'teams.race'])->find(Auth::id());
 
+        // Retrieve user participations grouped by raid for display
         $participations = $this->getUserParticipationsGroupedByRaid(Auth::id());
 
         return view('profile', [
@@ -27,6 +45,7 @@ class ProfileController extends Controller
 
     public function edit(Request $request): View
     {
+        // Reuse the profile view but enable editing mode
         $user = User::with(['clubs', 'teams.race'])->find(Auth::id());
 
         $participations = $this->getUserParticipationsGroupedByRaid(Auth::id());
@@ -42,6 +61,7 @@ class ProfileController extends Controller
     {
         $user = User::find(Auth::id());
 
+        // Validate the incoming profile data
         $validated = $request->validate([
             'user_firstname' => ['required', 'string', 'max:255'],
             'user_name' => ['required', 'string', 'max:255'],
@@ -55,6 +75,7 @@ class ProfileController extends Controller
             'license_number' => ['nullable', 'string', 'max:50'],
         ]);
 
+        // Update the user's personal information
         $user->update([
             'user_firstname' => $validated['user_firstname'],
             'user_name' => $validated['user_name'],
@@ -67,6 +88,7 @@ class ProfileController extends Controller
             'user_birth_date' => $validated['user_birth_date'],
         ]);
 
+        // Update the license number in the pivot table if the user belongs to a club
         $club = $user->clubs()->first();
         if ($club) {
             $user->clubs()->updateExistingPivot($club->club_id, [
@@ -84,10 +106,13 @@ class ProfileController extends Controller
             return redirect('/');
         }
 
+        // Log the user out
         Auth::logout();
 
+        // Delete the user record from the database
         $user->delete();
 
+        // Invalidate the session
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -96,14 +121,17 @@ class ProfileController extends Controller
 
     private function getUserParticipationsGroupedByRaid(string $userId)
     {
+        // Fetch all teams where the user is a participant
         $participations = Team::whereHas('participants', function ($query) use ($userId) {
             $query->where('vik_participates_in.user_id', $userId);
         })->with(['race.raid'])->get();
 
+        // Calculate the rank for each team
         foreach ($participations as $team) {
             $team->rank = $this->calculateRank($team);
         }
 
+        // Group the results by Raid ID
         return $participations->groupBy(function ($team) {
             return $team->race->raid->raid_id ?? 'unknown';
         });
@@ -114,6 +142,7 @@ class ProfileController extends Controller
         $points = $team->team_total_point ?? 0;
         $time = $team->team_total_time ?? 9999999;
 
+        // Calculate rank based on points (descending) and time (ascending)
         return Team::where('race_id', $team->race_id)
             ->where(function ($q) use ($points, $time) {
                 $q->where('team_total_point', '>', $points)
@@ -128,6 +157,7 @@ class ProfileController extends Controller
 
     // API Methods
 
+    // Define the API endpoint to retrieve the authenticated user's profile
     #[OA\Get(
         path: '/api/v1/user/profile',
         summary: 'Get current user profile',
@@ -149,12 +179,14 @@ class ProfileController extends Controller
     )]
     public function showApi(Request $request): JsonResponse
     {
+        // Fetch user details
         $user = User::with(['clubs', 'teams.race'])->find(Auth::id());
 
         if (! $user) {
             return response()->json(['message' => 'User not found'], 404);
         }
 
+        // Get participations
         $participations = $this->getUserParticipationsGroupedByRaid(Auth::id());
 
         return response()->json([
@@ -163,6 +195,7 @@ class ProfileController extends Controller
         ]);
     }
 
+    // Define the API endpoint to update the authenticated user's profile information
     #[OA\Put(
         path: '/api/v1/user/profile',
         summary: 'Update current user profile',
@@ -209,6 +242,7 @@ class ProfileController extends Controller
             return response()->json(['message' => 'User not found'], 404);
         }
 
+        // Validate input
         $validated = $request->validate([
             'user_firstname' => ['required', 'string', 'max:255'],
             'user_name' => ['required', 'string', 'max:255'],
@@ -222,6 +256,7 @@ class ProfileController extends Controller
             'license_number' => ['nullable', 'string', 'max:50'],
         ]);
 
+        // Update user
         $user->update([
             'user_firstname' => $validated['user_firstname'],
             'user_name' => $validated['user_name'],
@@ -234,6 +269,7 @@ class ProfileController extends Controller
             'user_birth_date' => $validated['user_birth_date'],
         ]);
 
+        // Update club license if applicable
         $club = $user->clubs()->first();
         if ($club) {
             $user->clubs()->updateExistingPivot($club->club_id, [
@@ -247,6 +283,7 @@ class ProfileController extends Controller
         ]);
     }
 
+    // Define the API endpoint to delete the authenticated user's account
     #[OA\Delete(
         path: '/api/v1/user/profile',
         summary: 'Delete current user account',
@@ -272,6 +309,7 @@ class ProfileController extends Controller
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
+        // Delete user account
         $user->delete();
 
         return response()->json([

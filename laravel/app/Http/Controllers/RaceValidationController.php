@@ -11,24 +11,41 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Controller for race validation and bib number management.
+ *
+ * Handles team validation, bib number generation and distribution,
+ * and race rule enforcement. Ensures races meet all requirements
+ * before they can proceed. Only accessible to race organizers.
+ */
 class RaceValidationController extends Controller
 {
     /**
-     * #12 - Afficher la page de vérification et génération des dossards
+     * Display the race validation and bib generation page.
+     *
+     * Shows validation status of all teams and provides interface
+     * for generating and distributing bib numbers.
+     *
+     * @param  string  $raceId  The race ID
+     * @return View The race validation view
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException If unauthorized
      */
     public function showValidation(string $raceId): View
     {
         $race = Race::with(['teams.participants', 'raid'])->findOrFail($raceId);
 
+        // Ensure the user is authorized
         $this->authorizeRaceOrganizer($race);
 
+        // Validate race rules before showing the page
         $validationResults = $this->validateRace($race);
 
         return view('race.validation', compact('race', 'validationResults'));
     }
 
     /**
-     * #12 - Générer les dossards pour toutes les équipes
+     * #12 - Generate bibs for all teams.
      */
     public function generateBibs(string $raceId): RedirectResponse
     {
@@ -38,18 +55,21 @@ class RaceValidationController extends Controller
 
         $validationResults = $this->validateRace($race);
 
+        // Check if race is valid before generating bibs
         if (! $validationResults['is_valid']) {
             return redirect()->back()
                 ->with('error', 'Impossible de générer les dossards : la course ne respecte pas tous les critères de validité.')
                 ->with('validation_errors', $validationResults['errors']);
         }
 
+        // Start transaction
         DB::beginTransaction();
 
         try {
             $bibsGenerated = 0;
 
             foreach ($race->teams as $team) {
+                // Generate bib number
                 $bibNumber = $this->generateBibNumber($race, $team);
 
                 $team->update([
@@ -59,18 +79,20 @@ class RaceValidationController extends Controller
                 $bibsGenerated++;
             }
 
+            // Commit transaction
             DB::commit();
 
             return redirect()->back()
                 ->with('success', "$bibsGenerated dossards générés avec succès !");
         } catch (\Exception $e) {
+            // Rollback on error
             DB::rollBack();
             throw $e;
         }
     }
 
     /**
-     * #13 - Afficher la page de validation des dossiers jour J
+     * #13 - Display the race day validation page.
      */
     public function showDayValidation(string $raceId): View
     {
@@ -82,7 +104,7 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * #13 - Mettre à jour le statut de validation d'une équipe
+     * #13 - Update the validation status of a team.
      */
     public function updateTeamValidation(Request $request, string $teamId): RedirectResponse
     {
@@ -90,6 +112,7 @@ class RaceValidationController extends Controller
 
         $this->authorizeRaceOrganizer($team->race);
 
+        // Validate request inputs
         $request->validate([
             'presence_checked' => 'boolean',
             'documents_verified' => 'boolean',
@@ -107,7 +130,7 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * #14 - Afficher la page de distribution des dossards
+     * #14 - Display the bib distribution page.
      */
     public function showBibDistribution(string $raceId): View
     {
@@ -119,7 +142,7 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * #14 - Marquer un dossard comme distribué
+     * #14 - Mark a bib as distributed.
      */
     public function distributeBib(string $teamId): RedirectResponse
     {
@@ -127,6 +150,7 @@ class RaceValidationController extends Controller
 
         $this->authorizeRaceOrganizer($team->race);
 
+        // Ensure all validation steps are completed before distributing bib
         if (! $team->team_presence_checked || ! $team->team_documents_verified || ! $team->team_payment_verified) {
             return redirect()->back()
                 ->with('error', "Impossible de distribuer le dossard : l'équipe {$team->team_name} n'a pas validé tous les critères (présence/documents/paiement).");
@@ -141,25 +165,29 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * Valider les critères d'une course
+     * Validate race criteria.
      */
     private function validateRace(Race $race): array
     {
         $errors = [];
         $warnings = [];
 
+        // Calculate total participants
         $totalParticipants = $race->teams->sum(function ($team) {
             return $team->participants->count();
         });
 
+        // Check minimum participants
         if ($totalParticipants < $race->race_min_participant) {
             $errors[] = "Nombre de participants insuffisant : {$totalParticipants}/{$race->race_min_participant} minimum requis";
         }
 
+        // Check maximum participants
         if ($totalParticipants > $race->race_max_participant) {
             $errors[] = "Nombre de participants dépassé : {$totalParticipants}/{$race->race_max_participant} maximum autorisé";
         }
 
+        // Validate age rules for each team
         foreach ($race->teams as $team) {
             $this->validateTeamAgeRules($race, $team, $errors, $warnings);
         }
@@ -174,25 +202,25 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * Valider les règles d'âge pour une équipe avec les liaisons majeur-mineur
+     * Validate age rules for a team including major-minor links.
      */
     private function validateTeamAgeRules(Race $race, Team $team, array &$errors, array &$warnings): void
     {
-        // Récupérer les liaisons majeur-mineur actuelles
+        // Retrieve current major-minor links
         $responsibles = DB::table('vik_participates_in')
             ->where('team_id', $team->team_id)
             ->whereNotNull('responsible_user_id')
             ->pluck('responsible_user_id', 'user_id')
             ->toArray();
 
-        // Utiliser la méthode validateAgeRules du modèle Race
+        // Use the Race model's validateAgeRules method
         $ageValidation = $race->validateAgeRules($team->participants, $responsibles);
 
         if (! $ageValidation['valid']) {
             $errors[] = "Équipe {$team->team_name} : {$ageValidation['error']}";
         }
 
-        // Vérifier les PPS pour les mineurs
+        // Check PPS for minors
         foreach ($team->participants as $participant) {
             $age = Carbon::parse($participant->user_birth_date)->diffInYears($race->race_start);
 
@@ -203,7 +231,7 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * Générer un numéro de dossard
+     * Generate a bib number.
      */
     private function generateBibNumber(Race $race, Team $team): string
     {
@@ -211,7 +239,7 @@ class RaceValidationController extends Controller
     }
 
     /**
-     * Vérifier que l'utilisateur est responsable de course
+     * Check if the user is a race organizer.
      */
     private function authorizeRaceOrganizer(Race $race): void
     {

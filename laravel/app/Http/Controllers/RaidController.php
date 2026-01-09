@@ -14,16 +14,21 @@ use OpenApi\Attributes as OA;
 
 class RaidController extends Controller
 {
+    /**
+     * Display a listing of raids based on user roles.
+     */
     public function index()
     {
         $user = Auth::user();
 
+        // Check if the user has the required permissions (Club Manager, Raid Organizer, or Admin)
         if (! $user->isClubManager() && ! $user->isRaidOrganizer() && ! $user->isAdmin()) {
             abort(403, 'Accès réservé aux responsables ou organisateurs.');
         }
 
         $query = \App\Models\Raid::with(['club', 'races']);
 
+        // If not admin, filter raids based on user's role and associations
         if (! $user->isAdmin()) {
             $query->where(function ($q) use ($user) {
                 if ($user->isRaidOrganizer()) {
@@ -41,6 +46,9 @@ class RaidController extends Controller
         return view('raids.index', compact('raids'));
     }
 
+    /**
+     * Show the form for creating a new raid.
+     */
     public function create(): View
     {
         if (! Auth::user()->isClubManager()) {
@@ -49,6 +57,7 @@ class RaidController extends Controller
 
         $clubs = Auth::user()->ownedClubs;
 
+        // Ensure the user manages at least one club
         if ($clubs->isEmpty()) {
             return redirect()->route('home')
                 ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
@@ -59,12 +68,16 @@ class RaidController extends Controller
         return view('raids.create', compact('clubs', 'club'));
     }
 
+    /**
+     * Store a newly created raid in storage.
+     */
     public function store(Request $request): RedirectResponse
     {
         if (! Auth::user()->isClubManager()) {
             abort(403, 'Accès réservé aux responsables de club');
         }
 
+        // Validate the request data
         $validated = $request->validate([
             'raid_name' => ['required', 'string', 'max:32'],
             'organizer_id' => ['nullable', 'exists:vik_user,user_id'],
@@ -106,6 +119,7 @@ class RaidController extends Controller
                 ->with('error', 'Vous devez d\'abord créer un club pour organiser un raid.');
         }
 
+        // Handle raid image upload
         $imagePath = null;
         if ($request->hasFile('raid_image')) {
             $file = $request->file('raid_image');
@@ -116,6 +130,7 @@ class RaidController extends Controller
 
         $organizerId = $validated['organizer_id'] ?? Auth::id();
 
+        // Create the raid record
         $raid = Raid::create([
             'user_id' => $organizerId,
             'club_id' => $club->club_id,
@@ -128,12 +143,13 @@ class RaidController extends Controller
             'raid_image' => $imagePath,
         ]);
 
-        // Attribuer le rôle "Responsable de raid" (role_id = 3) au responsable
+        // Assign the "Raid Organizer" role (role_id = 3) to the designated organizer
         $organizer = User::find($organizerId);
         if ($organizer && ! $organizer->hasRole(3)) {
             $organizer->roles()->attach(3);
         }
 
+        // Send an invitation email if an external organizer was specified by email
         if (! $validated['organizer_id'] && $validated['organizer_email']) {
             Mail::to($validated['organizer_email'])->send(
                 new \App\Mail\RaidOrganizerInvitation(
@@ -155,10 +171,14 @@ class RaidController extends Controller
             ->with('success', 'Le raid a été créé avec succès !');
     }
 
+    /**
+     * Show the form for editing the specified raid.
+     */
     public function edit(Raid $raid): View
     {
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
 
+        // Authorization check: User must own the club associated with the raid
         if (! $clubIds->contains($raid->club_id)) {
             abort(403, 'Vous ne pouvez modifier que les raids de vos clubs.');
         }
@@ -169,14 +189,19 @@ class RaidController extends Controller
         return view('raids.edit', compact('raid', 'clubs', 'club'));
     }
 
+    /**
+     * Update the specified raid in storage.
+     */
     public function update(Request $request, Raid $raid): RedirectResponse
     {
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
 
+        // Authorization check
         if (! $clubIds->contains($raid->club_id)) {
             abort(403, 'Vous ne pouvez modifier que les raids de vos clubs.');
         }
 
+        // Validate update data
         $validated = $request->validate([
             'raid_name' => ['required', 'string', 'max:32'],
             'organizer_id' => ['nullable', 'exists:vik_user,user_id'],
@@ -212,12 +237,14 @@ class RaidController extends Controller
             'raid_image.max' => 'L\'image ne peut pas dépasser 2 Mo.',
         ]);
 
+        // Handle image removal
         if ($request->has('remove_image') && $request->remove_image) {
             if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
                 unlink(public_path('images/raids/'.$raid->raid_image));
             }
             $validated['raid_image'] = null;
         } elseif ($request->hasFile('raid_image')) {
+            // Handle image replacement
             if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
                 unlink(public_path('images/raids/'.$raid->raid_image));
             }
@@ -238,7 +265,7 @@ class RaidController extends Controller
         if ($validated['organizer_id']) {
             $validated['user_id'] = $validated['organizer_id'];
 
-            // Attribuer le rôle "Responsable de raid" (role_id = 3) au nouveau responsable
+            // Assign the "Raid Organizer" role (role_id = 3) to the new organizer
             $newOrganizer = User::find($validated['organizer_id']);
             if ($newOrganizer && ! $newOrganizer->hasRole(3)) {
                 $newOrganizer->roles()->attach(3);
@@ -248,6 +275,7 @@ class RaidController extends Controller
 
         $raid->update($validated);
 
+        // Send invitation email if organizer changed to an email address
         if (! $request->organizer_id && $request->organizer_email) {
             Mail::to($request->organizer_email)->send(
                 new \App\Mail\RaidOrganizerInvitation(
@@ -269,49 +297,56 @@ class RaidController extends Controller
             ->with('success', 'Le raid a été modifié avec succès !');
     }
 
+    /**
+     * Remove the specified raid from storage.
+     */
     public function destroy(Raid $raid): RedirectResponse
     {
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
 
+        // Authorization check
         if (! $clubIds->contains($raid->club_id)) {
             abort(403, 'Vous ne pouvez supprimer que les raids de vos clubs.');
         }
 
-        // Supprimer les courses et leurs dépendances
+        // Delete races and their dependencies
         foreach ($raid->races as $race) {
-            // Pour chaque course, supprimer les équipes et leurs participants
+            // For each race, delete teams and their participants
             foreach ($race->teams as $team) {
-                // Supprimer les participants de l'équipe (table VIK_PARTICIPATES_IN)
+                // Remove participants from the team (VIK_PARTICIPATES_IN table)
                 $team->members()->detach();
 
-                // Supprimer l'image de l'équipe si elle existe
+                // Delete team image if it exists
                 if ($team->team_image && file_exists(public_path('images/teams/'.$team->team_image))) {
                     unlink(public_path('images/teams/'.$team->team_image));
                 }
 
-                // Supprimer l'équipe
+                // Delete the team
                 $team->delete();
             }
 
-            // Supprimer les catégories de prix de la course
+            // Delete price categories associated with the race
             $race->priceCategories()->delete();
 
-            // Supprimer la course
+            // Delete the race
             $race->delete();
         }
 
-        // Supprimer l'image du raid si elle existe
+        // Delete the raid image if it exists
         if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
             unlink(public_path('images/raids/'.$raid->raid_image));
         }
 
-        // Supprimer le raid
+        // Delete the raid record
         $raid->delete();
 
         return redirect()->route('raids.index')
             ->with('success', 'Le raid et toutes ses courses ont été supprimés avec succès.');
     }
 
+    /**
+     * Search for potential organizers (autocomplete).
+     */
     public function searchOrganizers(Request $request): JsonResponse
     {
         $query = $request->input('q', '');
@@ -340,6 +375,9 @@ class RaidController extends Controller
         return response()->json($users);
     }
 
+    /**
+     * Display statistics for a specific raid (Admin only).
+     */
     public function stats($id)
     {
         $raid = \App\Models\Raid::with(['races.teams.user', 'races.teams.members'])->findOrFail($id);
@@ -351,6 +389,9 @@ class RaidController extends Controller
         return view('raid.stats', compact('raid'));
     }
 
+    /**
+     * Display a listing of raids for the organizer dashboard.
+     */
     public function organizerIndex()
     {
         $user = Auth::user();
@@ -416,11 +457,13 @@ class RaidController extends Controller
     )]
     public function indexApi(Request $request): JsonResponse
     {
+        // Set pagination limit
         $perPage = min($request->get('per_page', 15), 100);
 
         $query = Raid::with(['club', 'races'])
             ->withCount('races');
 
+        // Filter by location
         if ($request->filled('location')) {
             $query->where('raid_address', 'like', '%'.$request->location.'%');
         }
@@ -526,10 +569,12 @@ class RaidController extends Controller
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
+        // Check role authorization
         if (! Auth::user()->isClubManager() && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'Only club managers can create raids'], 403);
         }
 
+        // Validate input
         $validated = $request->validate([
             'raid_name' => ['required', 'string', 'max:32'],
             'raid_start_insc' => ['required', 'date', 'before:raid_end_insc'],
@@ -547,6 +592,7 @@ class RaidController extends Controller
             return response()->json(['message' => 'You must create a club first to organize a raid'], 400);
         }
 
+        // Create raid
         $raid = Raid::create([
             'user_id' => Auth::id(),
             'club_id' => $club->club_id,
@@ -631,10 +677,12 @@ class RaidController extends Controller
 
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
 
+        // Authorization check
         if (! $clubIds->contains($raid->club_id) && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'You can only modify raids from your clubs'], 403);
         }
 
+        // Validate and update
         $validated = $request->validate([
             'raid_name' => ['sometimes', 'string', 'max:32'],
             'raid_start_insc' => ['sometimes', 'date'],
@@ -711,17 +759,19 @@ class RaidController extends Controller
 
         $clubIds = Auth::user()->ownedClubs->pluck('club_id');
 
+        // Authorization check
         if (! $clubIds->contains($raid->club_id) && ! Auth::user()->isAdmin()) {
             return response()->json(['message' => 'You can only delete raids from your clubs'], 403);
         }
 
+        // Prevent deletion if raid has races
         if ($raid->races()->count() > 0) {
             return response()->json([
                 'message' => 'Cannot delete this raid because it contains races',
             ], 422);
         }
 
-        // Supprimer l'image si elle existe
+        // Delete image if it exists
         if ($raid->raid_image && file_exists(public_path('images/raids/'.$raid->raid_image))) {
             unlink(public_path('images/raids/'.$raid->raid_image));
         }

@@ -5,10 +5,22 @@ namespace Database\Seeders;
 use App\Models\Team;
 use Illuminate\Database\Seeder;
 
+/**
+ * Team Seeder
+ *
+ * Seeds race teams registered for various races.
+ * Teams represent groups of participants competing together.
+ *
+ * Teams:
+ * - 5 main teams across different races with varied payment/completion status
+ * - 2 test teams (991, 992) for conflict scenario testing (same user in overlapping races)
+ */
 class TeamSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * Creates 7 teams total: 5 main teams and 2 test scenario teams.
      */
     public function run(): void
     {

@@ -5,10 +5,26 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Update Club Request
+ *
+ * Handles validation and authorization for updating club information.
+ * Only the club owner (club manager who created the club) can update club details.
+ * Validates club name, address, postal code (French format), contact info, and website URL.
+ */
 class UpdateClubRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
+     *
+     * Authorization requirements:
+     * - User must be authenticated
+     * - User must have the club manager role
+     * - User must be the owner of the specific club being updated
+     *
+     * The club model is automatically injected via route model binding.
+     *
+     * @return bool True if user is authorized to update this club, false otherwise
      */
     public function authorize(): bool
     {
@@ -21,6 +37,13 @@ class UpdateClubRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
+     *
+     * Validates:
+     * - club_name: Required, max 255 characters
+     * - club_address: Optional, max 255 characters
+     * - club_postal_code: Optional, must match French postal code format (5 digits or Corsica format)
+     * - club_contact_info: Optional contact information, max 255 characters
+     * - club_website: Optional, must be a valid URL, max 255 characters
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -37,6 +60,9 @@ class UpdateClubRequest extends FormRequest
 
     /**
      * Get the error messages for the defined validation rules.
+     *
+     * Provides a custom French error message for the postal code regex validation,
+     * explaining the expected format (standard 5 digits or Corsican format 2A/2B).
      *
      * @return array<string, string>
      */

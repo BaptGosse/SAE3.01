@@ -5,10 +5,23 @@ namespace Database\Seeders;
 use App\Models\Raid;
 use Illuminate\Database\Seeder;
 
+/**
+ * Raid Seeder
+ *
+ * Seeds three test raid events in Normandy for 2026.
+ * Each raid is a multi-day sporting event with multiple races.
+ *
+ * Raids:
+ * - Raid Normand 2026 (ID: 10) - March 20-21, organized by Vikazim CO
+ * - Raid de Clécy (ID: 20) - May 15-17, organized by Caen Orient
+ * - Bayeux Medieval Raid (ID: 30) - Sept 10-11, organized by Bayeux Raid
+ */
 class RaidSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * Creates three raid events with complete registration and event schedules.
      */
     public function run(): void
     {

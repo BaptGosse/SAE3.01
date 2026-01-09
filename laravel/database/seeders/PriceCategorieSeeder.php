@@ -5,10 +5,23 @@ namespace Database\Seeders;
 use App\Models\PriceCategorie;
 use Illuminate\Database\Seeder;
 
+/**
+ * Price Category Seeder
+ *
+ * Seeds age-based pricing tiers for races.
+ * Different races can have different price categories based on participant age.
+ *
+ * Price Categories:
+ * - Race 101: Youth (12-17) €15, Adult (18+) €25
+ * - Race 201: All ages (16+) €40
+ * - Race 301: All ages (15+) €20
+ */
 class PriceCategorieSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * Creates age-based pricing tiers for selected races.
      */
     public function run(): void
     {
