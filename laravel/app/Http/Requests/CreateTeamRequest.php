@@ -27,7 +27,16 @@ class CreateTeamRequest extends FormRequest
             'participants' => ['nullable', 'array'],
             'participants.*' => ['string', 'exists:vik_user,user_id'],
             'pps' => ['nullable', 'array'],
-            'pps.*' => ['nullable', 'string', 'regex:/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/', 'min:11', 'max:11'],
+            'pps.*' => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    // Ne valider le format que si une valeur est fournie (non vide)
+                    if (! empty($value) && ! preg_match('/^P[A-Z]{3}\d{3}[A-Z]{3}\d$/', $value)) {
+                        $fail('Le format du numéro PPS est invalide. Format attendu : PABC123EFG4');
+                    }
+                },
+            ],
             'invitations' => ['nullable', 'array'],
             'invitations.*.firstname' => ['required_with:invitations', 'string', 'max:32'],
             'invitations.*.name' => ['required_with:invitations', 'string', 'max:32'],
