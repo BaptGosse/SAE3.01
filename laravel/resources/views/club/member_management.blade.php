@@ -13,13 +13,19 @@
         </div>
     </div>
 
-    {{-- Club Information Form --}}
+    {{-- 
+        Club Information Form 
+        This form acts as a "Dual View":
+        1. View Mode: Displays static text.
+        2. Edit Mode: Displays input fields if $isEditing is true.
+    --}}
     <form action="{{ route('club.members.update', $club) }}" method="POST" class="bg-white rounded-xl shadow-md p-6 mb-8">
         @csrf
-        @method('PATCH')
+        @method('PATCH') {{-- Method spoofing for RESTful update --}}
 
         <div class="flex justify-between items-center mb-4">
             <h2 class="text-2xl font-bold text-gray-900">Informations du Club</h2>
+            {{-- Toggle Edit Mode: Reloads the page with $isEditing = true via the controller --}}
             @if(!($isEditing ?? false))
                 <a href="{{ route('club.members.edit', $club) }}" class="text-blue-600 hover:text-blue-900 font-semibold">Modifier</a>
             @endif
@@ -33,14 +39,17 @@
         @endif
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-gray-700">
+            {{-- Name Field --}}
             <div>
                 <label for="club_name" class="block text-sm font-medium text-gray-700">Nom du club</label>
                 @if($isEditing ?? false)
+                    {{-- old() helper ensures input persistence if validation fails --}}
                     <input type="text" name="club_name" id="club_name" value="{{ old('club_name', $club->club_name) }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" required>
                 @else
                     <p class="mt-1 font-semibold">{{ $club->club_name }}</p>
                 @endif
             </div>
+            {{-- Address Field --}}
             <div>
                 <label for="club_address" class="block text-sm font-medium text-gray-700">Adresse</label>
                 @if($isEditing ?? false)
@@ -49,6 +58,7 @@
                     <p class="mt-1">{{ $club->club_address ?? 'Non spécifiée' }}</p>
                 @endif
             </div>
+            {{-- Postal Code Field with specific validation logic in JS below --}}
             <div>
                 <label for="club_postal_code" class="block text-sm font-medium text-gray-700">Code Postal</label>
                 @if($isEditing ?? false)
@@ -61,6 +71,7 @@
                     <p class="mt-1">{{ $club->club_postal_code ?? 'Non spécifié' }}</p>
                 @endif
             </div>
+            {{-- Contact Field --}}
             <div>
                 <label for="club_contact_info" class="block text-sm font-medium text-gray-700">Contact</label>
                 @if($isEditing ?? false)
@@ -69,6 +80,7 @@
                     <p class="mt-1">{{ $club->club_contact_info ?? 'Non spécifié' }}</p>
                 @endif
             </div>
+            {{-- Website Field --}}
             <div>
                 <label for="club_website" class="block text-sm font-medium text-gray-700">Site Web</label>
                 @if($isEditing ?? false)
@@ -85,6 +97,7 @@
             </div>
         </div>
 
+        {{-- Form Actions (Save/Cancel) --}}
         @if($isEditing ?? false)
             <div class="flex justify-end mt-6 space-x-4">
                 <a href="{{ route('club.members.index') }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300">Annuler</a>
@@ -93,8 +106,13 @@
         @endif
     </form>
 
-    {{-- Pending member list --}}
+    {{-- 
+        PENDING MEMBERS SECTION
+        Displays users who requested to join but are not yet validated.
+    --}}
     <h2 class="text-2xl font-bold text-gray-900 mb-4">Demandes en attente</h2>
+    
+    {{-- Empty State Check --}}
     @if ($pendingMembers->isEmpty())
         <div class="bg-gray-50 rounded-xl p-12 text-center mb-8">
             <h3 class="text-xl font-bold text-gray-700 mb-2">Aucune demande en attente</h3>
@@ -125,11 +143,13 @@
                                     <div class="text-sm text-gray-900">{{ $member->memb_license_number ?? 'N/A' }}</div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    {{-- Approve Action: Uses PATCH method --}}
                                     <form action="{{ route('club.members.approve', $member->user) }}" method="POST" class="inline-block">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="text-green-600 hover:text-green-900 mr-3 font-bold">Approuver</button>
                                     </form>
+                                    {{-- Reject Action: Uses DELETE method --}}
                                     <form action="{{ route('club.members.reject', $member->user) }}" method="POST" class="inline-block" onsubmit="return confirm('Êtes-vous sûr de vouloir rejeter ce membre ?');">
                                         @csrf
                                         @method('DELETE')
@@ -144,10 +164,13 @@
         </div>
     @endif
 
-    {{-- Validated member list & Raid Stats --}}
+    {{-- 
+        VALIDATED MEMBERS & STATS SECTION
+        Split view: Validated members list (Left) and Club statistics (Right).
+    --}}
     <div class="mt-12">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {{-- Validated member list (col-span-2) --}}
+            {{-- Validated Members List (Takes 2/3 of width) --}}
             <div class="lg:col-span-2">
                 <h2 class="text-2xl font-bold text-gray-900 mb-4">Membres validés ({{ $validatedMembers->count() }})</h2>
                 @if ($validatedMembers->isEmpty())
@@ -180,6 +203,7 @@
                                                 <div class="text-sm text-gray-900">{{ $member->memb_license_number ?? 'N/A' }}</div>
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                                {{-- Remove Member Action --}}
                                                 <form action="{{ route('club.members.reject', $member->user) }}" method="POST" class="inline-block" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce membre du club ?');">
                                                     @csrf
                                                     @method('DELETE')
@@ -195,7 +219,7 @@
                 @endif
             </div>
 
-            {{-- Raid Statistics (col-span-1) --}}
+            {{-- Raid Statistics Sidebar (Takes 1/3 of width) --}}
             <div class="lg:col-span-1">
                 <h2 class="text-2xl font-bold text-gray-900 mb-4">Statistiques des Raids</h2>
                 <div class="bg-white rounded-xl shadow-md p-6">
@@ -213,6 +237,7 @@
 
                         <h3 class="text-lg font-bold text-gray-800 mb-3">Historique des raids</h3>
                         <ul class="space-y-3">
+                            {{-- Limit display to the last 5 raids using collection method take() --}}
                             @foreach ($clubRaids->take(5) as $raid)
                                 <li class="flex justify-between items-center text-sm">
                                     <span class="font-semibold text-gray-700">{{ $raid->raid_name }}</span>
@@ -234,7 +259,7 @@
         </div>
     </div>
 
-    {{--Return button --}}
+    {{-- Navigation Footer --}}
     <div class="mt-8">
         <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left">
@@ -253,17 +278,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const postalCodeError = document.getElementById('postal_code_error');
 
     if (clubForm && postalCodeInput) {
-        // Validation en temps réel lors de la saisie
+        // Real-time validation
         postalCodeInput.addEventListener('input', function() {
             validatePostalCode();
         });
 
-        // Validation lors du blur (perte de focus)
+        // Validation on blur
         postalCodeInput.addEventListener('blur', function() {
             validatePostalCode();
         });
 
-        // Validation avant la soumission du formulaire
+        // Validation on submit
         clubForm.addEventListener('submit', function(event) {
             if (!validatePostalCode()) {
                 event.preventDefault();
@@ -272,26 +297,29 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
+        /**
+         * Validates French Postal Codes
+         * Accepts: Standard 5 digits (e.g., 75001) OR Corsican codes (2A000, 2B000)
+         */
         function validatePostalCode() {
             const value = postalCodeInput.value.trim().toUpperCase();
-            // Accept standard 5-digit codes (14000) or Corsican codes (2A000, 2B000)
             const postalCodeRegex = /^([0-9]{5}|2[AB][0-9]{3})$/;
 
             if (value === '') {
-                // Code postal vide est accepté (nullable)
+                // Empty is valid if the field is nullable
                 postalCodeInput.classList.remove('border-red-500');
                 postalCodeError.classList.add('hidden');
                 return true;
             }
 
             if (!postalCodeRegex.test(value)) {
-                // Code postal invalide
+                // Invalid state
                 postalCodeInput.classList.add('border-red-500');
                 postalCodeError.classList.remove('hidden');
                 return false;
             }
 
-            // Code postal valide
+            // Valid state
             postalCodeInput.classList.remove('border-red-500');
             postalCodeError.classList.add('hidden');
             return true;

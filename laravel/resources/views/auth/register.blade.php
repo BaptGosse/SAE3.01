@@ -19,6 +19,7 @@
                 <form method="POST" action="{{ route('register') }}" class="flex flex-col gap-6">
                     @csrf
 
+                    {{-- Name Fields --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label for="lastname" class="block text-sm font-medium text-gray-700 mb-2">
@@ -58,6 +59,7 @@
                         </div>
                     </div>
 
+                    {{-- Email Field --}}
                     <div>
                         <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
                             Courriel (adresse email) <span class="text-red-500">*</span>
@@ -76,11 +78,13 @@
                         @enderror
                     </div>
 
+                    {{-- Birth Date & Phone --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label for="birth_date" class="block text-sm font-medium text-gray-700 mb-2">
                                 Date de naissance <span class="text-red-500">*</span>
                             </label>
+                            {{-- Flatpickr will attach to this input via JS at the bottom --}}
                             <input
                                 id="birth_date"
                                 type="text"
@@ -115,6 +119,7 @@
                         </div>
                     </div>
 
+                    {{-- Address Autocomplete Section --}}
                     <div class="relative">
                         <label for="address" class="block text-sm font-medium text-gray-700 mb-2">
                             Adresse <span class="text-red-500">*</span>
@@ -131,7 +136,6 @@
                         >
                         <div id="address-suggestions" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
 
-                        <!-- Champs cachés pour la ville, le code postal et le pays -->
                         <input type="hidden" id="city" name="city" value="{{ old('city') }}">
                         <input type="hidden" id="postal_code" name="postal_code" value="{{ old('postal_code') }}">
                         <input type="hidden" id="country" name="country" value="{{ old('country', 'France') }}">
@@ -146,7 +150,6 @@
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
 
-                        <!-- Preview des champs séparés -->
                         <div id="address-preview" class="mt-2 text-xs text-gray-600 hidden">
                             <div class="bg-gray-50 p-2 rounded border border-gray-200">
                                 <div><span class="font-medium">Rue:</span> <span id="preview-street"></span></div>
@@ -159,6 +162,7 @@
                         <p class="mt-1 text-xs text-gray-500">Tapez n'importe quel mot de l'adresse (rue, ville, code postal...)</p>
                     </div>
 
+                    {{-- Password Fields with live requirements check --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
@@ -188,6 +192,7 @@
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
 
+                            {{-- Password Complexity Requirements List --}}
                             <div id="password-requirements" class="mt-2 space-y-1 text-xs">
                                 <div id="req-length" class="flex items-center gap-1 text-gray-500">
                                     <span class="req-icon">○</span>
@@ -239,6 +244,7 @@
                         </div>
                     </div>
 
+                    {{-- License Checkbox --}}
                     <div class="border-t border-gray-200 pt-6">
                         <div class="flex items-center gap-3">
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -258,6 +264,7 @@
                         </div>
                     </div>
 
+                    {{-- Conditional License Fields (Shown via JS) --}}
                     <div id="license-fields" class="flex flex-col gap-4 hidden">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
@@ -323,6 +330,7 @@
     </div>
 
     <script>
+        // Password Visibility Toggle
         function togglePassword(inputId, iconId) {
             const input = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
@@ -341,6 +349,7 @@
             }
         }
 
+        // Real-time Password Complexity Validation
         const passwordInput = document.getElementById('password');
 
         passwordInput.addEventListener('input', function() {
@@ -368,6 +377,7 @@
             }
         }
 
+        // License Toggle Logic
         const isLicensedCheckbox = document.getElementById('is_licensed');
         const licenseFields = document.getElementById('license-fields');
         const licenseNumberInput = document.getElementById('license_number');
@@ -392,8 +402,9 @@
         }
 
         isLicensedCheckbox.addEventListener('change', toggleLicenseFields);
-        toggleLicenseFields();
+        toggleLicenseFields(); // Run on load
 
+        // Address Autocomplete (Government API)
         const addressInput = document.getElementById('address');
         const addressSuggestions = document.getElementById('address-suggestions');
         let debounceTimer;
@@ -425,7 +436,7 @@
                                 `;
 
                                 div.addEventListener('click', function() {
-                                    // Construire l'adresse de rue (numéro + nom de rue uniquement)
+                                    // Parse street logic (Number + Street Name)
                                     let street = '';
                                     if (feature.properties.housenumber) {
                                         street = feature.properties.housenumber + ' ';
@@ -436,10 +447,8 @@
                                         street += feature.properties.name;
                                     }
 
-                                    // Mettre seulement la rue dans le champ visible
+                                    // Fill visible and hidden fields
                                     addressInput.value = street.trim();
-
-                                    // Remplir les champs cachés
                                     const city = feature.properties.city || '';
                                     const postalCode = feature.properties.postcode || '';
                                     const country = 'France';
@@ -448,7 +457,7 @@
                                     document.getElementById('postal_code').value = postalCode;
                                     document.getElementById('country').value = country;
 
-                                    // Afficher le preview
+                                    // Update preview
                                     document.getElementById('preview-street').textContent = street.trim() || 'Non défini';
                                     document.getElementById('preview-city').textContent = city || 'Non défini';
                                     document.getElementById('preview-postal').textContent = postalCode || 'Non défini';
@@ -475,12 +484,14 @@
             }, 300);
         });
 
+        // Hide suggestions when clicking elsewhere
         document.addEventListener('click', function(e) {
             if (e.target !== addressInput) {
                 addressSuggestions.classList.add('hidden');
             }
         });
 
+        // Keyboard Navigation for Address Suggestions
         addressInput.addEventListener('keydown', function(e) {
             const suggestions = addressSuggestions.querySelectorAll('div[class*="cursor-pointer"]');
 
@@ -515,6 +526,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
     <script>
+        // Flatpickr Initialization with Masking
         const fp = flatpickr("#birth_date", {
             dateFormat: "Y-m-d",
             altInput: true,
@@ -525,8 +537,9 @@
             onReady: function(selectedDates, dateStr, instance) {
                 const altInput = instance.altInput;
 
+                // Auto-formatting mask for manual date input
                 altInput.addEventListener('input', function(e) {
-                    let value = this.value.replace(/\D/g, '');
+                    let value = this.value.replace(/\D/g, ''); // Strip non-digits
 
                     if (value.length > 8) {
                         value = value.slice(0, 8);
@@ -548,6 +561,7 @@
 
                     this.value = formatted;
 
+                    // Restore cursor position logic
                     if (formatted.length > oldLength) {
                         this.setSelectionRange(cursorPos + 1, cursorPos + 1);
                     } else {

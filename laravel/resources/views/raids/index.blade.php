@@ -3,12 +3,13 @@
 @section('content')
 <div class="container mx-auto px-6 py-8">
     
-    {{-- Header --}}
+    {{-- Header Section --}}
     <div class="flex justify-between items-center mb-8">
         <div>
             <h1 class="text-3xl font-bold text-gray-900">Mes Raids</h1>
             <p class="text-gray-600 mt-1">Gérez les raids que vous avez créés</p>
         </div>
+        {{-- Link to the Create Form (mapped to RaidsController@create) --}}
         <a href="{{ route('raids.create') }}" 
            class="bg-green-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-green-700 transition flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-circle">
@@ -20,18 +21,20 @@
         </a>
     </div>
 
-    {{-- Messages de succès --}}
+    {{-- Flash Messages: Feedback from the controller (e.g., after creation or deletion) --}}
     @if(session('success'))
         <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-6">
             {{ session('success') }}
         </div>
     @endif
 
-    {{-- Liste des raids --}}
+    {{-- Main Loop: Iterates over the $raids collection. Falls back to @empty if collection is null/empty --}}
     @forelse($raids as $raid)
         <div class="bg-white rounded-xl shadow-md overflow-hidden mb-4 hover:shadow-lg transition">
             <div class="flex flex-col md:flex-row">
-                {{-- Image du raid --}}
+                
+                {{-- Image Handling Logic --}}
+                {{-- Checks if a custom image filename exists in the database --}}
                 @if($raid->raid_image)
                     <div class="md:w-64 md:flex-shrink-0">
                         <img src="{{ asset('images/raids/' . $raid->raid_image) }}" 
@@ -39,6 +42,7 @@
                              class="w-full h-48 md:h-full object-cover">
                     </div>
                 @else
+                    {{-- Fallback: Displays a generic placeholder if no image is uploaded --}}
                     <div class="md:w-64 md:flex-shrink-0 bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-mountain-snow">
                             <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
@@ -47,17 +51,19 @@
                     </div>
                 @endif
 
-                {{-- Contenu du raid --}}
+                {{-- Raid Details Content --}}
                 <div class="flex-1 p-6">
                     <div class="flex justify-between items-start">
                         <div class="flex-1">
                             <div class="flex items-center gap-3 mb-2">
                                 <h2 class="text-2xl font-bold text-gray-900">{{ $raid->raid_name }}</h2>
+                                {{-- Accessing related Club model via Eloquent relationship --}}
                                 <span class="bg-green-100 text-green-800 text-xs font-semibold px-3 py-1 rounded-full">
                                     {{ $raid->club->club_name }}
                                 </span>
                             </div>
                             
+                            {{-- Info Grid --}}
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
                                 <div class="flex items-center gap-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user text-gray-500">
@@ -83,6 +89,7 @@
                                         <line x1="3" x2="21" y1="10" y2="10"/>
                                     </svg>
                                     <span class="text-gray-500">Date du raid :</span>
+                                    {{-- Formatting Carbon date objects --}}
                                     <span class="font-medium">{{ $raid->raid_start->format('d/m/Y H:i') }} → {{ $raid->raid_end->format('d/m/Y H:i') }}</span>
                                 </div>
                                 <div class="flex items-center gap-2">
@@ -105,6 +112,7 @@
                                     <span class="text-gray-500">Inscriptions :</span>
                                     <span class="font-medium">{{ $raid->raid_start_insc->format('d/m/Y') }} → {{ $raid->raid_end_insc->format('d/m/Y') }}</span>
                                 </div>
+                                {{-- Display website link only if available in DB --}}
                                 @if($raid->club->club_website)
                                     <div class="col-span-2 flex items-center gap-2">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe text-gray-500">
@@ -130,11 +138,12 @@
                                     <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
                                 </svg>
                                 <span class="text-gray-500 text-sm">Courses associées : </span>
+                                {{-- Counting related Race models --}}
                                 <span class="font-bold text-gray-900">{{ $raid->races->count() }}</span>
                             </div>
                         </div>
 
-                        {{-- Actions --}}
+                        {{-- Action Buttons (Edit / Delete) --}}
                         <div class="flex flex-col gap-2 ml-4">
                             <a href="{{ route('raids.edit', $raid) }}" 
                                class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition text-sm font-medium flex items-center gap-2 whitespace-nowrap">
@@ -144,6 +153,7 @@
                                 </svg>
                                 Modifier
                             </a>
+                            {{-- Delete Form: Method spoofing required for Resource Controllers --}}
                             <form action="{{ route('raids.destroy', $raid) }}" method="POST" 
                                   onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce raid ?')">
                                 @csrf
@@ -166,6 +176,7 @@
             </div>
         </div>
     @empty
+        {{-- Empty State: Displayed if the user hasn't created any raids yet --}}
         <div class="bg-gray-50 rounded-xl p-12 text-center">
             <div class="text-6xl mb-4">🏃</div>
             <h3 class="text-xl font-bold text-gray-700 mb-2">Aucun raid créé</h3>
@@ -182,7 +193,7 @@
         </div>
     @endforelse
 
-    {{-- Bouton retour --}}
+    {{-- Footer Navigation --}}
     <div class="mt-8">
         <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition inline-flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left">

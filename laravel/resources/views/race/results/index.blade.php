@@ -3,7 +3,8 @@
 @section('content')
 <div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
-
+        
+        {{-- Navigation --}}
         <div class="mb-8">
             <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#4a342e] hover:text-[#6b4f45] transition font-medium">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
@@ -11,12 +12,14 @@
             </a>
         </div>
 
+        {{-- Page Header --}}
         <div class="text-center mb-10">
             <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Gestion des Résultats</h1>
             <p class="text-xl text-gray-600">{{ $race->race_name }}</p>
             <p class="text-gray-500 mt-2">{{ $race->raid->raid_name }} - {{ \Carbon\Carbon::parse($race->race_start)->format('d/m/Y à H:i') }}</p>
         </div>
 
+        {{-- Flash Messages --}}
         @if(session('success'))
             <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded shadow-sm">
                 <div class="flex items-center">
@@ -35,6 +38,7 @@
             </div>
         @endif
 
+        {{-- Import Action Card --}}
         <div class="bg-white rounded-2xl shadow-lg p-6 mb-8 border-2 border-[#4a342e]">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex-1">
@@ -47,12 +51,12 @@
                     </p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <a href="{{ route('race.results.download-template', $race->race_id) }}"
+                    <a href="{{ route('race.results.download-template', $race->race_id) }}" 
                        class="inline-flex items-center justify-center gap-2 bg-gray-100 text-gray-700 px-5 py-3 rounded-xl font-semibold hover:bg-gray-200 transition shadow-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                         Télécharger template
                     </a>
-                    <button onclick="document.getElementById('importModal').classList.remove('hidden')"
+                    <button onclick="document.getElementById('importModal').classList.remove('hidden')" 
                             class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white px-5 py-3 rounded-xl font-bold hover:opacity-90 transition shadow-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                         Importer CSV
@@ -61,6 +65,7 @@
             </div>
         </div>
 
+        {{-- Results Table --}}
         <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -77,6 +82,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse($teams as $team)
                         <tr class="hover:bg-gray-50 transition">
+                            {{-- Rank Display: Special styling for 1st place --}}
                             <td class="px-6 py-4">
                                 @if($team->rank === 1)
                                     <span class="inline-flex items-center justify-center w-8 h-8 bg-yellow-400 text-white rounded-full font-bold shadow-sm">1</span>
@@ -91,6 +97,7 @@
                                 <div class="text-xs text-gray-500">Dossard: {{ $team->team_bib_number ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-4 text-center">
+                                {{-- Toggle details row via JS --}}
                                 <button onclick="toggleParticipants('{{ $team->team_id }}')" class="text-blue-600 hover:text-blue-800 flex items-center gap-1 mx-auto font-medium">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                                     {{ $team->participants->count() }} coureurs
@@ -103,12 +110,14 @@
                                 {{ $team->team_total_point ?? '0' }}
                             </td>
                             <td class="px-6 py-4 text-right">
-                                <button onclick="openEditModal('{{ $team->team_id }}', '{{ addslashes($team->team_name) }}', '{{ $team->team_total_time }}', '{{ $team->team_total_point }}')"
+                                {{-- Edit Button: Opens manual edit modal --}}
+                                <button onclick="openEditModal('{{ $team->team_id }}', '{{ addslashes($team->team_name) }}', '{{ $team->team_total_time }}', '{{ $team->team_total_point }}')" 
                                         class="bg-gray-100 hover:bg-[#4a342e] hover:text-white text-gray-700 p-2 rounded-lg transition">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                 </button>
                             </td>
                         </tr>
+                        {{-- Hidden Row: Team Participants Details --}}
                         <tr id="participants-{{ $team->team_id }}" class="hidden bg-gray-50">
                             <td colspan="6" class="px-12 py-4">
                                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -161,6 +170,10 @@
     </div>
 </div>
 
+{{-- 
+    EDIT MODAL 
+    Manual result entry form.
+--}}
 <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -169,22 +182,22 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         </div>
-
+        
         <p class="text-gray-600 mb-6 font-medium">Équipe : <span id="modalTeamName" class="text-[#4a342e]"></span></p>
 
         <form id="editForm" method="POST" class="space-y-6">
             @csrf
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Temps total (secondes)</label>
-                <input type="number" name="total_time" id="modalTime"
-                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none"
+                <input type="number" name="total_time" id="modalTime" 
+                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none" 
                        placeholder="Ex: 3600">
             </div>
 
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Points bonus/malus</label>
-                <input type="number" name="total_point" id="modalPoints"
-                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none"
+                <input type="number" name="total_point" id="modalPoints" 
+                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none" 
                        placeholder="Ex: 50">
             </div>
 
@@ -200,6 +213,10 @@
     </div>
 </div>
 
+{{-- 
+    IMPORT MODAL 
+    Drag & Drop file upload for bulk CSV import.
+--}}
 <div id="importModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -211,12 +228,12 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         </div>
-
+        
+        {{-- File Format Instructions --}}
         <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-6 rounded">
             <div class="flex items-start">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600 mr-3 mt-0.5 flex-shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
                 <div class="text-sm">
-
                     <p class="font-bold text-blue-900 mb-1">Formats CSV acceptés :</p>
                     <ul class="list-disc list-inside text-blue-800 space-y-1">
                         <li><strong>Format simple :</strong> dossard;equipe;temps;points</li>
@@ -232,9 +249,10 @@
 
         <form method="POST" action="{{ route('race.results.import-csv', $race->race_id) }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
-
+            
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-3">Sélectionner le fichier CSV</label>
+                {{-- Drag and Drop Area --}}
                 <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-[#4a342e] transition cursor-pointer" id="dropzone">
                     <input type="file" name="csv_file" id="csvFile" accept=".csv,.txt" class="hidden" required onchange="updateFileName(this)">
                     <label for="csvFile" class="cursor-pointer">
@@ -307,6 +325,7 @@ window.onclick = function(event) {
     if (event.target == importModal) closeImportModal();
 }
 
+// Drag & Drop Implementation
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('csvFile');
 

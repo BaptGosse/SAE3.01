@@ -4,6 +4,7 @@
 <div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
+        {{-- Navigation: Back to the race list --}}
         <div class="mb-8">
             <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#4a342e] hover:text-[#6b4f45] transition font-medium">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
@@ -11,12 +12,14 @@
             </a>
         </div>
 
+        {{-- Page Header: Displays dynamic race and raid information --}}
         <div class="text-center mb-10">
             <h1 class="text-5xl font-bold text-[#4a342e] mb-3">Gestion des Résultats</h1>
             <p class="text-xl text-gray-600">{{ $race->race_name }}</p>
             <p class="text-gray-500 mt-2">{{ $race->raid->raid_name }} - {{ \Carbon\Carbon::parse($race->race_start)->format('d/m/Y à H:i') }}</p>
         </div>
 
+        {{-- Flash Messages: Feedback for success (green) or error (red) operations --}}
         @if(session('success'))
             <div class="mb-6 bg-green-50 border-l-4 border-green-500 p-4 rounded shadow-sm">
                 <div class="flex items-center">
@@ -35,6 +38,7 @@
             </div>
         @endif
 
+        {{-- Action Card: Triggers for CSV Import and Template Download --}}
         <div class="bg-white rounded-2xl shadow-lg p-6 mb-8 border-2 border-[#4a342e]">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex-1">
@@ -52,6 +56,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                         Télécharger template
                     </a>
+                    {{-- Triggers the hidden import modal via JS --}}
                     <button onclick="document.getElementById('importModal').classList.remove('hidden')" 
                             class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white px-5 py-3 rounded-xl font-bold hover:opacity-90 transition shadow-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
@@ -61,6 +66,7 @@
             </div>
         </div>
 
+        {{-- Main Results Table --}}
         <div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -77,6 +83,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse($teams as $team)
                         <tr class="hover:bg-gray-50 transition">
+                            {{-- Ranking Logic: Special styling for 1st place --}}
                             <td class="px-6 py-4">
                                 @if($team->rank === 1)
                                     <span class="inline-flex items-center justify-center w-8 h-8 bg-yellow-400 text-white rounded-full font-bold shadow-sm">1</span>
@@ -91,6 +98,7 @@
                                 <div class="text-xs text-gray-500">Dossard: {{ $team->team_bib_number ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-4 text-center">
+                                {{-- Toggle Button: Reveals the hidden participant row below --}}
                                 <button onclick="toggleParticipants('{{ $team->team_id }}')" class="text-blue-600 hover:text-blue-800 flex items-center gap-1 mx-auto font-medium">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                                     {{ $team->participants->count() }} coureurs
@@ -103,12 +111,15 @@
                                 {{ $team->team_total_point ?? '0' }}
                             </td>
                             <td class="px-6 py-4 text-right">
+                                {{-- Edit Button: Opens the modal and populates it with current team data --}}
                                 <button onclick="openEditModal('{{ $team->team_id }}', '{{ addslashes($team->team_name) }}', '{{ $team->team_total_time }}', '{{ $team->team_total_point }}')" 
                                         class="bg-gray-100 hover:bg-[#4a342e] hover:text-white text-gray-700 p-2 rounded-lg transition">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                 </button>
                             </td>
                         </tr>
+                        
+                        {{-- Hidden Participant Row: Toggled by JS --}}
                         <tr id="participants-{{ $team->team_id }}" class="hidden bg-gray-50">
                             <td colspan="6" class="px-12 py-4">
                                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -124,6 +135,7 @@
                                                         <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                                                         Âge : {{ \Carbon\Carbon::parse($participant->user_birth_date)->age }} ans
                                                     </p>
+                                                    {{-- Conditional Status Badges (Licensed / Medical Cert / Missing) --}}
                                                     @if($participant->hasLicence())
                                                         <span class="text-green-600 font-semibold flex items-center gap-1">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
@@ -161,6 +173,11 @@
     </div>
 </div>
 
+{{-- 
+    EDIT MODAL 
+    Overlay form for manually updating time and points for a specific team.
+    Form action is updated via JS when opening.
+--}}
 <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -200,6 +217,11 @@
     </div>
 </div>
 
+{{-- 
+    IMPORT MODAL 
+    Overlay form for uploading a CSV file.
+    Includes Drag & Drop functionality via JS.
+--}}
 <div id="importModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -235,12 +257,14 @@
             
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-3">Sélectionner le fichier CSV</label>
+                {{-- Drag and Drop Area --}}
                 <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-[#4a342e] transition cursor-pointer" id="dropzone">
                     <input type="file" name="csv_file" id="csvFile" accept=".csv,.txt" class="hidden" required onchange="updateFileName(this)">
                     <label for="csvFile" class="cursor-pointer">
                         <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto text-gray-400 mb-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                         <p class="text-gray-600 font-semibold mb-1">Cliquez pour sélectionner un fichier</p>
                         <p class="text-gray-400 text-sm">ou glissez-déposez votre fichier CSV ici</p>
+                        {{-- File Name Display (Hidden until file selected) --}}
                         <p id="selectedFile" class="mt-3 text-[#4a342e] font-bold hidden"></p>
                     </label>
                 </div>
@@ -265,16 +289,18 @@
 </div>
 
 <script>
+// Toggle visibility of participant rows
 function toggleParticipants(teamId) {
     const row = document.getElementById(`participants-${teamId}`);
     row.classList.toggle('hidden');
 }
 
+// Opens the Edit Modal and populates it with specific team data
 function openEditModal(teamId, teamName, currentTime, currentPoints) {
     document.getElementById('modalTeamName').textContent = teamName;
     document.getElementById('modalTime').value = currentTime || '';
     document.getElementById('modalPoints').value = currentPoints || '';
-    document.getElementById('editForm').action = `/race/team/${teamId}/results`;
+    document.getElementById('editForm').action = `/race/team/${teamId}/results`; // Sets dynamic form action
     document.getElementById('editModal').classList.remove('hidden');
     document.getElementById('editModal').classList.add('flex');
 }
@@ -286,10 +312,11 @@ function closeEditModal() {
 
 function closeImportModal() {
     document.getElementById('importModal').classList.add('hidden');
-    document.getElementById('csvFile').value = '';
+    document.getElementById('csvFile').value = ''; // Reset input
     document.getElementById('selectedFile').classList.add('hidden');
 }
 
+// Updates UI when a file is selected
 function updateFileName(input) {
     const fileNameDisplay = document.getElementById('selectedFile');
     if (input.files && input.files[0]) {
@@ -300,6 +327,7 @@ function updateFileName(input) {
     }
 }
 
+// Close modals when clicking outside content area
 window.onclick = function(event) {
     const editModal = document.getElementById('editModal');
     const importModal = document.getElementById('importModal');
@@ -307,9 +335,11 @@ window.onclick = function(event) {
     if (event.target == importModal) closeImportModal();
 }
 
+// DRAG AND DROP Logic for CSV Import
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('csvFile');
 
+// Prevent default browser behavior (opening file)
 ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
     dropzone.addEventListener(eventName, preventDefaults, false);
 });
@@ -319,22 +349,25 @@ function preventDefaults(e) {
     e.stopPropagation();
 }
 
+// Visual feedback on drag hover
 ['dragenter', 'dragover'].forEach(eventName => {
     dropzone.addEventListener(eventName, () => {
         dropzone.classList.add('border-[#4a342e]', 'bg-gray-50');
     });
 });
 
+// Remove visual feedback
 ['dragleave', 'drop'].forEach(eventName => {
     dropzone.addEventListener(eventName, () => {
         dropzone.classList.remove('border-[#4a342e]', 'bg-gray-50');
     });
 });
 
+// Handle the actual file drop
 dropzone.addEventListener('drop', (e) => {
     const files = e.dataTransfer.files;
-    fileInput.files = files;
-    updateFileName(fileInput);
+    fileInput.files = files; // Assign dropped files to input
+    updateFileName(fileInput); // Trigger UI update
 });
 </script>
 @endsection

@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ajouté à une équipe</title>
     <style>
+        /* Email clients (Gmail, Outlook) often strip external CSS.
+           Styles are defined internally to ensure consistent rendering.
+        */
         body {
             font-family: Arial, sans-serif;
             line-height: 1.6;
