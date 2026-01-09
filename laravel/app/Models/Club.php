@@ -15,7 +15,7 @@ class Club extends Model
 
     protected $primaryKey = 'club_id';
 
-    public $incrementing = true;
+    public $incrementing = false;
 
     protected $keyType = 'int';
 
