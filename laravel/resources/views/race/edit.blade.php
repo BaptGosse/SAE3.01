@@ -6,7 +6,7 @@
     <title>Modifier la course</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #f3f4f6; } 
+        body { background-color: #f3f4f6; }
         .card { background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .btn-brown { background-color: #5D4037; color: white; }
         .suggestions-list {
@@ -29,7 +29,7 @@
     @include('components.header')
 
     <main class="flex-grow flex flex-col items-center py-10 px-4">
-        
+
         <h1 class="text-4xl font-bold text-[#44843C] mb-8">Modifier : {{ $race->race_name }}</h1>
 
         <div class="card w-full max-w-6xl p-8 mb-10">
@@ -53,8 +53,8 @@
                     </div>
                     <div class="relative">
                         <label class="block font-semibold mb-1">Responsable *</label>
-                        <input type="text" id="search_member" 
-                            value="{{ $race->user ? $race->user->user_firstname . ' ' . $race->user->user_name : '' }}" 
+                        <input type="text" id="search_member"
+                            value="{{ $race->user ? $race->user->user_firstname . ' ' . $race->user->user_name : '' }}"
                             class="w-full border p-2 rounded" placeholder="Tapez un nom..." required>
                         <input type="hidden" name="user_id" id="user_id_input" value="{{ $race->user_id ?? '' }}" required>
                         <div id="suggestions" class="suggestions-list hidden"></div>
@@ -84,18 +84,18 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label class="block font-semibold mb-1">Départ *</label>
-                        <input type="datetime-local" name="race_start" 
-                               min="{{ $race->raid->raid_start->format('Y-m-d\TH:i') }}" 
+                        <input type="datetime-local" name="race_start"
+                               min="{{ $race->raid->raid_start->format('Y-m-d\TH:i') }}"
                                max="{{ $race->raid->raid_end->format('Y-m-d\TH:i') }}"
-                               value="{{ old('race_start', $race->race_start->format('Y-m-d\TH:i')) }}" 
+                               value="{{ old('race_start', $race->race_start->format('Y-m-d\TH:i')) }}"
                                class="w-full border p-2 rounded" required>
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Fin *</label>
-                        <input type="datetime-local" name="race_end" 
-                               min="{{ $race->raid->raid_start->format('Y-m-d\TH:i') }}" 
+                        <input type="datetime-local" name="race_end"
+                               min="{{ $race->raid->raid_start->format('Y-m-d\TH:i') }}"
                                max="{{ $race->raid->raid_end->format('Y-m-d\TH:i') }}"
-                               value="{{ old('race_end', $race->race_end->format('Y-m-d\TH:i')) }}" 
+                               value="{{ old('race_end', $race->race_end->format('Y-m-d\TH:i')) }}"
                                class="w-full border p-2 rounded" required>
                     </div>
                 </div>
@@ -112,7 +112,6 @@
                             <input type="number" name="race_min_age" value="{{ old('race_min_age', $race->race_min_age) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
-<<<<<<< HEAD
                             <label class="block text-sm font-medium mb-1">Âge d'autonomie *</label>
                             <input type="number" name="race_limit_age" value="{{ old('race_limit_age', $race->race_limit_age) }}" class="w-full border p-2 rounded" required>
                         </div>
@@ -120,16 +119,6 @@
                             <label class="block text-sm font-medium mb-1">Âge Majorité (Tarif adulte) *</label>
                             <input type="number" name="race_major_age" value="{{ old('race_major_age', $race->race_major_age) }}" class="w-full border p-2 rounded" required>
                         </div>
-                        
-=======
-                            <label class="block text-sm font-medium mb-1">Âge Majorité (Tarif adulte) *</label>
-                            <input type="number" name="race_major_age" value="{{ old('race_major_age', $race->race_major_age) }}" class="w-full border p-2 rounded" required>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium mb-1">Âge Limite *</label>
-                            <input type="number" name="race_limit_age" value="{{ old('race_limit_age', $race->race_limit_age) }}" class="w-full border p-2 rounded" required>
-                        </div>
->>>>>>> origin/stable
                     </div>
                 </div>
 
@@ -148,11 +137,9 @@
                             <input type="number" step="0.01" name="race_price_adult" value="{{ old('race_price_adult', $race->race_price_adult) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
-<<<<<<< HEAD
+
                             <label class="block font-semibold text-sm mb-1">Prix Licenciés (€) *</label>
-=======
-                            <label class="block font-semibold text-sm mb-1">Réduction Licenciés (€) *</label>
->>>>>>> origin/stable
+
                             <input type="number" step="0.01" name="race_licprice" value="{{ old('race_licprice', $race->race_licprice) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
@@ -211,11 +198,11 @@
     @include('components.footer')
 
     <script>
-        const members = @json($membres); 
+        const members = @json($membres);
         const searchInput = document.getElementById('search_member');
         const hiddenInput = document.getElementById('user_id_input');
         const suggestionsBox = document.getElementById('suggestions');
-        
+
         const typeSelect = document.getElementById('race_type');
         const puceCheckbox = document.getElementById('puce');
         const warningBox = document.getElementById('license-warning');
@@ -230,20 +217,20 @@
 
         typeSelect.addEventListener('change', checkLicenseWarning);
         puceCheckbox.addEventListener('change', checkLicenseWarning);
-        
+
         // Exécution immédiate pour l'edit
         checkLicenseWarning();
 
         searchInput.addEventListener('input', function() {
             const query = this.value.toLowerCase();
             suggestionsBox.innerHTML = '';
-            
+
             if (query.length < 1) {
                 suggestionsBox.classList.add('hidden');
                 return;
             }
-            const filtered = members.filter(m => 
-                m.user_firstname.toLowerCase().includes(query) || 
+            const filtered = members.filter(m =>
+                m.user_firstname.toLowerCase().includes(query) ||
                 m.user_name.toLowerCase().includes(query)
             );
 

@@ -3,7 +3,7 @@
 @section('content')
 <div class="bg-gradient-to-br from-[#fdf8f6] via-white to-[#f5ede8] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
-        
+
         <div class="mb-8">
             <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#4a342e] hover:text-[#6b4f45] transition font-medium">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
@@ -35,10 +35,6 @@
             </div>
         @endif
 
-<<<<<<< HEAD
-=======
-        <!-- Section Import CSV -->
->>>>>>> origin/stable
         <div class="bg-white rounded-2xl shadow-lg p-6 mb-8 border-2 border-[#4a342e]">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex-1">
@@ -51,12 +47,12 @@
                     </p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <a href="{{ route('race.results.download-template', $race->race_id) }}" 
+                    <a href="{{ route('race.results.download-template', $race->race_id) }}"
                        class="inline-flex items-center justify-center gap-2 bg-gray-100 text-gray-700 px-5 py-3 rounded-xl font-semibold hover:bg-gray-200 transition shadow-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                         Télécharger template
                     </a>
-                    <button onclick="document.getElementById('importModal').classList.remove('hidden')" 
+                    <button onclick="document.getElementById('importModal').classList.remove('hidden')"
                             class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#4a342e] to-[#6b4f45] text-white px-5 py-3 rounded-xl font-bold hover:opacity-90 transition shadow-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                         Importer CSV
@@ -107,7 +103,7 @@
                                 {{ $team->team_total_point ?? '0' }}
                             </td>
                             <td class="px-6 py-4 text-right">
-                                <button onclick="openEditModal('{{ $team->team_id }}', '{{ addslashes($team->team_name) }}', '{{ $team->team_total_time }}', '{{ $team->team_total_point }}')" 
+                                <button onclick="openEditModal('{{ $team->team_id }}', '{{ addslashes($team->team_name) }}', '{{ $team->team_total_time }}', '{{ $team->team_total_point }}')"
                                         class="bg-gray-100 hover:bg-[#4a342e] hover:text-white text-gray-700 p-2 rounded-lg transition">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                 </button>
@@ -165,10 +161,6 @@
     </div>
 </div>
 
-<<<<<<< HEAD
-=======
-<!-- Modal Edit Manual -->
->>>>>>> origin/stable
 <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -177,22 +169,22 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         </div>
-        
+
         <p class="text-gray-600 mb-6 font-medium">Équipe : <span id="modalTeamName" class="text-[#4a342e]"></span></p>
 
         <form id="editForm" method="POST" class="space-y-6">
             @csrf
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Temps total (secondes)</label>
-                <input type="number" name="total_time" id="modalTime" 
-                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none" 
+                <input type="number" name="total_time" id="modalTime"
+                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none"
                        placeholder="Ex: 3600">
             </div>
 
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-2">Points bonus/malus</label>
-                <input type="number" name="total_point" id="modalPoints" 
-                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none" 
+                <input type="number" name="total_point" id="modalPoints"
+                       class="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:border-[#4a342e] focus:ring-0 transition outline-none"
                        placeholder="Ex: 50">
             </div>
 
@@ -208,10 +200,6 @@
     </div>
 </div>
 
-<<<<<<< HEAD
-=======
-<!-- Modal Import CSV -->
->>>>>>> origin/stable
 <div id="importModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -223,12 +211,12 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         </div>
-        
+
         <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-6 rounded">
             <div class="flex items-start">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600 mr-3 mt-0.5 flex-shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
                 <div class="text-sm">
-<<<<<<< HEAD
+
                     <p class="font-bold text-blue-900 mb-1">Formats CSV acceptés :</p>
                     <ul class="list-disc list-inside text-blue-800 space-y-1">
                         <li><strong>Format simple :</strong> dossard;equipe;temps;points</li>
@@ -238,22 +226,13 @@
                         <li>Encodage : UTF-8 avec BOM (pour Excel)</li>
                     </ul>
                     <p class="mt-2 text-blue-700 italic">💡 Les colonnes PUCE, EQUIPE et CATÉGORIE sont ignorées lors de l'import</p>
-=======
-                    <p class="font-bold text-blue-900 mb-1">Format du fichier CSV :</p>
-                    <ul class="list-disc list-inside text-blue-800 space-y-1">
-                        <li>Séparateur : <strong>point-virgule (;)</strong></li>
-                        <li>Colonnes requises : <strong>dossard</strong>, <strong>temps</strong>, <strong>points</strong></li>
-                        <li>Format temps : secondes (3600) ou HH:MM:SS (01:00:00)</li>
-                        <li>Encodage : UTF-8 avec BOM (pour Excel)</li>
-                    </ul>
->>>>>>> origin/stable
                 </div>
             </div>
         </div>
 
         <form method="POST" action="{{ route('race.results.import-csv', $race->race_id) }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
-            
+
             <div>
                 <label class="block text-sm font-bold text-gray-700 mb-3">Sélectionner le fichier CSV</label>
                 <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-[#4a342e] transition cursor-pointer" id="dropzone">
@@ -328,10 +307,6 @@ window.onclick = function(event) {
     if (event.target == importModal) closeImportModal();
 }
 
-<<<<<<< HEAD
-=======
-// Drag and drop functionality
->>>>>>> origin/stable
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('csvFile');
 
