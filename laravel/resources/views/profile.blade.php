@@ -59,7 +59,7 @@
                                 </div>
                                 <p class="text-gray-800 font-medium pl-7">{{ $user->user_birth_date ? $user->user_birth_date->format('d/m/Y') : 'Non renseigné' }}</p>
                                 @if($isEditing ?? false)
-                                    <input type="date" name="user_birth_date" value="{{ old('user_birth_date', $user->user_birth_date ? $user->user_birth_date->format('Y-m-d') : '') }}" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm">
+                                    <input type="date" name="user_birth_date" value="{{ old('user_birth_date', $user->user_birth_date ? $user->user_birth_date->format('Y-m-d') : '') }}" max="{{ date('Y-m-d') }}" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm">
                                 @endif
                             </div>
                             
@@ -120,7 +120,7 @@
                                 </div>
                                 <p class="text-gray-800 font-medium pl-7">{{ $user->user_phone ?? 'Non renseigné' }}</p>
                                 @if($isEditing ?? false)
-                                    <input type="text" name="user_phone" value="{{ old('user_phone', $user->user_phone) }}" maxlength="10" placeholder="Ex: 0601020304" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm">
+                                    <input type="tel" id="user_phone" name="user_phone"  value="{{ old('user_phone', $user->user_phone) }}" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="Ex: 0601020304" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037]" oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(this.value.length > 10) this.value = this.value.slice(0, 10);" title="Veuillez entrer exactement 10 chiffres">
                                     @error('user_phone')
                                         <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                                     @enderror
@@ -157,7 +157,49 @@
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
                                     <span class="font-semibold text-xs uppercase tracking-wide">Club</span>
                                 </div>
-                                <p class="text-gray-800 font-medium pl-7">{{ $userClub ? $userClub->club_name : "Aucun club affilié" }}</p>
+                                    @if($isEditing ?? false)
+                                    <select name="club_id" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037]">
+                                        <option value="">Aucun club</option>
+                                        @foreach($allClubs as $clubOption)
+                                            <option value="{{ $clubOption->club_id }}" 
+                                                {{ (old('club_id', $userClub?->club_id) == $clubOption->club_id) ? 'selected' : '' }}>
+                                                {{ $clubOption->club_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if($userClub && $userClub->pivot)
+                                        <div class="mt-2 text-xs">
+                                            @if($userClub->pivot->validated_status == 1)
+                                                <span class="inline-flex items-center gap-1 text-green-600 font-bold">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                    Validé
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center gap-1 text-orange-600 font-bold">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                    En attente de validation
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                @else
+                                    <div class="pl-7">
+                                        <p class="text-gray-800 font-medium">{{ $userClub ? $userClub->club_name : "Aucun club affilié" }}</p>
+                                        @if($userClub && $userClub->pivot)
+                                            <div class="mt-1">
+                                                @if($userClub->pivot->validated_status == 1)
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                                        Validé
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                        En attente de validation
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
@@ -307,6 +349,19 @@
 
 @if($isEditing ?? false)
 <script>
+document.querySelector('form').addEventListener('submit', function(e) {
+    const phoneInput = document.getElementById('user_phone');
+    if (phoneInput && phoneInput.value) {
+        const phone = phoneInput.value;
+        if (!/^\d{10}$/.test(phone)) {
+            e.preventDefault();
+            alert('Le numéro de téléphone doit contenir exactement 10 chiffres.');
+            phoneInput.focus();
+            return false;
+        }
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     const addressAutocomplete = document.getElementById('user_address_autocomplete');
     const suggestionsContainer = document.getElementById('address-suggestions');
