@@ -70,12 +70,11 @@
                             <div class="mt-2 text-sm text-yellow-700">
                                 <p>Votre équipe ne compte pas encore le nombre minimum de participants requis.</p>
                                 <p class="mt-1"><strong>Participants actuels :</strong> {{ $team->participants->count() }} / {{ $team->race->race_min_participant ?? 1 }} minimum requis</p>
-<<<<<<< HEAD
+
                                 @if($team->race->race_max_participant_team)
                                     <p class="mt-1"><strong>Maximum autorisé :</strong> {{ $team->race->race_max_participant_team }} participants</p>
                                 @endif
-=======
->>>>>>> origin/stable
+
                                 @if(!$team->isRegistrationClosed())
                                     <p class="mt-1">Vous pouvez encore ajouter des membres avant la clôture des inscriptions.</p>
                                 @endif
@@ -84,8 +83,6 @@
                     </div>
                 </div>
             @endif
-
-<<<<<<< HEAD
             <!-- Alerte équipe pleine -->
             @if($team->race->race_max_participant_team && $team->participants->count() >= $team->race->race_max_participant_team)
                 <div class="bg-orange-50 border-l-4 border-orange-400 p-4 mb-6">
@@ -109,8 +106,6 @@
                 </div>
             @endif
 
-=======
->>>>>>> origin/stable
             <!-- Team Header -->
             <div class="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-4 sm:mb-6 border border-gray-200">
                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4 sm:mb-6">
@@ -130,11 +125,9 @@
                             Dossard #{{ $team->team_bib_number }}
                         </p>
                     </div>
-<<<<<<< HEAD
+
                     <div class="flex-shrink-0 flex flex-col items-end gap-2">
-=======
-                    <div class="flex-shrink-0">
->>>>>>> origin/stable
+
                         @if($team->team_is_paid > 0)
                             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-100 text-green-700 text-xs sm:text-sm rounded-lg font-medium w-full sm:w-auto justify-center">
                                 <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,7 +143,7 @@
                                 <span class="whitespace-nowrap">Paiement en attente</span>
                             </span>
                         @endif
-<<<<<<< HEAD
+
                         @if($team->race->race_licprice)
                             <span class="text-xs sm:text-sm text-gray-600 font-medium">
                                 Prix : {{ number_format($team->race->race_licprice, 2) }}€
@@ -180,12 +173,6 @@
                         </div>
                     </div>
                 @endif
-
-=======
-                    </div>
-                </div>
-
->>>>>>> origin/stable
                 <!-- Informations du Raid et de la Course -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4 p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200">
                     <div>
@@ -232,11 +219,9 @@
             <!-- Layout en colonnes : Ajout membre + Liste membres -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
                 <!-- Colonne gauche : Ajouter un membre (Responsable uniquement) -->
-<<<<<<< HEAD
+
                 @if(auth()->id() === $team->user_id && !($team->race->race_max_participant_team && $team->participants->count() >= $team->race->race_max_participant_team))
-=======
-                @if(auth()->id() === $team->user_id)
->>>>>>> origin/stable
+
                     <div class="bg-white shadow-md rounded-lg border border-gray-200" x-data="{
                     selectedUser: null,
                     searchQuery: '',
@@ -289,15 +274,14 @@
                             return;
                         }
 
-<<<<<<< HEAD
+
                         // Vérifier si non éligible (non-licencié pour course avec puce ou compétition)
                         if (user.notEligible) {
                             alert(`⚠️ Impossible d'ajouter ${user.name}.\\n\\n${user.notEligibleReason}.\\nSeuls les membres licenciés peuvent participer à cette course.`);
                             return;
                         }
 
-=======
->>>>>>> origin/stable
+
                         if (user.hasScheduleConflict) {
                             const conflictDetails = user.conflictingRaces.map(r => `${r.name} (${r.start} - ${r.end})`).join('\\n');
                             alert(`⚠️ Cette personne a un conflit d'horaires avec :\\n\\n${conflictDetails}`);

@@ -28,11 +28,8 @@
                     @if(auth()->user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
-<<<<<<< HEAD
                             Gestion club
-=======
-                            Gestion du site
->>>>>>> origin/stable
+
                         </a>
                         <a href="{{ route('admin.users-management') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -50,11 +47,8 @@
                     @if(auth()->user()->isRaidOrganizer())
                         <a href="{{ route('raids.organizer') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
-<<<<<<< HEAD
                             Organiser des courses
-=======
-                            Gestion des courses
->>>>>>> origin/stable
+
                         </a>
                     @endif
 
