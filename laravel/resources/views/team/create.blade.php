@@ -384,7 +384,10 @@
                                     </div>
 
                                     <input type="hidden" name="participants[]" :value="participant.id">
-                                    <input type="hidden" :name="'pps[' + participant.id + ']'" :value="participant.pps || ''">
+                                    <!-- N'envoyer le PPS que pour les non-licenciés -->
+                                    <template x-if="!participant.hasLicense">
+                                        <input type="hidden" :name="'pps[' + participant.id + ']'" :value="participant.pps || ''">
+                                    </template>
                                 </div>
                             </template>
                         </div>
