@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "/api",
+            "url": "/",
             "description": "API Server"
         }
     ],
@@ -1843,7 +1843,6 @@
                 ]
             }
         },
-<<<<<<< HEAD
         "/api/v1/users/search": {
             "get": {
                 "tags": [
@@ -1941,8 +1940,6 @@
                 }
             }
         },
-=======
->>>>>>> origin/stable
         "/api/v1/teams": {
             "get": {
                 "tags": [
@@ -2230,6 +2227,683 @@
         }
     },
     "components": {
+        "schemas": {
+            "User": {
+                "description": "Platform user. Can be a participant, race organizer, club manager or administrator.",
+                "properties": {
+                    "user_id": {
+                        "description": "Unique user identifier (format: USR followed by digits)",
+                        "type": "string",
+                        "example": "USR001"
+                    },
+                    "user_email": {
+                        "description": "User email address (unique in the system, used for login)",
+                        "type": "string",
+                        "format": "email",
+                        "example": "jean.dupont@example.com"
+                    },
+                    "user_firstname": {
+                        "description": "User first name",
+                        "type": "string",
+                        "example": "Jean"
+                    },
+                    "user_name": {
+                        "description": "User last name (generally in uppercase)",
+                        "type": "string",
+                        "example": "DUPONT"
+                    },
+                    "user_birth_date": {
+                        "description": "User date of birth (format: YYYY-MM-DD). Used to calculate age and determine race eligibility",
+                        "type": "string",
+                        "format": "date",
+                        "example": "1990-05-15",
+                        "nullable": true
+                    },
+                    "user_phone": {
+                        "description": "User phone number (French format)",
+                        "type": "string",
+                        "example": "0612345678",
+                        "nullable": true
+                    },
+                    "user_address": {
+                        "description": "User complete postal address (street number and name)",
+                        "type": "string",
+                        "example": "123 Rue de la Paix",
+                        "nullable": true
+                    },
+                    "user_city": {
+                        "description": "User city of residence",
+                        "type": "string",
+                        "example": "Paris",
+                        "nullable": true
+                    },
+                    "user_postal_code": {
+                        "description": "User postal code",
+                        "type": "string",
+                        "example": "75001",
+                        "nullable": true
+                    },
+                    "user_country": {
+                        "description": "User country of residence",
+                        "type": "string",
+                        "example": "France",
+                        "nullable": true
+                    },
+                    "user_medical_doc_path": {
+                        "description": "Relative path to user medical certificate (required to participate in competitions)",
+                        "type": "string",
+                        "example": "medical_docs/USR001_certificate.pdf",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "description": "User account creation date and time (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "updated_at": {
+                        "description": "Last account modification date and time (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    }
+                },
+                "type": "object"
+            },
+            "Club": {
+                "description": "Orienteering club. Organization that groups licensed members and can organize raid events. Each club is managed by a club manager.",
+                "properties": {
+                    "club_id": {
+                        "description": "Unique club identifier (auto-incremented)",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "description": "Identifier of the club manager. This user has management rights over the club and can organize raid events",
+                        "type": "string",
+                        "example": "USR001"
+                    },
+                    "club_name": {
+                        "description": "Official club name (maximum 255 characters)",
+                        "type": "string",
+                        "example": "Club Orientation Paris"
+                    },
+                    "club_address": {
+                        "description": "Address of the club headquarters or office location",
+                        "type": "string",
+                        "example": "10 Avenue des Sports",
+                        "nullable": true
+                    },
+                    "club_postal_code": {
+                        "description": "Club postal code",
+                        "type": "string",
+                        "example": "75015",
+                        "nullable": true
+                    },
+                    "club_contact_info": {
+                        "description": "Club contact email for information requests or membership applications",
+                        "type": "string",
+                        "example": "contact@club-paris.fr",
+                        "nullable": true
+                    },
+                    "club_website": {
+                        "description": "Official club website (complete URL with protocol)",
+                        "type": "string",
+                        "example": "https://www.club-paris.fr",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "description": "Date and time when the club was created in the system",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "updated_at": {
+                        "description": "Date and time of the last modification to club information",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    }
+                },
+                "type": "object"
+            },
+            "Raid": {
+                "description": "Orienteering raid/event. A raid is a sports event organized by a club that groups multiple races. Participants register for the individual races that make up the raid.",
+                "properties": {
+                    "raid_id": {
+                        "description": "Unique raid identifier (auto-incremented)",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "description": "Identifier of the raid manager/main organizer. This person coordinates the event and manages registrations",
+                        "type": "string",
+                        "example": "USR001"
+                    },
+                    "club_id": {
+                        "description": "Identifier of the organizing club. The club is responsible for logistics and raid organization",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "raid_name": {
+                        "description": "Event name (maximum 32 characters). Must be attractive and clearly identify the edition",
+                        "type": "string",
+                        "example": "Raid des Montagnes 2024"
+                    },
+                    "raid_start_insc": {
+                        "description": "Date and time when registration opens. Participants can start registering for races from this date",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-02-01T00:00:00Z"
+                    },
+                    "raid_end_insc": {
+                        "description": "Date and time when registration closes. No new registrations are accepted after this date. Must be before the raid start date",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-03-15T23:59:59Z"
+                    },
+                    "raid_start": {
+                        "description": "Date and time of raid start (first race). Marks the effective beginning of the event",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-04-01T08:00:00Z"
+                    },
+                    "raid_end": {
+                        "description": "Date and time of raid end (last race completed). Marks the official end of the event",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-04-01T18:00:00Z"
+                    },
+                    "raid_address": {
+                        "description": "Location where the raid takes place (city, site, park, etc.). Helps participants locate the event",
+                        "type": "string",
+                        "example": "Parc National des Écrins",
+                        "nullable": true
+                    },
+                    "raid_image": {
+                        "description": "Relative path to the raid promotional image. Displayed on the event presentation page",
+                        "type": "string",
+                        "example": "raid_images/raid_1.jpg",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "description": "Date and time when the raid was created in the system",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "updated_at": {
+                        "description": "Date and time of the last modification to raid information",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "club": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Club"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Detailed information about the organizing club (relationship loaded with with())"
+                    },
+                    "organizer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Detailed information about the raid main organizer (relationship loaded with with())"
+                    },
+                    "races": {
+                        "description": "List of races that make up this raid. A raid can contain multiple races at different levels (beginner, expert, etc.)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Race"
+                        },
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "Race": {
+                "description": "Individual race that is part of a raid. A race represents a specific event with its own rules, schedules, prices, and participation constraints.",
+                "properties": {
+                    "race_id": {
+                        "description": "Unique race identifier (auto-incremented)",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "raid_id": {
+                        "description": "Identifier of the parent raid to which this race belongs. A race is always attached to a raid",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "race_id_vik_allocate": {
+                        "description": "Race type determining participation rules: 1 = Competition (federal license required for all participants), 2 = Recreational/Hiking (open to all). This parameter influences validation checks during registration",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "description": "Identifier of the organizer responsible for this specific race. May differ from the main raid organizer. Manages race registrations and logistics",
+                        "type": "string",
+                        "example": "USR001",
+                        "nullable": true
+                    },
+                    "race_name": {
+                        "description": "Race name (maximum 32 characters). Must clearly identify the level or category (Expert, Beginner, Family, etc.)",
+                        "type": "string",
+                        "example": "Course Expert"
+                    },
+                    "race_start": {
+                        "description": "Race start date and time (ISO 8601 format). Corresponds to when teams can start. Must be between raid_start and raid_end",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-04-01T09:00:00Z"
+                    },
+                    "race_end": {
+                        "description": "Race end date and time. Deadline by which teams must cross the finish line. Teams arriving after this time may be penalized or disqualified",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-04-01T12:00:00Z"
+                    },
+                    "race_min_participant": {
+                        "description": "Minimum number of participants per team for this race. Used to validate that a team can register (e.g., solo race = 1, duo race = 2)",
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "race_max_participant": {
+                        "description": "Maximum total number of participants allowed for this race (all teams combined). Allows limiting registrations for safety or course capacity reasons",
+                        "type": "integer",
+                        "example": 50,
+                        "nullable": true
+                    },
+                    "race_difficulty": {
+                        "description": "Technical and physical difficulty level of the race. Possible values: \"Easy\" (suitable for beginners), \"Medium\" (intermediate level), \"Hard\" (expert level required). Helps participants choose a race suitable for their level",
+                        "type": "string",
+                        "enum": [
+                            "Facile",
+                            "Moyen",
+                            "Difficile"
+                        ],
+                        "example": "Difficile",
+                        "nullable": true
+                    },
+                    "race_licprice": {
+                        "description": "Registration price for participants licensed with an orienteering federation (in euros). Usually lower than non-licensed prices. If null, uses race_price_adult or race_price_minor based on age",
+                        "type": "number",
+                        "format": "float",
+                        "example": 25.5,
+                        "nullable": true
+                    },
+                    "race_address": {
+                        "description": "Race start point address or precise location. May differ from the raid main address if multiple races start from different locations",
+                        "type": "string",
+                        "example": "Départ: Parking du Col",
+                        "nullable": true
+                    },
+                    "race_puce": {
+                        "description": "Indicates if an electronic timing chip is mandatory (0 = Not mandatory, 1 = Mandatory). If race_puce = 1, only licensed participants can participate as they have a chip. Used for races with electronic timing",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "race_min_age": {
+                        "description": "Minimum age required to participate in this race (in completed years on race day). Calculated from participant birth date (user_birth_date). Restricts dangerous races to sufficiently aged participants",
+                        "type": "integer",
+                        "example": 16,
+                        "nullable": true
+                    },
+                    "race_limit_age": {
+                        "description": "Maximum age allowed to participate in this race (in years). Beyond this age, registration is refused. Used for races with significant physical constraints",
+                        "type": "integer",
+                        "example": 70,
+                        "nullable": true
+                    },
+                    "race_major_age": {
+                        "description": "Age from which a participant is considered an adult for pricing purposes in this race. Determines whether race_price_adult or race_price_minor applies. Can vary by race (some consider 16 as adult, others 18)",
+                        "type": "integer",
+                        "example": 18
+                    },
+                    "race_min_team": {
+                        "description": "Minimum number of participants required per team for registration to be valid. Usually identical to race_min_participant. Used when validating team composition",
+                        "type": "integer",
+                        "example": 2,
+                        "nullable": true
+                    },
+                    "race_max_team": {
+                        "description": "Maximum number of teams allowed to register for this race. Limits total team count for organization or safety reasons. Once reached, new registrations are refused",
+                        "type": "integer",
+                        "example": 10,
+                        "nullable": true
+                    },
+                    "race_max_participant_team": {
+                        "description": "Maximum participants allowed in a single team for this race. Allows defining solo races (1), duo races (2), team races (3-5+). Teams exceeding this limit cannot register",
+                        "type": "integer",
+                        "example": 5,
+                        "nullable": true
+                    },
+                    "race_meal_price": {
+                        "description": "Optional meal price offered to participants after the race (in euros). If null, no meal is offered. If set, participants can add this option during registration. Payment occurs on race day with the team captain",
+                        "type": "number",
+                        "format": "float",
+                        "example": 15,
+                        "nullable": true
+                    },
+                    "race_type": {
+                        "description": "Race format indicating participation mode (Solo, Duo, Team, Relay, etc.). Helps quickly identify the event nature in race lists",
+                        "type": "string",
+                        "example": "Solo",
+                        "nullable": true
+                    },
+                    "race_price_minor": {
+                        "description": "Registration price for minor participants (age < race_major_age) without license (in euros). Usually reduced compared to adult rate. If participant is licensed, race_licprice applies",
+                        "type": "number",
+                        "format": "float",
+                        "example": 10,
+                        "nullable": true
+                    },
+                    "race_price_adult": {
+                        "description": "Registration price for adult participants (age >= race_major_age) without license (in euros). Standard rate for participants without federal license. Licensed participants pay race_licprice if defined",
+                        "type": "number",
+                        "format": "float",
+                        "example": 20,
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "description": "Date and time when the race was created in the system (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "updated_at": {
+                        "description": "Date and time of the last modification to race information (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "raid": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Raid"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Detailed information about the parent raid to which this race belongs (relationship loaded with with()). Contains general event information"
+                    },
+                    "raceType": {
+                        "description": "Race type details (Competition or Recreational/Hiking). This relationship provides the text label corresponding to race_id_vik_allocate",
+                        "properties": {
+                            "race_id": {
+                                "description": "Type identifier (1=Competition, 2=Recreational/Hiking)",
+                                "type": "integer",
+                                "example": 1
+                            },
+                            "race_label": {
+                                "description": "Human-readable label of race type",
+                                "type": "string",
+                                "example": "Compétition"
+                            }
+                        },
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "teams": {
+                        "description": "List of teams registered for this race (relationship loaded with with()). Shows all participating teams and their status",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Team"
+                        },
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "Team": {
+                "description": "Team registered for a race. A team groups one or more participants (according to race rules) and participates in a specific race. The team captain manages registrations and payments.",
+                "properties": {
+                    "team_id": {
+                        "description": "Unique team identifier (auto-incremented)",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "race_id": {
+                        "description": "Identifier of the race for which the team is registered. A team participates in one race per registration",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "description": "Identifier of the team captain. The captain is responsible for registration, team composition, and payment on race day. Receives official communications",
+                        "type": "string",
+                        "example": "USR001"
+                    },
+                    "team_name": {
+                        "description": "Team name chosen by the captain (maximum 32 characters). Must be unique for the race. Displayed on the bib and in results",
+                        "type": "string",
+                        "example": "Les Aventuriers"
+                    },
+                    "team_image": {
+                        "description": "Relative path to the team photo or logo. Used for display in team lists and on results pages",
+                        "type": "string",
+                        "example": "team_images/team_1.jpg",
+                        "nullable": true
+                    },
+                    "team_bib_number": {
+                        "description": "Bib number assigned to the team by the organization. Assigned on race day during bib distribution. Alphanumeric format (e.g., A123, B45, etc.)",
+                        "type": "string",
+                        "example": "A123",
+                        "nullable": true
+                    },
+                    "team_has_paid": {
+                        "description": "Team payment status: 0 = Not paid (default at registration), 1 = Paid (after payment on race day). Payment is made in person by the team captain to the organization. Necessary condition to receive the bib",
+                        "type": "integer",
+                        "example": 0,
+                        "nullable": true
+                    },
+                    "team_total_time": {
+                        "description": "Total time achieved by the team to complete the race (in seconds). Calculated between start and finish. Null until race is completed. Used for time-based ranking",
+                        "type": "integer",
+                        "example": 7200,
+                        "nullable": true
+                    },
+                    "team_total_point": {
+                        "description": "Total points scored by the team during the race. For point-based races (orienteering, multi-activity raids), corresponds to sum of points from found checkpoints. Null for simple timed races. Used for points-based ranking",
+                        "type": "integer",
+                        "example": 150,
+                        "nullable": true
+                    },
+                    "team_presence_checked": {
+                        "description": "Indicates if team presence was verified on race day: 0 = Not verified, 1 = Presence confirmed. First validation step during team arrival check on race morning",
+                        "type": "integer",
+                        "example": 0
+                    },
+                    "team_documents_verified": {
+                        "description": "Indicates if team required documents were verified: 0 = Not verified, 1 = Verified and compliant. Concerns medical certificates, licenses, ID documents according to race requirements. Second validation step on race day",
+                        "type": "integer",
+                        "example": 0
+                    },
+                    "team_payment_verified": {
+                        "description": "Indicates if team payment was verified by the organization: 0 = Not verified, 1 = Payment received and verified. Corresponds to confirmation of payment made by the captain. Third validation step before bib distribution",
+                        "type": "integer",
+                        "example": 0
+                    },
+                    "team_bib_distributed": {
+                        "description": "Indicates if the bib was distributed to the team: 0 = Not distributed, 1 = Bib issued. Final validation step on race day. Team can start once bib is received. Bib number (team_bib_number) must be set",
+                        "type": "integer",
+                        "example": 0
+                    },
+                    "created_at": {
+                        "description": "Date and time when the team registered for the race (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "updated_at": {
+                        "description": "Date and time of the last modification to team information (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "race": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/Race"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Detailed information about the race for which the team is registered (relationship loaded with with()). Contains race rules, schedules, and prices"
+                    },
+                    "captain": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Detailed information about the team captain (relationship loaded with with()). The captain is the user who created the team and manages it"
+                    },
+                    "participants": {
+                        "description": "Complete list of team members including the captain (relationship loaded with with()). Number of participants must respect race constraints (race_min_participant, race_max_participant_team)",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/User"
+                        },
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "Member": {
+                "description": "Club member. Represents a user affiliation to a club with their federal license. Members benefit from preferential rates and can participate in competitions.",
+                "properties": {
+                    "club_id": {
+                        "description": "Identifier of the club to which the member is affiliated. A user can be a member of multiple clubs",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "description": "Identifier of the user who is a club member. References the user who has this club affiliation",
+                        "type": "string",
+                        "example": "USR001"
+                    },
+                    "memb_license_number": {
+                        "description": "Federal license number of the member (issued by the orienteering federation). This unique number identifies the member at national level and gives access to licensed rates (race_licprice) and races requiring electronic chips (race_puce=1)",
+                        "type": "integer",
+                        "example": 123456,
+                        "nullable": true
+                    },
+                    "validated_status": {
+                        "description": "Validation status of club affiliation: 0 = Pending validation by club manager, 1 = Validated and active. When a user requests to join a club, their status is initially 0. The club manager must validate it (set to 1) for the affiliation to be effective and member to enjoy benefits",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "created_at": {
+                        "description": "Date and time of club membership request or affiliation creation (ISO 8601 format)",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "updated_at": {
+                        "description": "Date and time of the last modification to the affiliation (validation, license number update, etc.) - ISO 8601 format",
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2024-01-15T10:30:00Z"
+                    },
+                    "user": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Detailed information about the club member user (relationship loaded with with()). Contains member personal data"
+                    }
+                },
+                "type": "object"
+            },
+            "PaginatedResponse": {
+                "description": "Standard Laravel paginated response wrapper. Used for all endpoints returning paginated lists of elements. Allows browsing results page by page to improve performance and user experience.",
+                "properties": {
+                    "data": {
+                        "description": "Array containing the elements of the current page. The type of objects depends on the called endpoint (User, Race, Team, etc.). Contains between 0 and per_page elements",
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    "current_page": {
+                        "description": "Number of the currently displayed page (starts at 1). Used to know which page of results is returned",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "per_page": {
+                        "description": "Maximum number of elements per page. Set by the server (usually 15 by default in Laravel). Determines the size of each results page",
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "total": {
+                        "description": "Total number of elements in the complete collection (all pages combined). Allows calculating the total number of pages and displaying information like \"45 results found\"",
+                        "type": "integer",
+                        "example": 45
+                    },
+                    "last_page": {
+                        "description": "Number of the last available page. Automatically calculated from total and per_page (ceil(total / per_page)). Used to disable \"Next page\" button when current_page = last_page",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "from": {
+                        "description": "Position of the first element of the current page in the complete collection. For example, on page 2 with 15 elements per page, from = 16. Null if page is empty",
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "to": {
+                        "description": "Position of the last element of the current page in the complete collection. For example, on page 2 with 15 elements per page, to = 30. Allows displaying \"Showing 16 to 30 of 45 results\". Null if page is empty",
+                        "type": "integer",
+                        "example": 15
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationError": {
+                "description": "Validation error response returned by Laravel when submitted data does not comply with validation rules (Form Requests). HTTP code 422 (Unprocessable Entity). Allows the client to know precisely which fields are invalid and why.",
+                "properties": {
+                    "message": {
+                        "description": "General error message indicating validation failed. Standard Laravel text: \"The given data was invalid.\" or equivalent translation. General information message for the user",
+                        "type": "string",
+                        "example": "The given data was invalid."
+                    },
+                    "errors": {
+                        "description": "Object containing detailed validation errors, organized by field name. Each key is the name of an invalid field, and each value is an array of error messages for that field. Allows displaying errors below relevant form fields. May contain multiple errors per field if multiple rules are violated",
+                        "type": "object",
+                        "example": {
+                            "field_name": [
+                                "Error message 1",
+                                "Error message 2"
+                            ]
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "ErrorResponse": {
+                "description": "Generic error response returned by the API for errors other than validation errors. Used for business logic errors, missing resources (404), authorization errors (403), server errors (500), etc. The HTTP code always accompanies this response to indicate the error type.",
+                "properties": {
+                    "message": {
+                        "description": "Main error message intended to be displayed to the user. Describes the error in an understandable way (e.g., \"Race not found\", \"Access denied\", \"Registration is closed\", etc.). Short and explicit message",
+                        "type": "string",
+                        "example": "An error occurred"
+                    },
+                    "error": {
+                        "description": "Optional detailed technical error message. May contain additional debugging information (stack traces, technical details, etc.). Generally displayed only in development mode. Null in production for security reasons",
+                        "type": "string",
+                        "example": "Detailed error message",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            }
+        },
         "securitySchemes": {
             "sanctum": {
                 "type": "http",
@@ -2261,13 +2935,10 @@
             "description": "Raids"
         },
         {
-<<<<<<< HEAD
             "name": "Users",
             "description": "Users"
         },
         {
-=======
->>>>>>> origin/stable
             "name": "Teams",
             "description": "Teams"
         }
