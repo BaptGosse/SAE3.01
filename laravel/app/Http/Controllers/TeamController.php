@@ -110,6 +110,26 @@ class TeamController extends Controller
                 ->withInput();
         }
 
+        // Vérifier l'âge minimum requis pour la course
+        $membersTooYoung = [];
+        foreach ($participants as $userId) {
+            $user = User::find($userId);
+            if ($user && $user->user_birth_date) {
+                $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+                $age = floor($birthDate->diffInYears($race->race_start));
+
+                if ($age < $race->race_min_age) {
+                    $membersTooYoung[] = "{$user->user_firstname} {$user->user_name} ({$age} ans à la date de la course, minimum requis : {$race->race_min_age} ans)";
+                }
+            }
+        }
+
+        if (! empty($membersTooYoung)) {
+            return redirect()->back()
+                ->with('error', 'Impossible de créer l\'équipe. Les membres suivants ne respectent pas l\'âge minimum requis pour cette course : '.implode(', ', $membersTooYoung))
+                ->withInput();
+        }
+
         // Note: La vérification des règles d'âge avec liaison majeur-mineur
         // se fera après la création de l'équipe, depuis la page de détails de l'équipe
 
@@ -281,7 +301,7 @@ class TeamController extends Controller
                     ->orWhere('user_name', 'LIKE', "%{$query}%")
                     ->orWhere('user_email', 'LIKE', "%{$query}%");
             })
-            ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path')
+            ->select('user_id', 'user_firstname', 'user_name', 'user_email', 'user_medical_doc_path', 'user_birth_date')
             ->limit(10)
             ->get()
             ->map(function ($user) use ($race, $raceId, $requiresLicense) {
@@ -296,8 +316,19 @@ class TeamController extends Controller
                     $isAlreadyParticipant = $user->isParticipantInRace($raceId);
                 }
 
+                // Vérifier l'âge minimum si une course est fournie
+                if ($race && $user->user_birth_date) {
+                    $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+                    $age = floor($birthDate->diffInYears($race->race_start));
+
+                    if ($age < $race->race_min_age) {
+                        $notEligible = true;
+                        $notEligibleReason = "Âge minimum requis : {$race->race_min_age} ans (âge à la date de la course : {$age} ans)";
+                    }
+                }
+
                 // Vérifier si l'utilisateur n'est pas licencié alors que la course nécessite une licence
-                if ($requiresLicense && ! $user->hasLicence()) {
+                if (! $notEligible && $requiresLicense && ! $user->hasLicence()) {
                     $notEligible = true;
                     $notEligibleReason = $race->race_puce == 1 ? 'Puce obligatoire - licence requise' : 'Compétition - licence requise';
                 }
@@ -603,6 +634,16 @@ class TeamController extends Controller
                 ->join(', ');
 
             return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name} à l'équipe. Ce membre a des conflits d'horaires avec cette course : {$conflictingRaceNames}");
+        }
+
+        // Vérifier l'âge minimum requis pour la course
+        if ($user->user_birth_date) {
+            $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+            $age = floor($birthDate->diffInYears($team->race->race_start));
+
+            if ($age < $team->race->race_min_age) {
+                return redirect()->back()->with('error', "Impossible d'ajouter {$user->user_firstname} {$user->user_name} à l'équipe. Ce membre ne respecte pas l'âge minimum requis pour cette course ({$age} ans à la date de la course, minimum requis : {$team->race->race_min_age} ans).");
+            }
         }
 
         // Vérifier la limite de participants
@@ -920,6 +961,26 @@ class TeamController extends Controller
             ], 422);
         }
 
+        // Vérifier l'âge minimum requis pour la course
+        $membersTooYoung = [];
+        foreach ($participants as $userId) {
+            $user = User::find($userId);
+            if ($user && $user->user_birth_date) {
+                $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+                $age = floor($birthDate->diffInYears($race->race_start));
+
+                if ($age < $race->race_min_age) {
+                    $membersTooYoung[] = "{$user->user_firstname} {$user->user_name} (age at race date: {$age} years, minimum required: {$race->race_min_age} years)";
+                }
+            }
+        }
+
+        if (! empty($membersTooYoung)) {
+            return response()->json([
+                'message' => 'The following members do not meet the minimum age requirement for this race: '.implode(', ', $membersTooYoung),
+            ], 422);
+        }
+
         // Note: La vérification des règles d'âge avec liaison majeur-mineur
         // se fera après la création de l'équipe
 
@@ -1080,6 +1141,18 @@ class TeamController extends Controller
             return response()->json([
                 'message' => "User has schedule conflicts with: {$conflictingRaceNames}",
             ], 422);
+        }
+
+        // Vérifier l'âge minimum requis pour la course
+        if ($user->user_birth_date) {
+            $birthDate = \Carbon\Carbon::parse($user->user_birth_date);
+            $age = floor($birthDate->diffInYears($team->race->race_start));
+
+            if ($age < $team->race->race_min_age) {
+                return response()->json([
+                    'message' => "Cannot add this user. They do not meet the minimum age requirement for this race (age at race date: {$age} years, minimum required: {$team->race->race_min_age} years).",
+                ], 422);
+            }
         }
 
         // Vérifier la limite de participants
