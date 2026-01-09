@@ -103,6 +103,7 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(Club::class, 'vik_member', 'user_id', 'club_id')
             ->withPivot('memb_license_number')
+            ->withPivot('validated_status')
             ->withTimestamps();
     }
 
