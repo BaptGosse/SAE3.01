@@ -160,6 +160,11 @@
                     </div>
 
                     <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Numéro de Licence *</label>
+                        <input type="number" name="license_number" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" placeholder="ex: 123456" required>
+                        <p class="text-xs text-gray-500 mt-1 ml-1">Numéro de licence du responsable du club</p>
+                    </div>
+                    <div>
                         <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Nom du club *</label>
                         <input type="text" name="club_name" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" placeholder="ex: Vik'azim" required>
                     </div>
