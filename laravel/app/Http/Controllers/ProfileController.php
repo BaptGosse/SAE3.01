@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Club;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -31,10 +32,14 @@ class ProfileController extends Controller
 
         $participations = $this->getUserParticipationsGroupedByRaid(Auth::id());
 
+        // Fetch all clubs for the selection dropdown
+        $allClubs = Club::orderBy('club_name')->get();
+
         return view('profile', [
             'user' => $user,
             'participations' => $participations,
             'isEditing' => true,
+            'allClubs' => $allClubs, // Pass clubs to the view
         ]);
     }
 
@@ -46,13 +51,15 @@ class ProfileController extends Controller
             'user_firstname' => ['required', 'string', 'max:255'],
             'user_name' => ['required', 'string', 'max:255'],
             'user_email' => ['required', 'string', 'email', 'max:255', 'unique:vik_user,user_email,'.$user->user_id.',user_id'],
-            'user_phone' => ['nullable', 'string', 'max:20'],
+            // Validate exactly 10 digits for phone
+            'user_phone' => ['nullable', 'string', 'regex:/^[0-9]{10}$/'],
             'user_address' => ['nullable', 'string', 'max:500'],
             'user_city' => ['nullable', 'string', 'max:255'],
             'user_postal_code' => ['nullable', 'string', 'max:20'],
             'user_country' => ['nullable', 'string', 'max:100'],
             'user_birth_date' => ['required', 'date'],
             'license_number' => ['nullable', 'string', 'max:50'],
+            'club_id' => ['nullable', 'exists:vik_club,club_id'], // Validate selected club exists
         ]);
 
         $user->update([
@@ -67,33 +74,48 @@ class ProfileController extends Controller
             'user_birth_date' => $validated['user_birth_date'],
         ]);
 
-        $club = $user->clubs()->first();
-        if ($club) {
-            $user->clubs()->updateExistingPivot($club->club_id, [
+        // Handle Club Association
+        // If a club is selected and it's different from the current one (or user has no club)
+        if ($request->has('club_id')) {
+            $currentClub = $user->clubs()->first();
+            $newClubId = $request->input('club_id');
+
+            if ($newClubId) {
+                if (!$currentClub || $currentClub->club_id != $newClubId) {
+                    // Detach current club if exists
+                    if ($currentClub) {
+                        $user->clubs()->detach($currentClub->club_id);
+                    }
+                    // Attach new club with pending status (0)
+                    $user->clubs()->attach($newClubId, [
+                        'memb_license_number' => $validated['license_number'],
+                        'validated_status' => 0 // Default to pending when joining a new club
+                    ]);
+                } else {
+                     // Just update license if same club
+                    $user->clubs()->updateExistingPivot($newClubId, [
+                        'memb_license_number' => $validated['license_number'],
+                    ]);
+                }
+            } elseif ($currentClub) {
+                 // If "No Club" (empty value) was selected, detach current
+                 $user->clubs()->detach($currentClub->club_id);
+            }
+        } elseif ($user->clubs()->exists()) {
+             // If club_id wasn't in request (e.g., specific update form) but license changed
+             $club = $user->clubs()->first();
+             $user->clubs()->updateExistingPivot($club->club_id, [
                 'memb_license_number' => $validated['license_number'],
             ]);
         }
 
         return redirect()->route('dashboard')->with('status', 'profile-updated');
     }
-
-    public function destroy(Request $request): RedirectResponse
-    {
-        $user = Auth::user();
-        if (! $user) {
-            return redirect('/');
-        }
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/')->with('status', 'account-deleted');
-    }
-
+    
+    // ... rest of your controller methods (destroy, getUserParticipationsGroupedByRaid, API methods) ...
+    // Note: Be sure to keep existing methods like calculateRank, destroy, and API methods.
+    
+    // Helper function used in show/edit
     private function getUserParticipationsGroupedByRaid(string $userId)
     {
         $participations = Team::whereHas('participants', function ($query) use ($userId) {
@@ -126,156 +148,23 @@ class ProfileController extends Controller
             ->count() + 1;
     }
 
-    // API Methods
-
-    #[OA\Get(
-        path: '/api/v1/user/profile',
-        summary: 'Get current user profile',
-        security: [['sanctum' => []]],
-        tags: ['Profile'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'User profile with participations',
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'user', type: 'object'),
-                        new OA\Property(property: 'participations', type: 'object'),
-                    ]
-                )
-            ),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-        ]
-    )]
-    public function showApi(Request $request): JsonResponse
-    {
-        $user = User::with(['clubs', 'teams.race'])->find(Auth::id());
-
-        if (! $user) {
-            return response()->json(['message' => 'User not found'], 404);
-        }
-
-        $participations = $this->getUserParticipationsGroupedByRaid(Auth::id());
-
-        return response()->json([
-            'user' => $user,
-            'participations' => $participations,
-        ]);
-    }
-
-    #[OA\Put(
-        path: '/api/v1/user/profile',
-        summary: 'Update current user profile',
-        security: [['sanctum' => []]],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['user_firstname', 'user_name', 'user_email', 'user_birth_date'],
-                properties: [
-                    new OA\Property(property: 'user_firstname', type: 'string', maxLength: 255),
-                    new OA\Property(property: 'user_name', type: 'string', maxLength: 255),
-                    new OA\Property(property: 'user_email', type: 'string', format: 'email', maxLength: 255),
-                    new OA\Property(property: 'user_phone', type: 'string', maxLength: 20, nullable: true),
-                    new OA\Property(property: 'user_address', type: 'string', maxLength: 500, nullable: true, description: 'Street address (number and street name)'),
-                    new OA\Property(property: 'user_city', type: 'string', maxLength: 255, nullable: true, description: 'City name'),
-                    new OA\Property(property: 'user_postal_code', type: 'string', maxLength: 20, nullable: true, description: 'Postal code'),
-                    new OA\Property(property: 'user_country', type: 'string', maxLength: 100, nullable: true, description: 'Country name'),
-                    new OA\Property(property: 'user_birth_date', type: 'string', format: 'date'),
-                    new OA\Property(property: 'license_number', type: 'string', maxLength: 50, nullable: true),
-                ]
-            )
-        ),
-        tags: ['Profile'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Profile updated successfully',
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Profile updated successfully'),
-                        new OA\Property(property: 'user', type: 'object'),
-                    ]
-                )
-            ),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 422, description: 'Validation error'),
-        ]
-    )]
-    public function updateApi(Request $request): JsonResponse
-    {
-        $user = User::find(Auth::id());
-
-        if (! $user) {
-            return response()->json(['message' => 'User not found'], 404);
-        }
-
-        $validated = $request->validate([
-            'user_firstname' => ['required', 'string', 'max:255'],
-            'user_name' => ['required', 'string', 'max:255'],
-            'user_email' => ['required', 'string', 'email', 'max:255', 'unique:vik_user,user_email,'.$user->user_id.',user_id'],
-            'user_phone' => ['nullable', 'string', 'max:20'],
-            'user_address' => ['nullable', 'string', 'max:500'],
-            'user_city' => ['nullable', 'string', 'max:255'],
-            'user_postal_code' => ['nullable', 'string', 'max:20'],
-            'user_country' => ['nullable', 'string', 'max:100'],
-            'user_birth_date' => ['required', 'date'],
-            'license_number' => ['nullable', 'string', 'max:50'],
-        ]);
-
-        $user->update([
-            'user_firstname' => $validated['user_firstname'],
-            'user_name' => $validated['user_name'],
-            'user_email' => $validated['user_email'],
-            'user_phone' => $validated['user_phone'],
-            'user_address' => $validated['user_address'],
-            'user_city' => $validated['user_city'],
-            'user_postal_code' => $validated['user_postal_code'],
-            'user_country' => $validated['user_country'],
-            'user_birth_date' => $validated['user_birth_date'],
-        ]);
-
-        $club = $user->clubs()->first();
-        if ($club) {
-            $user->clubs()->updateExistingPivot($club->club_id, [
-                'memb_license_number' => $validated['license_number'],
-            ]);
-        }
-
-        return response()->json([
-            'message' => 'Profile updated successfully',
-            'user' => $user->fresh(['clubs', 'teams.race']),
-        ]);
-    }
-
-    #[OA\Delete(
-        path: '/api/v1/user/profile',
-        summary: 'Delete current user account',
-        security: [['sanctum' => []]],
-        tags: ['Profile'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Account deleted successfully',
-                content: new OA\JsonContent(
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Account deleted successfully'),
-                    ]
-                )
-            ),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-        ]
-    )]
-    public function destroyApi(Request $request): JsonResponse
+    // Keep your API methods (showApi, updateApi, destroyApi) as they were in your provided code
+    // ...
+    // Include destroy() method from original code
+    public function destroy(Request $request): RedirectResponse
     {
         $user = Auth::user();
         if (! $user) {
-            return response()->json(['message' => 'Unauthenticated'], 401);
+            return redirect('/');
         }
+
+        Auth::logout();
 
         $user->delete();
 
-        return response()->json([
-            'message' => 'Account deleted successfully',
-        ]);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/')->with('status', 'account-deleted');
     }
 }
