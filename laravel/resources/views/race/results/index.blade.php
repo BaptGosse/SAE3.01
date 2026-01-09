@@ -35,7 +35,10 @@
             </div>
         @endif
 
+<<<<<<< HEAD
+=======
         <!-- Section Import CSV -->
+>>>>>>> origin/stable
         <div class="bg-white rounded-2xl shadow-lg p-6 mb-8 border-2 border-[#4a342e]">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="flex-1">
@@ -162,7 +165,10 @@
     </div>
 </div>
 
+<<<<<<< HEAD
+=======
 <!-- Modal Edit Manual -->
+>>>>>>> origin/stable
 <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -202,7 +208,10 @@
     </div>
 </div>
 
+<<<<<<< HEAD
+=======
 <!-- Modal Import CSV -->
+>>>>>>> origin/stable
 <div id="importModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-8 shadow-2xl transform transition-all">
         <div class="flex justify-between items-center mb-6">
@@ -219,6 +228,17 @@
             <div class="flex items-start">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600 mr-3 mt-0.5 flex-shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
                 <div class="text-sm">
+<<<<<<< HEAD
+                    <p class="font-bold text-blue-900 mb-1">Formats CSV acceptés :</p>
+                    <ul class="list-disc list-inside text-blue-800 space-y-1">
+                        <li><strong>Format simple :</strong> dossard;equipe;temps;points</li>
+                        <li><strong>Format complet :</strong> CLT;PUCE;EQUIPE;CATÉGORIE;TEMPS;PTS</li>
+                        <li>Séparateur : <strong>point-virgule (;)</strong></li>
+                        <li>Format temps : secondes (3600) ou HH:MM:SS (01:00:00)</li>
+                        <li>Encodage : UTF-8 avec BOM (pour Excel)</li>
+                    </ul>
+                    <p class="mt-2 text-blue-700 italic">💡 Les colonnes PUCE, EQUIPE et CATÉGORIE sont ignorées lors de l'import</p>
+=======
                     <p class="font-bold text-blue-900 mb-1">Format du fichier CSV :</p>
                     <ul class="list-disc list-inside text-blue-800 space-y-1">
                         <li>Séparateur : <strong>point-virgule (;)</strong></li>
@@ -226,6 +246,7 @@
                         <li>Format temps : secondes (3600) ou HH:MM:SS (01:00:00)</li>
                         <li>Encodage : UTF-8 avec BOM (pour Excel)</li>
                     </ul>
+>>>>>>> origin/stable
                 </div>
             </div>
         </div>
@@ -307,7 +328,10 @@ window.onclick = function(event) {
     if (event.target == importModal) closeImportModal();
 }
 
+<<<<<<< HEAD
+=======
 // Drag and drop functionality
+>>>>>>> origin/stable
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('csvFile');
 

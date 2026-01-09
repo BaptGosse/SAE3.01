@@ -13,9 +13,6 @@ use Illuminate\View\View;
 
 class RaceResultsController extends Controller
 {
-    /**
-     * Afficher la page de gestion des résultats
-     */
     public function index(string $raceId): View
     {
         $race = Race::with([
@@ -26,12 +23,10 @@ class RaceResultsController extends Controller
 
         $this->authorizeRaceOrganizer($race);
 
-        // Trier les équipes par temps (les équipes sans temps à la fin)
         $teams = $race->teams->sortBy(function ($team) {
             return $team->team_total_time ?? PHP_INT_MAX;
         })->values();
 
-        // Calculer les classements
         $rankedTeams = $this->calculateRankings($teams);
 
         return view('race.results.index', [
@@ -40,13 +35,10 @@ class RaceResultsController extends Controller
         ]);
     }
 
-    /**
-     * Mettre à jour les résultats d'une équipe
-     */
     public function update(Request $request, string $teamId): RedirectResponse
     {
         $team = Team::with('race')->findOrFail($teamId);
-        
+
         $this->authorizeRaceOrganizer($team->race);
 
         $validated = $request->validate([
@@ -63,9 +55,6 @@ class RaceResultsController extends Controller
             ->with('success', "Résultats mis à jour pour l'équipe {$team->team_name}");
     }
 
-    /**
-     * Importer les résultats depuis un fichier CSV
-     */
     public function importCsv(Request $request, string $raceId): RedirectResponse
     {
         $race = Race::with('teams')->findOrFail($raceId);
@@ -82,51 +71,37 @@ class RaceResultsController extends Controller
         try {
             $file = $request->file('csv_file');
             $path = $file->getRealPath();
-            
+
             Log::info("Starting CSV import for race {$raceId}");
-            
-            // Lire le fichier CSV
+
             $content = file_get_contents($path);
-            
-            // Détecter et supprimer le BOM UTF-8 si présent
             $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
-            
-            // Convertir en tableau de lignes
+
             $lines = explode("\n", $content);
             $lines = array_map('trim', $lines);
-            $lines = array_filter($lines); // Supprimer les lignes vides
-            
-            // Parser chaque ligne
+            $lines = array_filter($lines);
+
             $csvData = array_map(function($line) {
                 return str_getcsv($line, ';');
             }, $lines);
 
             Log::info("CSV lines read: " . count($csvData));
 
-            // Vérifier que le fichier n'est pas vide
             if (count($csvData) < 2) {
                 return redirect()->back()
                     ->with('error', 'Le fichier CSV est vide ou ne contient pas de données.');
             }
 
-            // Extraire et nettoyer les en-têtes
             $headers = array_map('trim', array_map('strtolower', $csvData[0]));
-            
-            Log::info('CSV Headers detected:', $headers);
-            
-            // Vérifier les colonnes requises
-            $requiredColumns = ['dossard', 'temps', 'points'];
-            $missingColumns = array_diff($requiredColumns, $headers);
-            
-            if (!empty($missingColumns)) {
-                return redirect()->back()
-                    ->with('error', 'Colonnes manquantes dans le CSV : ' . implode(', ', $missingColumns));
-            }
 
-            // Trouver les indices des colonnes
-            $bibIndex = array_search('dossard', $headers);
-            $timeIndex = array_search('temps', $headers);
-            $pointsIndex = array_search('points', $headers);
+            Log::info('CSV Headers detected:', $headers);
+
+            $columnMapping = $this->detectColumnMapping($headers);
+
+            if (!$columnMapping) {
+                return redirect()->back()
+                    ->with('error', 'Format CSV non reconnu. Colonnes attendues : dossard/clt, temps, points');
+            }
 
             DB::beginTransaction();
 
@@ -134,19 +109,17 @@ class RaceResultsController extends Controller
             $notFoundBibs = [];
             $errors = [];
 
-            // Parcourir les données (ignorer la ligne d'en-tête)
             for ($i = 1; $i < count($csvData); $i++) {
                 $row = $csvData[$i];
-                
-                // Ignorer les lignes vides
+
                 if (empty(array_filter($row))) {
                     continue;
                 }
 
                 try {
-                    $bibNumber = trim($row[$bibIndex] ?? '');
-                    $time = trim($row[$timeIndex] ?? '');
-                    $points = trim($row[$pointsIndex] ?? '');
+                    $bibNumber = isset($columnMapping['bib']) ? trim($row[$columnMapping['bib']] ?? '') : '';
+                    $time = isset($columnMapping['time']) ? trim($row[$columnMapping['time']] ?? '') : '';
+                    $points = isset($columnMapping['points']) ? trim($row[$columnMapping['points']] ?? '') : '';
 
                     if (empty($bibNumber)) {
                         continue;
@@ -154,7 +127,6 @@ class RaceResultsController extends Controller
 
                     Log::info("Processing line {$i}: bib={$bibNumber}, time={$time}, points={$points}");
 
-                    // Rechercher l'équipe par numéro de dossard
                     $team = $race->teams->firstWhere('team_bib_number', $bibNumber);
 
                     if (!$team) {
@@ -163,7 +135,6 @@ class RaceResultsController extends Controller
                         continue;
                     }
 
-                    // Convertir le temps (accepte différents formats)
                     $totalSeconds = null;
                     if (!empty($time)) {
                         $totalSeconds = $this->parseTime($time);
@@ -174,13 +145,11 @@ class RaceResultsController extends Controller
                         }
                     }
 
-                    // Convertir les points
                     $totalPoints = null;
                     if (!empty($points) && is_numeric($points)) {
                         $totalPoints = (int)$points;
                     }
 
-                    // Mettre à jour l'équipe
                     $team->team_total_time = $totalSeconds;
                     $team->team_total_point = $totalPoints;
                     $team->save();
@@ -198,13 +167,12 @@ class RaceResultsController extends Controller
 
             Log::info("CSV import completed: {$updatedCount} teams updated");
 
-            // Préparer le message de succès
             $message = "Import terminé : {$updatedCount} équipe(s) mise(s) à jour.";
-            
+
             if (!empty($notFoundBibs)) {
                 $message .= " Dossards non trouvés : " . implode(', ', $notFoundBibs) . ".";
             }
-            
+
             if (!empty($errors)) {
                 $message .= " Erreurs : " . implode(' | ', array_slice($errors, 0, 3));
                 if (count($errors) > 3) {
@@ -223,9 +191,6 @@ class RaceResultsController extends Controller
         }
     }
 
-    /**
-     * Télécharger un template CSV vide
-     */
     public function downloadTemplate(string $raceId): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $race = Race::with('teams')->findOrFail($raceId);
@@ -240,14 +205,11 @@ class RaceResultsController extends Controller
 
         return response()->stream(function () use ($race) {
             $handle = fopen('php://output', 'w');
-            
-            // Ajouter le BOM UTF-8 pour Excel
+
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-            
-            // En-têtes
+
             fputcsv($handle, ['dossard', 'equipe', 'temps', 'points'], ';');
-            
-            // Ajouter les équipes existantes avec dossards
+
             foreach ($race->teams as $team) {
                 if ($team->team_bib_number) {
                     fputcsv($handle, [
@@ -258,39 +220,62 @@ class RaceResultsController extends Controller
                     ], ';');
                 }
             }
-            
+
             fclose($handle);
         }, 200, $headers);
     }
 
-    /**
-     * Convertir une chaîne de temps en secondes
-     * Formats acceptés : "3600", "01:00:00", "1h00m00s", "1:00:00"
-     */
+    private function detectColumnMapping(array $headers): ?array
+    {
+        $mapping = [];
+
+        foreach ($headers as $index => $header) {
+            $normalizedHeader = strtolower(trim($header));
+
+            if (in_array($normalizedHeader, ['dossard', 'clt', 'classement', 'bib'])) {
+                $mapping['bib'] = $index;
+            }
+
+            if (in_array($normalizedHeader, ['temps', 'time', 'durée', 'duree'])) {
+                $mapping['time'] = $index;
+            }
+
+            if (in_array($normalizedHeader, ['points', 'pts', 'point'])) {
+                $mapping['points'] = $index;
+            }
+        }
+
+        if (!isset($mapping['bib']) || !isset($mapping['time']) || !isset($mapping['points'])) {
+            Log::warning('Missing required columns in CSV mapping', [
+                'found' => $mapping,
+                'headers' => $headers
+            ]);
+            return null;
+        }
+
+        return $mapping;
+    }
+
     private function parseTime(string $timeStr): ?int
     {
         $timeStr = trim($timeStr);
-        
+
         if (empty($timeStr)) {
             return null;
         }
 
-        // Si c'est déjà un nombre (secondes)
         if (is_numeric($timeStr)) {
             return (int)$timeStr;
         }
 
-        // Format HH:MM:SS ou H:MM:SS
         if (preg_match('/^(\d+):(\d{2}):(\d{2})$/', $timeStr, $matches)) {
             return ($matches[1] * 3600) + ($matches[2] * 60) + $matches[3];
         }
 
-        // Format XhYYmZZs
         if (preg_match('/^(\d+)h(\d+)m(\d+)s?$/i', $timeStr, $matches)) {
             return ($matches[1] * 3600) + ($matches[2] * 60) + $matches[3];
         }
 
-        // Format MM:SS
         if (preg_match('/^(\d+):(\d{2})$/', $timeStr, $matches)) {
             return ($matches[1] * 60) + $matches[2];
         }
@@ -298,9 +283,6 @@ class RaceResultsController extends Controller
         return null;
     }
 
-    /**
-     * Calculer les classements des équipes
-     */
     private function calculateRankings($teams)
     {
         $rankedTeams = collect();
@@ -319,9 +301,6 @@ class RaceResultsController extends Controller
         return $rankedTeams;
     }
 
-    /**
-     * Vérifier que l'utilisateur est responsable de course
-     */
     private function authorizeRaceOrganizer(Race $race): void
     {
         if (!Auth::user()->isRaceOrganizer() && $race->user_id !== Auth::id()) {

@@ -4,10 +4,10 @@
 
     <div class="relative bg-green-800 text-white overflow-hidden">
         <img src="{{ asset('images/orientation.gif') }}"
-         alt="Animation course d'orientation" 
+         alt="Animation course d'orientation"
          class="absolute inset-0 w-full h-full object-cover">
          <div class="absolute inset-0 bg-black/50"></div>
-        
+
         <div class="relative container mx-auto px-6 py-16 text-center md:text-left z-10">
             @auth
                 <h1 class="text-4xl md:text-5xl font-bold mb-4">
@@ -17,7 +17,7 @@
                     Prêt à relever un nouveau défi ce week-end ?
                 </p>
                 <div class="flex gap-4 justify-center md:justify-start">
-                    
+
                     @if(auth()->user()->isClubManager())
                         <a href="{{ route('raids.index') }}" class="bg-orange-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-orange-700 transition">
                             Mes Raids
@@ -45,7 +45,7 @@
                     </a>
                 </div>
             @endguest
-            
+
             <div class="py-10 border-b border-gray-100">
                 <div class="container mx-auto px-6 text-center max-w-4xl">
                     <h2 class="text-2xl md:text-3xl font-bold text-white-800 mb-3">
@@ -71,9 +71,9 @@
                     <select name="min_age" id="min_age" class="w-full border-gray-300 rounded-md shadow-sm p-2 focus:border-green-500 focus:ring focus:ring-green-200">
                         <option value="">Tous les âges</option>
                         <option value="12" {{ request('min_age') == '12' ? 'selected' : '' }}>12 ans et +</option>
-                        <option value="14" {{ request('min_age') == '14' ? 'selected' : '' }}>14 ans et + (Mineurs)</option>
+                        <option value="14" {{ request('min_age') == '14' ? 'selected' : '' }}>14 ans et +</option>
                         <option value="16" {{ request('min_age') == '16' ? 'selected' : '' }}>16 ans et +</option>
-                        <option value="18" {{ request('min_age') == '18' ? 'selected' : '' }}>18 ans et + (Adultes)</option>
+                        <option value="18" {{ request('min_age') == '18' ? 'selected' : '' }}>18 ans et + </option>
                         <option value="21" {{ request('min_age') == '21' ? 'selected' : '' }}>21 ans et +</option>
                     </select>
                 </div>
@@ -96,8 +96,8 @@
             @foreach($raids as $raid)
                 <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100">
                     <div class="h-40 bg-gray-200 w-full object-cover relative">
-                        <img src="{{ $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/default.jpg') }}" 
-                             alt="{{ $raid->raid_name }}" 
+                        <img src="{{ $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/default.jpg') }}"
+                             alt="{{ $raid->raid_name }}"
                              class="w-full h-full object-cover"
                              onerror="this.src='{{ asset('images/default.jpg') }}'">
                         <span class="absolute top-2 right-2 bg-white px-2 py-1 text-xs font-bold rounded text-green-800">
@@ -107,14 +107,14 @@
                     <div class="p-5">
                         <h3 class="font-bold text-lg text-gray-900 mb-2">{{ $raid->raid_name }}</h3>
                         <p class="text-gray-600 text-sm mb-4">📍 {{ $raid->raid_address ?? 'Lieu à définir' }}</p>
-                        
-                        <a href="{{ route('raid.show', $raid->raid_id) }}" 
+
+                        <a href="{{ route('raid.show', $raid->raid_id) }}"
                         class="block text-center w-full border border-green-600 text-green-600 py-2 rounded hover:bg-green-50 transition">
                             Voir le détail
                         </a>
                         @auth
                             @if(auth()->user()->isAdmin())
-                                <a href="{{ route('raids.stats', $raid->raid_id) }}" 
+                                <a href="{{ route('raids.stats', $raid->raid_id) }}"
                                 class="block mt-2 text-center w-full bg-gray-900 text-white py-2 rounded hover:bg-gray-700 transition flex items-center justify-center gap-2 text-sm font-bold">
                                     📊 Admin Stats
                                 </a>
@@ -127,8 +127,8 @@
 
         @if($raids->hasMorePages())
             <div class="flex justify-center mb-16">
-                <button onclick="loadMore('raids')" id="btn-raids" 
-                        data-page="2" 
+                <button onclick="loadMore('raids')" id="btn-raids"
+                        data-page="2"
                         data-url="{{ route('home') }}"
                         class="border border-green-700 text-green-700 px-6 py-2 rounded-full font-bold hover:bg-green-50 transition">
                     Voir plus de raids

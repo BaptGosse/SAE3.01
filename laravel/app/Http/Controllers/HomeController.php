@@ -70,11 +70,11 @@ class HomeController extends Controller
         // Filtrer par âge minimum
         if ($request->filled('min_age')) {
             $minAge = (int) $request->min_age;
-            $racesQuery->where('race_min_age', '<=', $minAge);
+            $racesQuery->where('race_min_age', '>=', $minAge);
 
             // Filtrer les raids qui ont au moins une course accessible pour cet âge
             $raidsQuery->whereHas('races', function ($query) use ($minAge) {
-                $query->where('race_min_age', '<=', $minAge);
+                $query->where('race_min_age', '>=', $minAge);
             });
         }
 
