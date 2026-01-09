@@ -1,13 +1,24 @@
+{{-- 
+    HEADER COMPONENT
+    Main navigation bar with responsive behavior.
+    Uses Alpine.js (x-data) to manage the mobile menu state (open/closed).
+--}}
 <header class="bg-[#44843c] shadow-md sticky top-0 z-50" x-data="{ mobileMenuOpen: false }">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center py-3">
+            {{-- Logo Section --}}
             <div class="flex items-center flex-shrink-0">
                 <a href="{{ route('home') }}" class="flex items-center">
                     <img src="{{ asset('images/logo.png') }}" alt="Logo" class="h-10 sm:h-12">
                 </a>
             </div>
 
+            {{-- 
+                DESKTOP NAVIGATION 
+                Hidden on mobile (hidden), displayed as flex on large screens (lg:flex).
+            --}}
             <nav class="hidden lg:flex items-center gap-1">
+                {{-- Guest View: Login/Register links --}}
                 @guest
                     <a href="{{ route('login') }}"
                        class="bg-white text-gray-800 px-4 py-2 rounded-md font-medium hover:bg-gray-100 transition">
@@ -19,17 +30,24 @@
                     </a>
                 @endguest
 
+                {{-- Authenticated User View --}}
                 @auth
+                    {{-- Common link for all logged-in users --}}
                     <a href="{{ route('teams.index') }}"
                        class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                         Mes inscriptions
                     </a>
 
+                    {{-- 
+                        ROLE-BASED NAVIGATION LINKS
+                        The following blocks display links specific to the user's role.
+                    --}}
+
+                    {{-- Admin: Full access to system management --}}
                     @if(auth()->user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                             Gestion club
-
                         </a>
                         <a href="{{ route('admin.users-management') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -37,6 +55,7 @@
                         </a>
                     @endif
 
+                    {{-- Club Manager: Access to Raid creation/management --}}
                     @if(auth()->user()->isClubManager())
                         <a href="{{ route('raids.index') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -44,14 +63,15 @@
                         </a>
                     @endif
 
+                    {{-- Raid Organizer: Access to Race organization tools --}}
                     @if(auth()->user()->isRaidOrganizer())
                         <a href="{{ route('raids.organizer') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                             Organiser des courses
-
                         </a>
                     @endif
 
+                    {{-- Race Organizer: Access to specific race management (results, validation) --}}
                     @if(auth()->user()->isRaceOrganizer())
                         <a href="{{ route('my-races.index') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -59,6 +79,7 @@
                         </a>
                     @endif
 
+                    {{-- Club Manager (Additional): Access to club members management --}}
                     @if(auth()->user()->isClubManager())
                         <a href="{{ route('club.members.index') }}"
                            class="text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -66,8 +87,10 @@
                         </a>
                     @endif
 
+                    {{-- Separator --}}
                     <div class="h-6 w-px bg-white/30 mx-2"></div>
 
+                    {{-- User Profile Link with Avatar Fallback --}}
                     <a href="{{ route('dashboard') }}"
                        class="flex items-center gap-2 text-white px-3 py-2 rounded-md font-medium hover:bg-white/10 transition">
                         <span>Mon compte</span>
@@ -79,6 +102,7 @@
                         </div>
                     </a>
 
+                    {{-- Logout Form (POST required for security) --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit"
@@ -89,17 +113,29 @@
                 @endauth
             </nav>
 
+            {{-- 
+                MOBILE MENU BUTTON 
+                Visible only on small screens (lg:hidden).
+                Toggles the 'mobileMenuOpen' state in Alpine.js.
+            --}}
             <button @click="mobileMenuOpen = !mobileMenuOpen"
                     class="lg:hidden text-white p-2 rounded-md hover:bg-white/10 transition">
+                {{-- Hamburger Icon (Closed state) --}}
                 <svg x-show="!mobileMenuOpen" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
+                {{-- X Icon (Open state) --}}
                 <svg x-show="mobileMenuOpen" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
+        {{-- 
+            MOBILE NAVIGATION MENU 
+            Controlled by x-show="mobileMenuOpen".
+            Contains transition classes for smooth animation.
+        --}}
         <nav x-show="mobileMenuOpen"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 -translate-y-1"
@@ -108,6 +144,8 @@
              x-transition:leave-start="opacity-100 translate-y-0"
              x-transition:leave-end="opacity-0 -translate-y-1"
              class="lg:hidden border-t border-white/20 py-3 space-y-1">
+            
+            {{-- Mobile Guest View --}}
             @guest
                 <a href="{{ route('login') }}"
                    class="block text-white px-4 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -119,7 +157,9 @@
                 </a>
             @endguest
 
+            {{-- Mobile Authenticated View --}}
             @auth
+                {{-- User Profile Summary --}}
                 <a href="{{ route('dashboard') }}" class="block px-4 py-3">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-full border-2 border-white overflow-hidden">
@@ -147,6 +187,7 @@
                     </div>
                 </a>
 
+                {{-- Mobile Management Section Header --}}
                 @if(auth()->user()->isAdmin() || auth()->user()->isClubManager() || auth()->user()->isRaidOrganizer() || auth()->user()->isRaceOrganizer())
                     <div class="border-t border-white/20 my-2"></div>
                     <div class="px-4 py-2 text-xs font-semibold text-white/70 uppercase tracking-wider">
@@ -154,6 +195,7 @@
                     </div>
                 @endif
 
+                {{-- Mobile Role-Based Links (Mirrors Desktop logic) --}}
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin.dashboard') }}"
                        class="block text-white px-4 py-2 rounded-md font-medium hover:bg-white/10 transition">
@@ -164,6 +206,7 @@
                             <span>Administration</span>
                         </div>
                     </a>
+                    {{-- Sub-links for Admin --}}
                     <a href="{{ route('admin.dashboard') }}"
                        class="block text-white px-4 py-2 rounded-md font-medium hover:bg-white/10 transition">
                         <div class="flex items-center gap-2 ml-4">
@@ -225,6 +268,7 @@
 
                 <div class="border-t border-white/20 my-2"></div>
 
+                {{-- Mobile Logout --}}
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"

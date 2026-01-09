@@ -3,11 +3,17 @@
 @section('content')
 <div class="container mx-auto px-6 py-8">
     
+    {{-- Page Header --}}
     <div class="mb-8 border-b border-gray-200 pb-4">
         <h1 class="text-3xl font-bold text-[#44843c]">Espace Organisateur</h1>
         <p class="text-gray-600 mt-2">Gérez ici les courses des raids dont vous êtes responsable.</p>
     </div>
 
+    {{-- 
+        Global Empty State
+        Checks if the collection of raids passed from the controller is empty.
+        This happens if the logged-in user is not assigned as an organizer to any raid yet.
+    --}}
     @if($raids->isEmpty())
         <div class="bg-white p-12 rounded-lg shadow-sm text-center border border-gray-200">
             {{-- Icone Lucide: INBOX --}}
@@ -21,13 +27,16 @@
             <p class="text-gray-500 mt-2">Vous n'avez pas encore été désigné comme responsable sur un raid.</p>
         </div>
     @else
+        {{-- Main Grid: Iterates through every Raid the user manages --}}
         <div class="grid grid-cols-1 gap-8">
             @foreach($raids as $raid)
                 <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
                     
-                    {{-- En-tête du Raid --}}
+                    {{-- Raid Header Section --}}
                     <div class="bg-gray-50 p-6 border-b border-gray-100 flex justify-between items-start">
                         <div class="flex items-center gap-4">
+                            {{-- Image Handling: Displays raid image if exists, otherwise a default asset. 
+                                 'onerror' is a JS fallback if the file is missing. --}}
                             <img src="{{ $raid->raid_image ? asset('images/raids/' . $raid->raid_image) : asset('images/default.jpg') }}" 
                                  class="w-16 h-16 rounded-lg object-cover shadow-sm"
                                  onerror="this.src='{{ asset('images/default.jpg') }}'">
@@ -58,12 +67,12 @@
                         </div>
                     </div>
 
-                    {{-- Section Courses --}}
+                    {{-- Races Management Section --}}
                     <div class="p-6">
                         <div class="flex justify-between items-center mb-4">
                             <h3 class="font-bold text-gray-700 uppercase tracking-wide text-sm">Courses configurées</h3>
                             
-                            {{-- BOUTON CRÉER UNE COURSE --}}
+                            {{-- Action Button: Add a new Race to THIS specific Raid (passes raid_id) --}}
                             <a href="{{ route('race.create', ['raid_id' => $raid->raid_id]) }}"
                                class="bg-[#44843c] text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#2d5a27] transition flex items-center gap-2 shadow-sm">
                                 {{-- Icone Lucide: FLAG --}}
@@ -75,6 +84,7 @@
                             </a>
                         </div>
 
+                        {{-- Nested Loop: Iterate through races belonging to the current raid --}}
                         @if($raid->races->count() > 0)
                             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                 @foreach($raid->races as $race)
@@ -95,7 +105,7 @@
                                             </p>
                                         </div>
 
-                                        {{-- Bouton Modifier --}}
+                                        {{-- Edit Action for specific Race --}}
                                         <div class="mt-4 pt-3 border-t border-gray-200 flex justify-end">
                                             <a href="{{ route('race.edit', $race->race_id) }}" 
                                                class="text-blue-600 hover:text-blue-800 text-sm font-bold flex items-center gap-1 transition">
@@ -112,6 +122,7 @@
                                 @endforeach
                             </div>
                         @else
+                            {{-- Empty Races State: Raid exists but has no races configured yet --}}
                             <div class="text-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
                                 <p class="text-gray-400 italic text-sm">Aucune course créée pour ce raid.</p>
                             </div>

@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invitation à rejoindre une équipe</title>
+    
+    {{-- 
+        Email Styling Note:
+        CSS is defined internally within the <style> tag (or inline) because many email clients 
+        (like Gmail or Outlook) strip out external stylesheets (<link rel="stylesheet">).
+    --}}
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -14,7 +20,7 @@
             padding: 20px;
         }
         .header {
-            background-color: #1976D2;
+            background-color: #1976D2; /* Distinct blue color for Invitations */
             color: white;
             padding: 20px;
             text-align: center;
