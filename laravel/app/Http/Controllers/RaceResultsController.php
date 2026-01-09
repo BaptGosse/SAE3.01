@@ -80,9 +80,22 @@ class RaceResultsController extends Controller
             $lines = explode("\n", $content);
             $lines = array_map('trim', $lines);
             $lines = array_filter($lines);
-
-            $csvData = array_map(function($line) {
-                return str_getcsv($line, ';');
+            
+            // Détecter le séparateur (virgule ou point-virgule)
+            $separator = ';';
+            if (!empty($lines[0])) {
+                $semicolonCount = substr_count($lines[0], ';');
+                $commaCount = substr_count($lines[0], ',');
+                
+                if ($commaCount > $semicolonCount) {
+                    $separator = ',';
+                }
+                
+                Log::info("CSV separator detected: '{$separator}' (semicolons: {$semicolonCount}, commas: {$commaCount})");
+            }
+            
+            $csvData = array_map(function($line) use ($separator) {
+                return str_getcsv($line, $separator);
             }, $lines);
 
             Log::info("CSV lines read: " . count($csvData));
@@ -92,21 +105,31 @@ class RaceResultsController extends Controller
                     ->with('error', 'Le fichier CSV est vide ou ne contient pas de données.');
             }
 
-            $headers = array_map('trim', array_map('strtolower', $csvData[0]));
-
-            Log::info('CSV Headers detected:', $headers);
-
+            $headers = array_map('trim', $csvData[0]);
+            
+            Log::info('CSV Headers detected (raw):', $headers);
+            
             $columnMapping = $this->detectColumnMapping($headers);
 
             if (!$columnMapping) {
+                $foundColumns = [];
+                foreach ($headers as $h) {
+                    $foundColumns[] = "'" . $h . "'";
+                }
+                
                 return redirect()->back()
-                    ->with('error', 'Format CSV non reconnu. Colonnes attendues : dossard/clt, temps, points');
+                    ->with('error', 
+                        'Format CSV non reconnu. ' .
+                        'Colonnes trouvées dans votre fichier : ' . implode(', ', $foundColumns) . '. ' .
+                        'Colonnes requises : CLT, TEMPS, PTS. ' .
+                        'Vérifiez que votre CSV utilise bien ces noms de colonnes (en majuscules ou minuscules) et le séparateur point-virgule (;).'
+                    );
             }
 
             DB::beginTransaction();
 
             $updatedCount = 0;
-            $notFoundBibs = [];
+            $notFoundTeams = [];
             $errors = [];
 
             for ($i = 1; $i < count($csvData); $i++) {
@@ -117,21 +140,21 @@ class RaceResultsController extends Controller
                 }
 
                 try {
-                    $bibNumber = isset($columnMapping['bib']) ? trim($row[$columnMapping['bib']] ?? '') : '';
+                    $teamId = isset($columnMapping['clt']) ? trim($row[$columnMapping['clt']] ?? '') : '';
                     $time = isset($columnMapping['time']) ? trim($row[$columnMapping['time']] ?? '') : '';
                     $points = isset($columnMapping['points']) ? trim($row[$columnMapping['points']] ?? '') : '';
 
-                    if (empty($bibNumber)) {
+                    if (empty($teamId)) {
                         continue;
                     }
 
-                    Log::info("Processing line {$i}: bib={$bibNumber}, time={$time}, points={$points}");
+                    Log::info("Processing line {$i}: team_id={$teamId}, time={$time}, points={$points}");
 
-                    $team = $race->teams->firstWhere('team_bib_number', $bibNumber);
+                    $team = $race->teams->firstWhere('team_id', $teamId);
 
                     if (!$team) {
-                        $notFoundBibs[] = $bibNumber;
-                        Log::warning("Bib number not found: {$bibNumber}");
+                        $notFoundTeams[] = $teamId;
+                        Log::warning("Team ID not found: {$teamId}");
                         continue;
                     }
 
@@ -168,9 +191,9 @@ class RaceResultsController extends Controller
             Log::info("CSV import completed: {$updatedCount} teams updated");
 
             $message = "Import terminé : {$updatedCount} équipe(s) mise(s) à jour.";
-
-            if (!empty($notFoundBibs)) {
-                $message .= " Dossards non trouvés : " . implode(', ', $notFoundBibs) . ".";
+            
+            if (!empty($notFoundTeams)) {
+                $message .= " Équipes non trouvées (ID) : " . implode(', ', $notFoundTeams) . ".";
             }
 
             if (!empty($errors)) {
@@ -207,18 +230,18 @@ class RaceResultsController extends Controller
             $handle = fopen('php://output', 'w');
 
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            fputcsv($handle, ['dossard', 'equipe', 'temps', 'points'], ';');
-
+            
+            fputcsv($handle, ['CLT', 'PUCE', 'EQUIPE', 'CATÉGORIE', 'TEMPS', 'PTS'], ';');
+            
             foreach ($race->teams as $team) {
-                if ($team->team_bib_number) {
-                    fputcsv($handle, [
-                        $team->team_bib_number,
-                        $team->team_name,
-                        $team->team_total_time ?? '',
-                        $team->team_total_point ?? ''
-                    ], ';');
-                }
+                fputcsv($handle, [
+                    $team->team_id,
+                    '',
+                    $team->team_name,
+                    '',
+                    $team->team_total_time ?? '',
+                    $team->team_total_point ?? ''
+                ], ';');
             }
 
             fclose($handle);
@@ -231,29 +254,58 @@ class RaceResultsController extends Controller
 
         foreach ($headers as $index => $header) {
             $normalizedHeader = strtolower(trim($header));
-
-            if (in_array($normalizedHeader, ['dossard', 'clt', 'classement', 'bib'])) {
-                $mapping['bib'] = $index;
+            $normalizedHeader = $this->removeAccents($normalizedHeader);
+            
+            Log::info("Checking header at index {$index}: original='{$header}', normalized='{$normalizedHeader}'");
+            
+            if (in_array($normalizedHeader, ['clt', 'classement', 'id'])) {
+                $mapping['clt'] = $index;
+                Log::info("Found CLT column at index {$index}");
             }
-
-            if (in_array($normalizedHeader, ['temps', 'time', 'durée', 'duree'])) {
+            
+            if (in_array($normalizedHeader, ['temps', 'time', 'duree'])) {
                 $mapping['time'] = $index;
+                Log::info("Found TEMPS column at index {$index}");
             }
 
             if (in_array($normalizedHeader, ['points', 'pts', 'point'])) {
                 $mapping['points'] = $index;
+                Log::info("Found POINTS column at index {$index}");
             }
         }
-
-        if (!isset($mapping['bib']) || !isset($mapping['time']) || !isset($mapping['points'])) {
+        
+        Log::info('Final column mapping:', $mapping);
+        
+        if (!isset($mapping['clt']) || !isset($mapping['time']) || !isset($mapping['points'])) {
             Log::warning('Missing required columns in CSV mapping', [
                 'found' => $mapping,
-                'headers' => $headers
+                'headers' => $headers,
+                'raw_headers' => array_values($headers)
             ]);
             return null;
         }
 
         return $mapping;
+    }
+
+    private function removeAccents(string $str): string
+    {
+        $unwanted = [
+            'À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Ã' => 'A', 'Ä' => 'A', 'Å' => 'A',
+            'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'å' => 'a',
+            'È' => 'E', 'É' => 'E', 'Ê' => 'E', 'Ë' => 'E',
+            'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'Ì' => 'I', 'Í' => 'I', 'Î' => 'I', 'Ï' => 'I',
+            'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
+            'Ò' => 'O', 'Ó' => 'O', 'Ô' => 'O', 'Õ' => 'O', 'Ö' => 'O',
+            'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o',
+            'Ù' => 'U', 'Ú' => 'U', 'Û' => 'U', 'Ü' => 'U',
+            'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u',
+            'Ý' => 'Y', 'ý' => 'y', 'ÿ' => 'y',
+            'Ñ' => 'N', 'ñ' => 'n',
+        ];
+        
+        return strtr($str, $unwanted);
     }
 
     private function parseTime(string $timeStr): ?int
