@@ -3,7 +3,7 @@
 @section('content')
 <div class="flex min-h-screen bg-white relative">
 
-    {{-- Sidebar left --}}
+    {{-- SIDEBAR LEFT (Navigation) --}}
     <aside class="w-72 bg-[#FDF8F6] border-r border-gray-200 flex flex-col sticky top-16 h-[calc(100vh-64px)] shadow-sm z-10 hidden md:flex">
         <div class="p-6 flex-1 overflow-y-auto">
             <div class="bg-[#44843C] text-white p-4 rounded-xl font-bold text-center text-lg shadow-lg mb-10 tracking-tight">
@@ -11,9 +11,8 @@
             </div>
 
             <nav class="space-y-2">
-
+                {{-- Active state logic based on $section variable passed from controller --}}
                 <a href="{{ route('admin.dashboard') }}"
-
                     class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all {{ $section == 'clubs' ? 'bg-[#44843C] text-white font-bold shadow-md' : 'text-gray-600 hover:bg-[#E8F5E9] hover:text-[#44843C]' }}">
                     <span class="text-xl"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></span> Gestion des Clubs
                 </a>
@@ -26,25 +25,31 @@
         </div>
     </aside>
 
-    {{-- Content right --}}
+    {{-- MAIN CONTENT RIGHT --}}
     <main class="flex-1 p-12 bg-white">
         <div class="mb-10">
             <h1 class="text-3xl font-extrabold text-gray-800 tracking-tight"> Gestion Clubs</h1>
         </div>
 
-        {{-- Succes alert --}}
+        {{-- Success Flash Message --}}
         @if(session('status'))
             <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl mb-6 shadow-sm flex items-center gap-2">
                 <span>✅</span> {{ session('status') }}
             </div>
         @endif
 
+        {{-- 
+            ALPINE.JS DATA OBJECT 
+            Handles the reactive state for the User Search functionality.
+        --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-10" x-data="{
             search: '',
             results: [],
             selected: null,
             showResults: false,
             isSearching: false,
+            
+            // Async function to fetch users from API
             async findUsers() {
                 if(this.search.length < 2) {
                     this.results = [];
@@ -54,6 +59,7 @@
 
                 this.isSearching = true;
                 try {
+                    // Fetch request to the API route
                     const res = await fetch(`{{ route('api.users.search') }}?q=${encodeURIComponent(this.search)}`, {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
@@ -71,7 +77,6 @@
                     const data = await res.json();
                     this.results = Array.isArray(data) ? data : [];
                     this.showResults = true;
-                    console.log('Résultats trouvés:', this.results.length);
                 } catch (error) {
                     console.error('Erreur recherche utilisateurs:', error);
                     this.results = [];
@@ -80,12 +85,14 @@
                     this.isSearching = false;
                 }
             },
+            // Select a user from the dropdown list
             selectUser(user) {
                 this.selected = user;
-                this.search = user.name;
+                this.search = user.name; // Display name in input
                 this.showResults = false;
                 this.results = [];
             },
+            // Reset selection
             clearSelection() {
                 this.selected = null;
                 this.search = '';
@@ -93,7 +100,8 @@
                 this.results = [];
             }
         }">
-            {{-- Add Form --}}
+            
+            {{-- CREATE CLUB FORM --}}
             <div class="bg-[#FDF8F6] p-8 rounded-2xl shadow-sm border border-gray-100">
                 <h2 class="text-lg font-bold mb-6 text-gray-700 flex items-center gap-2">
                     <span class="w-2 h-6 bg-[#44843C] rounded-full"></span> Ajouter un Club
@@ -101,11 +109,15 @@
 
                 <form action="{{ route('admin.clubs.store') }}" method="POST" class="space-y-5">
                     @csrf
-                    {{-- ID du responsable caché --}}
+                    
+                    {{-- Hidden Input: This holds the actual ID sent to the backend --}}
                     <input type="hidden" name="responsible_id" :value="selected ? selected.id : ''">
 
+                    {{-- User Search Component --}}
                     <div class="relative">
                         <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Responsable *</label>
+                        
+                        {{-- Search Input with Debounce (Wait 300ms before triggering API) --}}
                         <input type="text"
                                x-model="search"
                                @input.debounce.300ms="findUsers()"
@@ -114,7 +126,6 @@
                                class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843c] transition-all outline-none border cursor-text"
                                placeholder="Chercher par nom ou email...">
 
-                        <!-- Bouton pour effacer la sélection -->
                         <button type="button"
                                 x-show="selected !== null"
                                 @click="clearSelection()"
@@ -124,7 +135,6 @@
                             </svg>
                         </button>
 
-                        <!-- Indicateur de chargement -->
                         <div x-show="isSearching" class="absolute right-3 top-10">
                             <svg class="animate-spin h-5 w-5 text-[#44843c]" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -132,7 +142,6 @@
                             </svg>
                         </div>
 
-                        <!-- Résultats de recherche -->
                         <div x-show="showResults && results.length > 0 && !selected"
                              @click.away="showResults = false"
                              class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-xl shadow-lg max-h-60 overflow-y-auto">
@@ -146,19 +155,23 @@
                             </template>
                         </div>
 
-                        <!-- Message aucun résultat -->
                         <div x-show="showResults && results.length === 0 && !isSearching && search.length >= 2"
                              @click.away="showResults = false"
                              class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-xl shadow-lg p-4">
                             <p class="text-gray-500 text-sm text-center">Aucun utilisateur trouvé</p>
                         </div>
 
-                        <!-- Message si utilisateur sélectionné -->
                         <p x-show="selected" class="text-xs text-green-600 mt-1 ml-1">
                             ✓ Responsable sélectionné
                         </p>
                     </div>
 
+                    {{-- Standard Form Fields --}}
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Numéro de Licence *</label>
+                        <input type="number" name="license_number" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" placeholder="ex: 123456" required>
+                        <p class="text-xs text-gray-500 mt-1 ml-1">Numéro de licence du responsable du club</p>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Nom du club *</label>
                         <input type="text" name="club_name" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" placeholder="ex: Vik'azim" required>
@@ -172,6 +185,7 @@
                         <input type="text" name="club_postal_code" placeholder="14123" class="w-full border-gray-200 rounded-xl p-3 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#44843C] transition-all outline-none border" required>
                     </div>
 
+                    {{-- Validation Errors Display --}}
                     @if($errors->any())
                         <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl">
                             <p class="font-semibold text-sm mb-2">Erreurs de validation:</p>
@@ -183,13 +197,14 @@
                         </div>
                     @endif
 
+                    {{-- Submit Button: Disabled if no user is selected --}}
                     <button type="submit" :disabled="!selected" class="w-full bg-[#44843C] text-white py-4 rounded-xl font-bold hover:bg-[#2D5C28] transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
                         Enregistrer le Club
                     </button>
                 </form>
             </div>
 
-            {{-- Clubs List --}}
+            {{-- CLUB LIST SECTION --}}
             <div class="bg-[#FDF8F6] p-8 rounded-2xl shadow-sm border border-gray-100">
                 <h2 class="text-lg font-bold mb-6 text-gray-700">Liste des clubs</h2>
                 <div class="space-y-4">
@@ -197,12 +212,12 @@
 
                         <div class="flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
 
-                            {{-- Club Informations --}}
-
+                            {{-- Club Information --}}
                             <div>
                                 <p class="font-bold text-gray-800 uppercase tracking-tight">{{ $club->club_name }}</p>
                                 <p class="text-[14px] text-gray-500">{{ $club->club_address }} ({{ $club->club_postal_code }})</p>
                                 <div class="mt-2 flex items-center gap-2">
+                                    {{-- Display Responsible Name (Owner) --}}
                                     @if($club->owner)
                                         <p class="text-[14px] text-gray-600">
                                             <span class="text-[#44843C] font-semibold">Responsable :</span>
@@ -214,7 +229,7 @@
                                 </div>
                             </div>
 
-                            {{-- Delete Button --}}
+                            {{-- Delete Action --}}
                             <div class="ml-4">
                                 <form action="{{ route('admin.clubs.destroy', $club->club_id) }}" method="POST" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer le club {{ $club->club_name }} ? Cette action est irréversible.');">
                                     @csrf
@@ -229,6 +244,7 @@
 
                         </div>
                     @empty
+                        {{-- Empty State --}}
                         <div class="text-center py-10 bg-white rounded-xl border border-dashed border-gray-300">
                             <p class="text-gray-400 italic">Aucun club enregistré pour le moment.</p>
                         </div>
@@ -239,5 +255,6 @@
     </main>
 </div>
 
+{{-- Load Alpine.js for interactivity --}}
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 @endsection

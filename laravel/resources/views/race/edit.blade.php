@@ -9,6 +9,8 @@
         body { background-color: #f3f4f6; }
         .card { background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .btn-brown { background-color: #5D4037; color: white; }
+        
+        /* Styles for the autocomplete suggestions dropdown */
         .suggestions-list {
             position: absolute;
             background: white;
@@ -16,7 +18,7 @@
             width: 100%;
             z-index: 50;
             max-height: 200px;
-            overflow-y: auto;
+            overflow-y: auto; /* Scrollable if too many results */
             border-radius: 0.375rem;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
@@ -34,10 +36,7 @@
 
         <div class="card w-full max-w-6xl p-8 mb-10">
             <form action="{{ route('race.update', $race->race_id) }}" method="POST" class="space-y-6" autocomplete="off">
-                @csrf
-                @method('PUT')
-
-                {{-- Ligne 1 : Infos Générales (3 colonnes) --}}
+                @csrf @method('PUT')
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                         <label class="block font-semibold mb-1">Nom de la course *</label>
@@ -61,7 +60,7 @@
                     </div>
                 </div>
 
-                {{-- Ligne 2 : Détails techniques (3 colonnes) --}}
+                {{-- Technical details --}}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                         <label class="block font-semibold mb-1">Type de course *</label>
@@ -80,7 +79,7 @@
                     </div>
                 </div>
 
-                {{-- Ligne 3 : Dates (2 colonnes) --}}
+                {{-- Date --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label class="block font-semibold mb-1">Départ *</label>
@@ -100,7 +99,7 @@
                     </div>
                 </div>
 
-                {{-- Bloc : Règles d'âge (3 colonnes) --}}
+                {{-- Age rules --}}
                 <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
                     <div class="flex justify-between items-center mb-3">
                         <label class="block font-semibold">Règles d'âge</label>
@@ -124,7 +123,7 @@
 
                 <hr class="border-gray-200">
 
-                {{-- Ligne 4 : Tarifs (4 colonnes) --}}
+                {{-- Rates --}}
                 <div>
                     <h3 class="font-bold text-gray-700 mb-3">Tarification</h3>
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -137,7 +136,6 @@
                             <input type="number" step="0.01" name="race_price_adult" value="{{ old('race_price_adult', $race->race_price_adult) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
-
                             <label class="block font-semibold text-sm mb-1">Prix Licenciés (€) *</label>
 
                             <input type="number" step="0.01" name="race_licprice" value="{{ old('race_licprice', $race->race_licprice) }}" class="w-full border p-2 rounded" required>
@@ -149,7 +147,7 @@
                     </div>
                 </div>
 
-                {{-- Ligne 5 : Participants et Équipes (3 colonnes) --}}
+                {{-- Participants and Teams --}}
                 <div>
                     <h3 class="font-bold text-gray-700 mb-3">Quotas & Équipes</h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -174,7 +172,7 @@
                     </div>
                 </div>
 
-                {{-- Puce et Alertes --}}
+                {{-- Puce and Alerts --}}
                 <div class="flex items-center space-x-2 bg-gray-50 p-3 rounded border border-gray-200 w-fit">
                     <input type="checkbox" name="race_puce" value="1" id="puce" {{ old('race_puce', $race->race_puce) ? 'checked' : '' }} class="w-5 h-5 text-[#5D4037]">
                     <label for="puce" class="font-semibold cursor-pointer select-none">Puce électronique requise</label>
@@ -198,6 +196,7 @@
     @include('components.footer')
 
     <script>
+        // Injecting PHP variable ($membres) into JavaScript as a JSON object
         const members = @json($membres);
         const searchInput = document.getElementById('search_member');
         const hiddenInput = document.getElementById('user_id_input');
@@ -207,6 +206,10 @@
         const puceCheckbox = document.getElementById('puce');
         const warningBox = document.getElementById('license-warning');
 
+        /**
+         * Checks if the license warning should be displayed.
+         * Logic: Show if Type is 'Compet' OR if 'Puce' (Chip) is checked.
+         */
         function checkLicenseWarning() {
             if (typeSelect.value === 'Compet' || puceCheckbox.checked) {
                 warningBox.classList.remove('hidden');
@@ -215,34 +218,42 @@
             }
         }
 
+        // Attach event listeners to trigger check logic
         typeSelect.addEventListener('change', checkLicenseWarning);
         puceCheckbox.addEventListener('change', checkLicenseWarning);
 
-        // Exécution immédiate pour l'edit
+        // Run immediately on page load to handle pre-filled data
         checkLicenseWarning();
 
+        // Autocomplete Search Logic
         searchInput.addEventListener('input', function() {
             const query = this.value.toLowerCase();
             suggestionsBox.innerHTML = '';
 
+            // Hide suggestions if input is empty
             if (query.length < 1) {
                 suggestionsBox.classList.add('hidden');
                 return;
             }
+            
+            // Filter members array based on name/firstname
             const filtered = members.filter(m =>
                 m.user_firstname.toLowerCase().includes(query) ||
                 m.user_name.toLowerCase().includes(query)
             );
 
+            // Display results
             if (filtered.length > 0) {
                 suggestionsBox.classList.remove('hidden');
                 filtered.forEach(member => {
                     const div = document.createElement('div');
                     div.classList.add('suggestion-item');
                     div.textContent = `${member.user_firstname} ${member.user_name}`;
+                    
+                    // On click: Set inputs (visible and hidden) and hide list
                     div.onclick = function() {
                         searchInput.value = `${member.user_firstname} ${member.user_name}`;
-                        hiddenInput.value = member.user_id;
+                        hiddenInput.value = member.user_id; // Set ID for backend
                         suggestionsBox.classList.add('hidden');
                     };
                     suggestionsBox.appendChild(div);
@@ -252,6 +263,7 @@
             }
         });
 
+        // Close suggestions list if clicking outside the input
         document.addEventListener('click', function(e) {
             if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
                 suggestionsBox.classList.add('hidden');

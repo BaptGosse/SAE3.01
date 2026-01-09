@@ -39,11 +39,13 @@ class ClubController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        if (! Auth::user()->isClubManager() && ! Auth::user()->isAdmin()) {
-            abort(403, 'Only club managers can create clubs');
+        if (! Auth::user()->isAdmin()) {
+            abort(403, 'Only admins can create clubs');
         }
 
         $validated = $request->validate([
+            'responsible_id' => 'required|exists:vik_user,user_id',
+            'license_number' => 'required|integer',
             'club_name' => 'required|string|max:255',
             'club_address' => 'required|string|max:255',
             'club_postal_code' => 'required|string|max:20',
@@ -52,26 +54,37 @@ class ClubController extends Controller
         DB::beginTransaction();
 
         try {
-            $clubCount = Club::count() + 1;
-            $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
+            $clubId = Club::max('club_id') ? Club::max('club_id') + 1 : 1;
 
             $club = Club::create([
                 'club_id' => $clubId,
-                'user_id' => Auth::id(),
+                'user_id' => $validated['responsible_id'],
                 'club_name' => $validated['club_name'],
                 'club_address' => $validated['club_address'],
                 'club_postal_code' => $validated['club_postal_code'],
             ]);
 
+            // Ajouter le responsable comme membre licencié avec validated_status = 1
+            $club->members()->attach($validated['responsible_id'], [
+                'memb_license_number' => $validated['license_number'],
+                'validated_status' => 1,
+            ]);
+
+            // Ajouter le rôle de responsable de club (role_id = 2) si pas déjà présent
+            $responsible = \App\Models\User::find($validated['responsible_id']);
+            if ($responsible && ! $responsible->hasRole(2)) {
+                $responsible->roles()->attach(2);
+            }
+
             DB::commit();
 
-            return redirect()->route('clubs.index')
-                ->with('success', 'Club created successfully');
+            return redirect()->route('admin.dashboard')
+                ->with('status', 'Club créé avec succès. Le responsable a été automatiquement ajouté comme membre licencié.');
         } catch (\Exception $e) {
             DB::rollBack();
 
             return redirect()->back()
-                ->with('error', 'Error creating club: '.$e->getMessage())
+                ->with('error', 'Erreur lors de la création du club : '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -284,11 +297,13 @@ class ClubController extends Controller
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
-        if (! Auth::user()->isClubManager() && ! Auth::user()->isAdmin()) {
-            return response()->json(['message' => 'Only club managers can create clubs'], 403);
+        if (! Auth::user()->isAdmin()) {
+            return response()->json(['message' => 'Only admins can create clubs'], 403);
         }
 
         $validated = $request->validate([
+            'responsible_id' => 'required|exists:vik_user,user_id',
+            'license_number' => 'required|integer',
             'club_name' => 'required|string|max:255',
             'club_address' => 'required|string|max:255',
             'club_postal_code' => 'required|string|max:20',
@@ -297,23 +312,34 @@ class ClubController extends Controller
         DB::beginTransaction();
 
         try {
-            $clubCount = Club::count() + 1;
-            $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
+            $clubId = Club::max('club_id') ? Club::max('club_id') + 1 : 1;
 
             $club = Club::create([
                 'club_id' => $clubId,
-                'user_id' => Auth::id(),
+                'user_id' => $validated['responsible_id'],
                 'club_name' => $validated['club_name'],
                 'club_address' => $validated['club_address'],
                 'club_postal_code' => $validated['club_postal_code'],
             ]);
+
+            // Ajouter le responsable comme membre licencié avec validated_status = 1
+            $club->members()->attach($validated['responsible_id'], [
+                'memb_license_number' => $validated['license_number'],
+                'validated_status' => 1,
+            ]);
+
+            // Ajouter le rôle de responsable de club (role_id = 2) si pas déjà présent
+            $responsible = \App\Models\User::find($validated['responsible_id']);
+            if ($responsible && ! $responsible->hasRole(2)) {
+                $responsible->roles()->attach(2);
+            }
 
             DB::commit();
 
             $club->load(['owner']);
 
             return response()->json([
-                'message' => 'Club created successfully',
+                'message' => 'Club created successfully. The manager has been automatically added as a licensed member.',
                 'club' => $club,
             ], 201);
         } catch (\Exception $e) {

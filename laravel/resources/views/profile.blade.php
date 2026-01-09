@@ -2,31 +2,38 @@
 
 @section('content')
 
+{{-- Main Container: Uses a gradient background and responsive padding --}}
 <div class="bg-gradient-to-br from-[#FDF8F6] via-white to-[#FDF8F6] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
-        {{-- En-tête --}}
+        {{-- Page Header --}}
         <div class="text-center mb-10">
             <h1 class="text-5xl font-bold text-[#5D4037] mb-3">Mon Profil</h1>
             <p class="text-gray-600">Gérez vos informations et consultez vos performances</p>
         </div>
 
+        {{-- Main Grid Layout: 1 column on mobile, 3 columns on large screens --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
-            {{-- Colonne gauche : Informations personnelles --}}
+            {{-- Left Column: Personal Information & Edit Form (Takes 1/3 width on LG) --}}
             <div class="lg:col-span-1">
                 <div class="bg-white rounded-xl shadow-lg p-8 sticky top-8">
                     
-                    {{-- Avatar et nom --}}
+                    {{-- Avatar Section --}}
                     <div class="text-center mb-6">
                         <div class="relative inline-block">
+                            {{-- Logic: Display uploaded photo from storage if exists, otherwise use default asset.
+                                 The 'onerror' attribute is a fallback safety if the file is missing. --}}
                             <img src="{{ ($user->profile_photo_path) ? asset('storage/' . $user->profile_photo_path) : asset('images/avatar.jpg') }}" 
                                 alt="Avatar" 
                                 class="w-32 h-32 rounded-full object-cover shadow-xl border-4 border-[#5D4037] mx-auto"
                                 onerror="this.onerror=null; this.src='{{ asset('images/default-user.jpg') }}';">
+                            {{-- Online status indicator (decorative) --}}
                             <div class="absolute bottom-0 right-0 w-10 h-10 bg-green-500 rounded-full border-4 border-white"></div>
                         </div>
                         <h2 class="mt-4 text-2xl font-bold text-[#5D4037]">{{ $user->user_firstname }} {{ $user->user_name }}</h2>
+                        
+                        {{-- Visual indicator when the user is in "Edit Mode" --}}
                         @if($isEditing ?? false)
                             <span class="inline-flex items-center gap-1 mt-2 text-sm text-orange-600 font-medium bg-orange-50 px-3 py-1 rounded-full">
                                 <span>Mode édition</span>
@@ -34,15 +41,17 @@
                         @endif
                     </div>
 
-                    {{-- Formulaire --}}
+                    {{-- Main Profile Form: Handles updates via PATCH request --}}
                     <form method="POST" action="{{ route('profile.update') }}">
                         @csrf
                         @method('PATCH')
 
+                        {{-- Editable Fields: Only shown when $isEditing is true --}}
                         @if($isEditing ?? false)
                             <div class="space-y-4 mb-6 p-4 bg-gradient-to-br from-orange-50 to-yellow-50 rounded-lg border-2 border-dashed border-orange-300">
                                 <div>
                                     <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Prénom</label>
+                                    {{-- 'old()' helper retains input value after validation errors --}}
                                     <input type="text" name="user_firstname" value="{{ old('user_firstname', $user->user_firstname) }}" class="w-full border-2 border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037] transition">
                                 </div>
                                 <div>
@@ -53,21 +62,28 @@
                         @endif
 
                         <div class="space-y-4 text-sm">
+                            {{-- Birth Date Field --}}
                             <div class="pb-3 border-b border-gray-200">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
                                     <span class="font-semibold text-xs uppercase tracking-wide">Date de naissance</span>
                                 </div>
+                                {{-- Display current value --}}
                                 <p class="text-gray-800 font-medium pl-7">{{ $user->user_birth_date ? $user->user_birth_date->format('d/m/Y') : 'Non renseigné' }}</p>
+                                
+                                {{-- Input field for editing --}}
                                 @if($isEditing ?? false)
-                                    <input type="date" name="user_birth_date" value="{{ old('user_birth_date', $user->user_birth_date ? $user->user_birth_date->format('Y-m-d') : '') }}" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm">
+                                    <input type="date" name="user_birth_date" value="{{ old('user_birth_date', $user->user_birth_date ? $user->user_birth_date->format('Y-m-d') : '') }}" max="{{ date('Y-m-d') }}" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm">
                                 @endif
                             </div>
                             
+                            {{-- Address Field --}}
                             <div class="pb-3 border-b border-gray-200">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
                                     <span class="font-semibold text-xs uppercase tracking-wide">Adresse complète</span>
                                 </div>
+                                
                                 @if(!($isEditing ?? false))
+                                    {{-- READ MODE: Display formatted address --}}
                                     <p class="text-gray-800 font-medium pl-7">
                                         @if($user->user_address || $user->user_postal_code || $user->user_city)
                                             {{ $user->user_address }}
@@ -84,7 +100,9 @@
                                         @endif
                                     </p>
                                 @else
+                                    {{-- EDIT MODE: Autocomplete Address Input --}}
                                     <div class="relative mt-2">
+                                        {{-- Visual input for user searching (not sent directly to DB) --}}
                                         <input type="text"
                                             id="user_address_autocomplete"
                                             value="{{ old('user_address', $user->user_address) }}"
@@ -93,12 +111,13 @@
                                             autocomplete="off">
                                         <div id="address-suggestions" class="hidden absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-xl max-h-60 overflow-y-auto"></div>
 
-                                        <!-- Champs cachés pour stocker les données séparées -->
+                                        {{-- Hidden Inputs: These store the actual split data sent to the backend --}}
                                         <input type="hidden" id="user_address" name="user_address" value="{{ old('user_address', $user->user_address) }}">
                                         <input type="hidden" id="user_city" name="user_city" value="{{ old('user_city', $user->user_city) }}">
                                         <input type="hidden" id="user_postal_code" name="user_postal_code" value="{{ old('user_postal_code', $user->user_postal_code) }}">
                                         <input type="hidden" id="user_country" name="user_country" value="{{ old('user_country', $user->user_country) }}">
 
+                                        {{-- Preview of selected address --}}
                                         <div class="mt-2 text-xs text-gray-500 pl-2">
                                             <div id="address-preview" class="hidden">
                                                 <span class="font-semibold">Sélectionné:</span>
@@ -114,19 +133,21 @@
                                 @endif
                             </div>
 
+                            {{-- Phone Field --}}
                             <div class="pb-3 border-b border-gray-200">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
                                     <span class="font-semibold text-xs uppercase tracking-wide">Téléphone</span>
                                 </div>
                                 <p class="text-gray-800 font-medium pl-7">{{ $user->user_phone ?? 'Non renseigné' }}</p>
                                 @if($isEditing ?? false)
-                                    <input type="text" name="user_phone" value="{{ old('user_phone', $user->user_phone) }}" maxlength="10" placeholder="Ex: 0601020304" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm">
+                                    <input type="tel" id="user_phone" name="user_phone"  value="{{ old('user_phone', $user->user_phone) }}" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" placeholder="Ex: 0601020304" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037]" oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(this.value.length > 10) this.value = this.value.slice(0, 10);" title="Veuillez entrer exactement 10 chiffres">
                                     @error('user_phone')
                                         <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                                     @enderror
                                 @endif
                             </div>
                             
+                            {{-- Email Field (Read-only in display, editable in edit mode) --}}
                             <div class="pb-3 border-b border-gray-200">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
                                     <span class="font-semibold text-xs uppercase tracking-wide">Email</span>
@@ -137,6 +158,7 @@
                                 @endif
                             </div>
 
+                            {{-- License Info --}}
                             @php $userClub = $user->clubs->first(); @endphp
                             
                             <div class="pb-3 border-b border-gray-200">
@@ -153,23 +175,72 @@
                                 @endif
                             </div>
                             
+                            {{-- Club Selection --}}
                             <div class="pb-3">
                                 <div class="flex items-center gap-2 text-gray-500 mb-1">
                                     <span class="font-semibold text-xs uppercase tracking-wide">Club</span>
                                 </div>
-                                <p class="text-gray-800 font-medium pl-7">{{ $userClub ? $userClub->club_name : "Aucun club affilié" }}</p>
+                                    @if($isEditing ?? false)
+                                    {{-- Dropdown for club selection in edit mode --}}
+                                    <select name="club_id" class="mt-2 w-full border-2 border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-2 focus:ring-[#5D4037] focus:border-[#5D4037]">
+                                        <option value="">Aucun club</option>
+                                        @foreach($allClubs as $clubOption)
+                                            <option value="{{ $clubOption->club_id }}" 
+                                                {{ (old('club_id', $userClub?->club_id) == $clubOption->club_id) ? 'selected' : '' }}>
+                                                {{ $clubOption->club_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if($userClub && $userClub->pivot)
+                                        <div class="mt-2 text-xs">
+                                            @if($userClub->pivot->validated_status == 1)
+                                                <span class="inline-flex items-center gap-1 text-green-600 font-bold">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                    Validé
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center gap-1 text-orange-600 font-bold">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                    En attente de validation
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endif
+                                @else
+                                    {{-- Display club name and status in read mode --}}
+                                    <div class="pl-7">
+                                        <p class="text-gray-800 font-medium">{{ $userClub ? $userClub->club_name : "Aucun club affilié" }}</p>
+                                        @if($userClub && $userClub->pivot)
+                                            <div class="mt-1">
+                                                @if($userClub->pivot->validated_status == 1)
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                                        Validé
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                        En attente de validation
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                         </div>
 
+                        {{-- Action Buttons --}}
                         <div class="mt-8 space-y-3">
                             @if($isEditing ?? false)
+                                {{-- Save Changes --}}
                                 <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-green-600 to-green-500 text-white rounded-lg font-semibold hover:from-green-700 hover:to-green-600 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                                     Enregistrer
                                 </button>
+                                {{-- Cancel Edit --}}
                                 <a href="{{ route('dashboard') }}" class="block w-full py-3 px-4 border-2 border-gray-400 rounded-lg text-gray-700 hover:bg-gray-50 transition font-semibold text-center">
                                     Annuler
                                 </a>
                             @else
+                                {{-- Enter Edit Mode --}}
                                 <a href="{{ route('profile.edit') }}" class="block w-full py-3 px-4 bg-gradient-to-r from-[#5D4037] to-[#5D4037] text-white rounded-lg font-semibold hover:opacity-90 transition text-center shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                                     Modifier mes informations
                                 </a>
@@ -187,11 +258,12 @@
                 </div>
             </div>
 
-            {{-- Colonne droite : Historique des courses (2/3 de la largeur) --}}
+            {{-- Right Column: Race History (Takes 2/3 width on LG) --}}
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-xl shadow-lg p-8">
                     <div class="flex items-center justify-between mb-6">
                         <h2 class="text-3xl font-bold text-[#5D4037]">Mes Performances</h2>
+                        {{-- Participation Counter --}}
                         <span class="bg-[#5D4037] text-white px-4 py-2 rounded-full text-sm font-semibold">
                             {{ $participations->flatten()->count() }} participations
                         </span>
@@ -204,16 +276,17 @@
                         </div>
                     @else
                         <div class="space-y-8">
-                            {{-- Boucle sur chaque raid --}}
+                            {{-- Iterate through each Raid (grouped participations) --}}
                             @foreach($participations as $raidId => $teams)
                                 @php
                                     $firstTeam = $teams->first();
                                     $raid = $firstTeam->race->raid ?? null;
                                 @endphp
 
-                                {{-- Carte du raid --}}
+                                {{-- Raid Card Container --}}
                                 <div class="border-2 border-gray-200 rounded-xl overflow-hidden hover:border-[#5D4037] transition-all duration-300 hover:shadow-xl">
                                     
+                                    {{-- Raid Header --}}
                                     <div class="bg-gradient-to-r from-[#5D4037] via-[#5D4037] to-[#5D4037] text-white px-6 py-5">
                                         <div class="flex items-start justify-between">
                                             <div class="flex-1">
@@ -234,7 +307,7 @@
                                         </div>
                                     </div>
 
-                                    {{-- Tableau des courses --}}
+                                    {{-- Teams / Races Table for this Raid --}}
                                     <div class="overflow-x-auto">
                                         <table class="w-full">
                                             <thead class="bg-gray-50 border-b-2 border-gray-200">
@@ -269,6 +342,7 @@
                                                         <span class="font-mono text-sm text-gray-700 font-semibold">{{ $team->formatted_time ?? '00:00:00' }}</span>
                                                     </td>
                                                     <td class="px-6 py-4 text-center">
+                                                        {{-- Ranking Medals Logic --}}
                                                         @if($team->rank == 1)
                                                             <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-white font-bold text-xl shadow-xl transform hover:scale-110 transition-transform">
                                                                 1
@@ -301,24 +375,41 @@
         </div>
     </div>
 
+    {{-- Hidden Forms for Security Actions (Logout & Delete) --}}
     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
     <form id="delete-form" action="{{ route('profile.destroy') }}" method="POST" class="hidden">@csrf @method('DELETE')</form>
 </div>
 
+{{-- Scripts are only loaded if we are in Edit Mode --}}
 @if($isEditing ?? false)
 <script>
+// Prevent form submission if phone number is invalid
+document.querySelector('form').addEventListener('submit', function(e) {
+    const phoneInput = document.getElementById('user_phone');
+    if (phoneInput && phoneInput.value) {
+        const phone = phoneInput.value;
+        if (!/^\d{10}$/.test(phone)) {
+            e.preventDefault();
+            alert('Le numéro de téléphone doit contenir exactement 10 chiffres.');
+            phoneInput.focus();
+            return false;
+        }
+    }
+});
+
+// Address Autocomplete Logic
 document.addEventListener('DOMContentLoaded', function() {
     const addressAutocomplete = document.getElementById('user_address_autocomplete');
     const suggestionsContainer = document.getElementById('address-suggestions');
     const addressPreview = document.getElementById('address-preview');
 
-    // Champs cachés
+    // Hidden inputs that will store the split address data for the database
     const streetInput = document.getElementById('user_address');
     const cityInput = document.getElementById('user_city');
     const postalCodeInput = document.getElementById('user_postal_code');
     const countryInput = document.getElementById('user_country');
 
-    // Preview elements
+    // Preview elements in the UI
     const previewStreet = document.getElementById('preview-street');
     const previewCity = document.getElementById('preview-city');
     const previewPostal = document.getElementById('preview-postal');
@@ -328,7 +419,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (!addressAutocomplete) return;
 
-    // Gérer la saisie avec debounce
+    // Handle typing with debounce to avoid too many API calls
     addressAutocomplete.addEventListener('input', function() {
         clearTimeout(debounceTimer);
         const query = this.value.trim();
@@ -340,17 +431,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
         debounceTimer = setTimeout(() => {
             fetchAddressSuggestions(query);
-        }, 300);
+        }, 300); // Wait 300ms after last keystroke
     });
 
-    // Fermer les suggestions quand on clique ailleurs
+    // Close suggestions dropdown when clicking outside
     document.addEventListener('click', function(e) {
         if (!addressAutocomplete.contains(e.target) && !suggestionsContainer.contains(e.target)) {
             suggestionsContainer.classList.add('hidden');
         }
     });
 
-    // Fonction pour récupérer les suggestions d'adresses
+    // Fetch address data from the French Government API (api-adresse.data.gouv.fr)
     async function fetchAddressSuggestions(query) {
         try {
             const response = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`);
@@ -367,7 +458,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Fonction pour afficher les suggestions
+    // Render the dropdown list of suggestions
     function displaySuggestions(features) {
         suggestionsContainer.innerHTML = '';
         suggestionsContainer.classList.remove('hidden');
@@ -391,11 +482,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Fonction pour sélectionner une adresse et remplir les champs
+    // Populate hidden fields and preview when an address is selected
     function selectAddress(feature) {
         const props = feature.properties;
 
-        // Construire l'adresse de rue (numéro + nom de rue)
+        // Construct street address (Number + Street name)
         let street = '';
         if (props.housenumber) {
             street = props.housenumber + ' ';
@@ -406,27 +497,27 @@ document.addEventListener('DOMContentLoaded', function() {
             street += props.name;
         }
 
-        // Remplir les champs cachés
+        // Fill hidden inputs
         streetInput.value = street.trim();
         cityInput.value = props.city || '';
         postalCodeInput.value = props.postcode || '';
-        countryInput.value = 'France'; // Par défaut France pour l'API française
+        countryInput.value = 'France'; // API defaults to France
 
-        // Mettre à jour le champ visible
+        // Update visual input
         addressAutocomplete.value = props.label;
 
-        // Afficher le preview
+        // Update preview section
         previewStreet.textContent = street.trim() || 'Non défini';
         previewCity.textContent = props.city || 'Non défini';
         previewPostal.textContent = props.postcode || 'Non défini';
         previewCountry.textContent = 'France';
         addressPreview.classList.remove('hidden');
 
-        // Fermer les suggestions
+        // Close dropdown
         suggestionsContainer.classList.add('hidden');
     }
 
-    // Si des valeurs existent déjà, afficher le preview
+    // If pre-filled data exists (e.g., from DB), show the preview immediately
     if (streetInput.value || cityInput.value || postalCodeInput.value) {
         previewStreet.textContent = streetInput.value || 'Non défini';
         previewCity.textContent = cityInput.value || 'Non défini';

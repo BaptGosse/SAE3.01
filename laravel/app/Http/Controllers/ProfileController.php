@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Club;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -31,10 +32,13 @@ class ProfileController extends Controller
 
         $participations = $this->getUserParticipationsGroupedByRaid(Auth::id());
 
+        $allClubs = Club::orderBy('club_name')->get();
+
         return view('profile', [
             'user' => $user,
             'participations' => $participations,
             'isEditing' => true,
+            'allClubs' => $allClubs,
         ]);
     }
 
@@ -46,13 +50,14 @@ class ProfileController extends Controller
             'user_firstname' => ['required', 'string', 'max:255'],
             'user_name' => ['required', 'string', 'max:255'],
             'user_email' => ['required', 'string', 'email', 'max:255', 'unique:vik_user,user_email,'.$user->user_id.',user_id'],
-            'user_phone' => ['nullable', 'string', 'max:20'],
+            'user_phone' => ['nullable', 'string', 'regex:/^[0-9]{10}$/'],
             'user_address' => ['nullable', 'string', 'max:500'],
             'user_city' => ['nullable', 'string', 'max:255'],
             'user_postal_code' => ['nullable', 'string', 'max:20'],
             'user_country' => ['nullable', 'string', 'max:100'],
             'user_birth_date' => ['required', 'date'],
             'license_number' => ['nullable', 'string', 'max:50'],
+            'club_id' => ['nullable', 'exists:vik_club,club_id'],
         ]);
 
         $user->update([
@@ -67,12 +72,39 @@ class ProfileController extends Controller
             'user_birth_date' => $validated['user_birth_date'],
         ]);
 
-        $club = $user->clubs()->first();
-        if ($club) {
-            $user->clubs()->updateExistingPivot($club->club_id, [
+        if ($request->has('club_id')) {
+            $currentClub = $user->clubs()->first();
+            $newClubId = $request->input('club_id');
+
+            if ($newClubId) {
+                if (!$currentClub || $currentClub->club_id != $newClubId) {
+                    // Detach current club if exists
+                    if ($currentClub) {
+                        $user->clubs()->detach($currentClub->club_id);
+                    }
+                    // Attach new club with pending status (0)
+                    $user->clubs()->attach($newClubId, [
+                        'memb_license_number' => $validated['license_number'],
+                        'validated_status' => 0 // Default to pending when joining a new club
+                    ]);
+                } else {
+                     // Just update license if same club
+                    $user->clubs()->updateExistingPivot($newClubId, [
+                        'memb_license_number' => $validated['license_number'],
+                    ]);
+                }
+            } elseif ($currentClub) {
+                 // If "No Club" (empty value) was selected, detach current
+                 $user->clubs()->detach($currentClub->club_id);
+            }
+        } elseif ($user->clubs()->exists()) {
+             // If club_id wasn't in request (e.g., specific update form) but license changed
+             $club = $user->clubs()->first();
+             $user->clubs()->updateExistingPivot($club->club_id, [
                 'memb_license_number' => $validated['license_number'],
             ]);
         }
+
 
         return redirect()->route('dashboard')->with('status', 'profile-updated');
     }

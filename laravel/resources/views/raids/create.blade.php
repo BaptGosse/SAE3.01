@@ -8,19 +8,25 @@
         <p class="text-gray-600 mt-1">Remplissez les informations pour créer votre raid</p>
     </div>
 
+    {{-- 
+        Creation Form
+        - Points to the 'store' route.
+        - Requires 'multipart/form-data' because of the image upload field.
+    --}}
     <form action="{{ route('raids.store') }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl shadow-md p-8">
         @csrf
 
-        {{-- Informations générales --}}
+        {{-- General Information Section --}}
         <div class="mb-8">
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Informations générales</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Nom du raid --}}
+                {{-- Raid Name Input --}}
                 <div class="md:col-span-2">
                     <label for="raid_name" class="block text-sm font-medium text-gray-700 mb-2">
                         Nom du raid <span class="text-red-500">*</span>
                     </label>
+                    {{-- Uses old() to repopulate field if server-side validation fails --}}
                     <input type="text" 
                            id="raid_name" 
                            name="raid_name" 
@@ -33,7 +39,11 @@
                     @enderror
                 </div>
 
-                {{-- Responsable du raid --}}
+                {{-- 
+                    Organizer Selection (AJAX Powered)
+                    This UI component allows searching for an existing user.
+                    The actual data sent to the backend is the hidden 'organizer_id'.
+                --}}
                 <div class="md:col-span-2">
                     <label for="organizer_search" class="block text-sm font-medium text-gray-700 mb-2">
                         Responsable du raid <span class="text-red-500">*</span>
@@ -42,11 +52,21 @@
                            id="organizer_search" 
                            placeholder="Rechercher un utilisateur..."
                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    
+                    {{-- Hidden input storing the selected user ID --}}
                     <input type="hidden" id="organizer_id" name="organizer_id" value="{{ old('organizer_id') }}">
+                    
+                    {{-- Container for search results (populated via JS) --}}
                     <div id="organizer_results" class="mt-2 border border-gray-200 rounded-lg hidden max-h-48 overflow-y-auto"></div>
+                    
+                    {{-- Container for the selected user badge --}}
                     <div id="selected_organizer" class="mt-2"></div>
                     
-                    {{-- Invitation par email si non trouvé --}}
+                    {{-- 
+                        Fallback: Email Invitation
+                        If the AJAX search returns no results, this section becomes visible (via JS)
+                        allowing the admin to invite an external person by email.
+                    --}}
                     <div id="email_invitation" class="mt-4 hidden">
                         <p class="text-sm text-gray-600 mb-3">Personne non trouvée ? Invitez-la par email :</p>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -72,7 +92,7 @@
                     @enderror
                 </div>
 
-                {{-- Lieu du raid --}}
+                {{-- Location Input --}}
                 <div class="md:col-span-2">
                     <label for="raid_address" class="block text-sm font-medium text-gray-700 mb-2">
                         Lieu du raid
@@ -90,12 +110,12 @@
             </div>
         </div>
 
-        {{-- Dates --}}
+        {{-- Dates Configuration --}}
         <div class="mb-8">
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Dates</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Début inscriptions --}}
+                {{-- Registration Start Date --}}
                 <div>
                     <label for="raid_start_insc" class="block text-sm font-medium text-gray-700 mb-2">
                         Début des inscriptions <span class="text-red-500">*</span>
@@ -111,7 +131,7 @@
                     @enderror
                 </div>
 
-                {{-- Fin inscriptions --}}
+                {{-- Registration End Date --}}
                 <div>
                     <label for="raid_end_insc" class="block text-sm font-medium text-gray-700 mb-2">
                         Fin des inscriptions <span class="text-red-500">*</span>
@@ -127,7 +147,7 @@
                     @enderror
                 </div>
 
-                {{-- Début du raid --}}
+                {{-- Event Start Date --}}
                 <div>
                     <label for="raid_start" class="block text-sm font-medium text-gray-700 mb-2">
                         Début du raid <span class="text-red-500">*</span>
@@ -143,7 +163,7 @@
                     @enderror
                 </div>
 
-                {{-- Fin du raid --}}
+                {{-- Event End Date --}}
                 <div>
                     <label for="raid_end" class="block text-sm font-medium text-gray-700 mb-2">
                         Fin du raid <span class="text-red-500">*</span>
@@ -161,12 +181,16 @@
             </div>
         </div>
 
-        {{-- Contact et informations complémentaires --}}
+        {{-- Contact & Additional Info --}}
         <div class="mb-8">
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Contact et informations</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Contact (readonly - provenant du club) --}}
+                {{-- 
+                    Read-only fields: 
+                    These values are injected from the Club model associated with the current user.
+                    They are informational only and cannot be edited in this form.
+                --}}
                 <div class="md:col-span-2">
                     <label for="club_contact_info" class="block text-sm font-medium text-gray-700 mb-2">
                         Contact (informations du club)
@@ -181,7 +205,6 @@
                     </p>
                 </div>
 
-                {{-- Site web (readonly - provenant du club) --}}
                 <div class="md:col-span-2">
                     <label for="club_website" class="block text-sm font-medium text-gray-700 mb-2">
                         Site web (informations du club)
@@ -196,7 +219,7 @@
                     </p>
                 </div>
 
-                {{-- Illustration --}}
+                {{-- Image Upload --}}
                 <div class="md:col-span-2">
                     <label for="raid_image" class="block text-sm font-medium text-gray-700 mb-2">
                         Illustration du raid
@@ -214,7 +237,7 @@
             </div>
         </div>
 
-        {{-- Boutons d'action --}}
+        {{-- Form Actions --}}
         <div class="flex justify-between items-center pt-6 border-t">
             <a href="{{ route('raids.index') }}" 
                class="text-gray-600 hover:text-gray-900 transition">
@@ -231,6 +254,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // DOM Elements
     const searchInput = document.getElementById('organizer_search');
     const resultsDiv = document.getElementById('organizer_results');
     const selectedDiv = document.getElementById('selected_organizer');
@@ -238,24 +262,29 @@ document.addEventListener('DOMContentLoaded', function() {
     const emailInvitationDiv = document.getElementById('email_invitation');
     let searchTimeout;
 
+    // Search input listener with debouncing
     searchInput.addEventListener('input', function() {
-        clearTimeout(searchTimeout);
+        clearTimeout(searchTimeout); // Reset debounce timer
         const query = this.value.trim();
 
+        // Minimum 2 characters required to trigger search
         if (query.length < 2) {
             resultsDiv.classList.add('hidden');
             emailInvitationDiv.classList.add('hidden');
             return;
         }
 
+        // Wait 300ms after typing stops before calling API
         searchTimeout = setTimeout(() => {
             fetch(`/api/raids/search-organizers?q=${encodeURIComponent(query)}`)
                 .then(response => response.json())
                 .then(data => {
+                    // If no users found, show the manual invite form
                     if (data.length === 0) {
                         resultsDiv.classList.add('hidden');
                         emailInvitationDiv.classList.remove('hidden');
                     } else {
+                        // If users found, hide manual form and list results
                         emailInvitationDiv.classList.add('hidden');
                         resultsDiv.innerHTML = data.map(user => `
                             <div class="p-3 hover:bg-gray-100 cursor-pointer border-b" 
@@ -268,7 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         `).join('');
                         resultsDiv.classList.remove('hidden');
                         
-                        // Ajouter les événements de clic
+                        // Add click event to each result
                         resultsDiv.querySelectorAll('[data-user-id]').forEach(div => {
                             div.addEventListener('click', function() {
                                 const id = this.getAttribute('data-user-id');
@@ -283,6 +312,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 300);
     });
 
+    // Handle user selection: Update hidden input and show visual badge
     function selectOrganizer(id, name, email) {
         organizerIdInput.value = id;
         selectedDiv.innerHTML = `
@@ -296,11 +326,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 </button>
             </div>
         `;
+        // Clear search UI
         searchInput.value = '';
         resultsDiv.classList.add('hidden');
         emailInvitationDiv.classList.add('hidden');
     }
 
+    // Expose function to global scope for the 'X' button
     window.clearSelection = function() {
         organizerIdInput.value = '';
         selectedDiv.innerHTML = '';

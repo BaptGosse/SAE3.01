@@ -11,7 +11,7 @@ use OpenApi\Attributes as OA;
     description: 'API for managing raids, races, teams, and user participation'
 )]
 #[OA\Server(
-    url: '/api',
+    url: '/',
     description: 'API Server'
 )]
 #[OA\SecurityScheme(

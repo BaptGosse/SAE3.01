@@ -7,30 +7,28 @@ use App\Models\Raid;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
-use Illuminate\Support\Facades\DB;
-
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 class RaceController extends Controller
 {
     /**
-     * Affiche le formulaire de création
+     * Display the race creation form
      */
     public function create(Request $request)
     {
         $raidId = $request->query('raid_id');
 
-        if (!$raidId) {
-            abort(404, "Aucun raid sélectionné.");
+        if (! $raidId) {
+            abort(404, 'Aucun raid sélectionné.');
 
         }
 
         $raid = Raid::findOrFail($raidId);
 
         // Sécurité : Seul le responsable du raid ou un admin peut créer une course
-        if (auth()->user()->user_id !== $raid->user_id && !auth()->user()->isAdmin()) {
+        if (auth()->user()->user_id !== $raid->user_id && ! auth()->user()->isAdmin()) {
             abort(403, "Vous n'êtes pas autorisé à gérer ce raid.");
         }
 
@@ -40,10 +38,9 @@ class RaceController extends Controller
     }
 
     /**
-     * Enregistre la nouvelle course dans la BDD
+     * Store a new race in the database
      */
     public function store(Request $request)
-
     {
         // 1. Validation des données
         $request->validate([
@@ -82,14 +79,14 @@ class RaceController extends Controller
     }
 
     /**
-     * Affiche le formulaire de modification
+     * Display the race edit form
      */
     public function edit($id)
     {
         $race = Race::findOrFail($id);
 
-        if (auth()->user()->user_id !== $race->raid->user_id && !auth()->user()->isAdmin()) {
-            abort(403, "Accès interdit.");
+        if (auth()->user()->user_id !== $race->raid->user_id && ! auth()->user()->isAdmin()) {
+            abort(403, 'Accès interdit.');
         }
 
         $raid = $race->raid;
@@ -100,14 +97,14 @@ class RaceController extends Controller
     }
 
     /**
-     * Met à jour la course existante
+     * Update an existing race
      */
     public function update(Request $request, $id)
     {
         $race = Race::findOrFail($id);
 
-        if (auth()->user()->user_id !== $race->raid->user_id && !auth()->user()->isAdmin()) {
-            abort(403, "Accès interdit.");
+        if (auth()->user()->user_id !== $race->raid->user_id && ! auth()->user()->isAdmin()) {
+            abort(403, 'Accès interdit.');
         }
 
         // 1. Validation
@@ -141,7 +138,7 @@ class RaceController extends Controller
             ->where('role_name', 'Responsable Course')
             ->first();
 
-        if (!$role) {
+        if (! $role) {
             return;
         }
 
@@ -150,10 +147,10 @@ class RaceController extends Controller
             ->where('user_id', $userId)
             ->exists();
 
-        if (!$exists) {
+        if (! $exists) {
             DB::table('vik_has')->insert([
                 'role_id' => $role->role_id,
-                'user_id' => $userId
+                'user_id' => $userId,
             ]);
         }
     }

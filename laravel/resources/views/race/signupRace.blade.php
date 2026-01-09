@@ -10,6 +10,12 @@
             <h1 class="text-[72px] font-bold text-[#5D4037] tracking-[-2.16px] leading-tight">
                 Inscription à la course
             </h1>
+            
+            {{-- 
+                CAPACITY LOGIC
+                Checks against the 'race_max_team' limit defined in the database.
+                Displays visual badges (Full / Almost Full) based on current team count.
+            --}}
             @if($race->race_max_team)
                 <p class="text-lg text-gray-600 mt-2">
                     Équipes inscrites : {{ $teamsCount }} / {{ $race->race_max_team }}
@@ -21,7 +27,11 @@
                 </p>
             @endif
 
-            {{-- Règles d'âge --}}
+            {{-- 
+                AGE RESTRICTIONS DISPLAY
+                Dynamically renders complex age rules based on race configuration.
+                Only shows if minors are involved (< 18).
+            --}}
             @if($race->race_min_age < 18 && ($race->race_limit_age || $race->race_major_age))
                 <div class="bg-blue-50 border-2 border-blue-500 rounded-lg p-4 mt-4 mx-auto max-w-2xl text-left">
                     <p class="font-bold text-blue-900 mb-2 flex items-center gap-2">
@@ -51,12 +61,20 @@
         {{-- Form Card --}}
         <div class="bg-white border border-[#d9d9d9] rounded-lg p-7 w-full max-w-[600px]">
             @auth
+                {{-- 
+                    WORKFLOW: CLUB MANAGER
+                    Specific view for Club Managers who want to add members to an existing team.
+                    Triggered only if:
+                    1. User has "Responsable Club" role.
+                    2. User already has a team for this race.
+                    3. The URL contains 'add_members' parameter.
+                --}}
                 @if (auth()->user()->hasRole("Responsable Club") && auth()->user()->team($race->race_id)->isNotEmpty() && request()->has('add_members'))
-                    {{-- Formulaire Responsable Club - Ajouter des membres à une équipe existante --}}
+                    
                     <form action="{{ route('race.register.team', ['id' => $race->race_id]) }}" method="POST" class="space-y-7" id="team-registration-form">
                         @csrf
 
-                        {{-- Sélection de l'équipe --}}
+                        {{-- Team Selector: Triggers a page reload via JS on change to fetch team-specific data --}}
                         <div class="space-y-2">
                             <label for="team_id" class="block text-[#1e1e1e] text-[19.15px] font-normal leading-normal">
                                 Sélectionner une équipe
@@ -81,13 +99,14 @@
                             @enderror
                         </div>
 
+                        {{-- Member Selection: Only shown if a team is selected --}}
                         @if($selectedTeamId)
-                            {{-- Sélection des membres du club --}}
                             <div class="space-y-2">
                                 <label class="block text-[#1e1e1e] text-[19.15px] font-normal leading-normal">
                                     Ajouter des membres à l'équipe
                                 </label>
                                 
+                                {{-- List of available club members (fetched from controller based on club relationship) --}}
                                 <div class="max-h-64 overflow-y-auto border border-[#d9d9d9] rounded-lg p-4 space-y-2 bg-white">
                                     @forelse ($availableMembers as $member)
                                         <label class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded cursor-pointer transition">
@@ -119,7 +138,6 @@
                                 </p>
                             </div>
 
-                            {{-- Submit Button --}}
                             <div>
                                 <button
                                     type="submit"
@@ -132,21 +150,22 @@
                         @endif
                     </form>
 
-                    {{-- Script pour recharger la page avec l'équipe sélectionnée --}}
+                    {{-- 
+                        Javascript for Team Selection
+                        Reloads the page with 'selected_team' query param when dropdown changes.
+                        This allows the controller to re-fetch available members for that specific team.
+                    --}}
                     <script>
                         document.addEventListener('DOMContentLoaded', function() {
                             const teamSelect = document.getElementById('team_id');
                             const form = document.getElementById('team-registration-form');
                             
                             if (teamSelect) {
-                                // Empêcher la soumission normale du form quand on change d'équipe
+                                // Prevent default submit, use URL redirection instead
                                 teamSelect.addEventListener('change', function(e) {
                                     if (this.value) {
-                                        // Construire l'URL avec le paramètre selected_team
                                         const url = new URL(window.location.href);
                                         url.searchParams.set('selected_team', this.value);
-                                        
-                                        // Rediriger vers la nouvelle URL
                                         window.location.href = url.toString();
                                     }
                                 });
@@ -155,8 +174,12 @@
                     </script>
 
                 @else
-                    {{-- Tous les utilisateurs - Créer une équipe --}}
+                    {{-- 
+                        WORKFLOW: STANDARD USER (CREATE TEAM)
+                        This section handles new team creation for standard users or admins.
+                    --}}
                     <div class="space-y-6">
+                        {{-- Blocking State: Max Teams Reached --}}
                         @if($maxTeamsReached)
                             <div class="bg-red-50 border-l-4 border-red-400 p-4">
                                 <div class="flex">
@@ -184,6 +207,11 @@
                                 <h2 class="text-2xl font-bold text-gray-800">Comment souhaitez-vous participer ?</h2>
                                 <p class="text-gray-600">Choisissez votre mode de participation pour cette course</p>
 
+                                {{-- 
+                                    Warning: Already Participating
+                                    The user is already a *runner* in a team. 
+                                    They can create new teams as a *manager*, but cannot run in them.
+                                --}}
                                 @if($isAlreadyParticipant)
                                     <div class="bg-gradient-to-r from-orange-50 to-orange-100 border-2 border-orange-400 px-6 py-4 rounded-xl shadow-md">
                                         <div class="flex items-start gap-4">
@@ -232,6 +260,7 @@
                                     </div>
                                 @endif
 
+                                {{-- License Warning: Reminder for users without a license or PPS --}}
                                 @if(!auth()->user()->hasLicence() && !auth()->user()->user_medical_doc_path)
                                     <div class="bg-yellow-50 border border-yellow-200 px-4 py-3 rounded-lg">
                                         <p class="text-sm text-yellow-800">
@@ -242,7 +271,7 @@
                             </div>
 
                             <div class="grid grid-cols-1 gap-4">
-                                {{-- Option 1: Créer une nouvelle équipe --}}
+                                {{-- Option 1: Create a brand new team --}}
                                 <a href="{{ route('teams.create', ['race_id' => $race->race_id]) }}"
                                    class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#44843c] hover:bg-green-50 transition group">
                                 <div class="flex items-start gap-4">
@@ -266,7 +295,7 @@
                                 </div>
                             </a>
 
-                            {{-- Option 2: Mes équipes existantes --}}
+                            {{-- Option 2: Go to My Teams list --}}
                             <a href="{{ route('teams.index') }}"
                                class="block p-6 border-2 border-gray-200 rounded-lg hover:border-[#44843c] hover:bg-green-50 transition group">
                                 <div class="flex items-start gap-4">
