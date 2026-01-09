@@ -574,7 +574,7 @@ class ClubController extends Controller
             'license_number' => 'required|string|max:50',
         ]);
 
-        $alreadyMember = $club->members()->where('vik_member.user_id', $validated['user_id'])->exists();
+        $alreadyMember = $club->members()->where('user_id', $validated['user_id'])->exists();
 
         if ($alreadyMember) {
             return response()->json(['message' => 'User is already a member of this club'], 422);
