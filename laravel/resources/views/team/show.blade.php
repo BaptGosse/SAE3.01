@@ -4,6 +4,8 @@
 <div class="bg-gray-50 py-6 md:py-12">
     <div class="container mx-auto px-4 sm:px-6">
         <div class="max-w-6xl mx-auto">
+            
+            {{-- Flash Messages: Display success or error feedback from the controller --}}
             @if(session('success'))
                 <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-6">
                     {{ session('success') }}
@@ -16,7 +18,12 @@
                 </div>
             @endif
 
-            <!-- Alerte si équipe invalide (inscriptions closes ET incomplète) -->
+            {{-- 
+                SECTION: Team Status Alerts
+                Logic flow to determine the current state of the team and display the appropriate alert.
+                Priorities: Invalid > Validated > Incomplete.
+            --}}
+
             @if($team->isInvalid())
                 <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
                     <div class="flex">
@@ -37,6 +44,7 @@
                         </div>
                     </div>
                 </div>
+            
             @elseif($team->isRegistrationClosed() && $team->isComplete())
                 <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6">
                     <div class="flex">
@@ -55,6 +63,7 @@
                         </div>
                     </div>
                 </div>
+
             @elseif(!$team->isComplete())
                 <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
                     <div class="flex">
@@ -83,7 +92,7 @@
                     </div>
                 </div>
             @endif
-            <!-- Alerte équipe pleine -->
+
             @if($team->race->race_max_participant_team && $team->participants->count() >= $team->race->race_max_participant_team)
                 <div class="bg-orange-50 border-l-4 border-orange-400 p-4 mb-6">
                     <div class="flex">
@@ -106,12 +115,13 @@
                 </div>
             @endif
 
-            <!-- Team Header -->
+            {{-- SECTION: Team Header & Metadata --}}
             <div class="bg-white shadow-md rounded-lg p-4 sm:p-6 mb-4 sm:mb-6 border border-gray-200">
                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4 sm:mb-6">
                     <div class="flex-1 min-w-0">
                         <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2">
                             <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 truncate">{{ $team->team_name }}</h1>
+                            {{-- Visual badge for the Captain (User who created the team) --}}
                             @if(auth()->id() === $team->user_id)
                                 <span class="px-3 py-1.5 bg-[#44843c]/10 text-[#44843c] rounded-lg text-sm font-medium w-fit">
                                     Responsable
@@ -120,8 +130,8 @@
                         </div>
                     </div>
 
+                    {{-- Payment Status Indicators --}}
                     <div class="flex-shrink-0 flex flex-col items-end gap-2">
-
                         @if($team->team_is_paid > 0)
                             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-100 text-green-700 text-xs sm:text-sm rounded-lg font-medium w-full sm:w-auto justify-center">
                                 <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,7 +156,6 @@
                     </div>
                 </div>
 
-                <!-- Info paiement -->
                 @if($team->team_is_paid == 0)
                     <div class="bg-blue-50 border-l-4 border-blue-400 p-3 sm:p-4 mb-4">
                         <div class="flex">
@@ -167,7 +176,7 @@
                         </div>
                     </div>
                 @endif
-                <!-- Informations du Raid et de la Course -->
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4 p-3 sm:p-4 bg-gray-50 rounded-lg border border-gray-200">
                     <div>
                         <div class="flex items-center gap-2 mb-2">
@@ -195,7 +204,6 @@
                     </div>
                 </div>
 
-                <!-- Responsable d'équipe -->
                 <div class="pt-3 sm:pt-4 border-t border-gray-200">
                     <div class="flex items-center gap-2 mb-1">
                         <svg class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -210,13 +218,14 @@
                 </div>
             </div>
 
-            <!-- Layout en colonnes : Ajout membre + Liste membres -->
+            {{-- SECTION: Member Management Grid (Add Member & List) --}}
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
-                <!-- Colonne gauche : Ajouter un membre (Responsable uniquement) -->
-
+                
+                {{-- Only visible if User is Captain AND Team is not full --}}
                 @if(auth()->id() === $team->user_id && !($team->race->race_max_participant_team && $team->participants->count() >= $team->race->race_max_participant_team))
 
                     <div class="bg-white shadow-md rounded-lg border border-gray-200" x-data="{
+                    // Alpine.js Reactive State
                     selectedUser: null,
                     searchQuery: '',
                     searchResults: [],
@@ -225,6 +234,7 @@
                     pps: '',
                     raceId: {{ $team->race->race_id }},
 
+                    // Function to search users via API
                     async searchUsers() {
                         if (this.searchQuery.length < 2) {
                             this.searchResults = [];
@@ -261,28 +271,28 @@
                         }
                     },
 
+                    // Function to validate and select a user
                     selectUser(user) {
-                        // Bloquer si déjà participant ou conflit d'horaire
+                        // Check if user is already participating in this race
                         if (user.isAlreadyParticipant) {
                             alert('⚠️ Cette personne est déjà inscrite en tant que participant à cette course.\\n\\nElle ne peut pas rejoindre une autre équipe.');
                             return;
                         }
 
-
-                        // Vérifier si non éligible (non-licencié pour course avec puce ou compétition)
+                        // Check eligibility logic (Licence required for competitive races)
                         if (user.notEligible) {
                             alert(`⚠️ Impossible d'ajouter ${user.name}.\\n\\n${user.notEligibleReason}.\\nSeuls les membres licenciés peuvent participer à cette course.`);
                             return;
                         }
 
-
+                        // Check for schedule conflicts with other races
                         if (user.hasScheduleConflict) {
                             const conflictDetails = user.conflictingRaces.map(r => `${r.name} (${r.start} - ${r.end})`).join('\\n');
                             alert(`⚠️ Cette personne a un conflit d'horaires avec :\\n\\n${conflictDetails}`);
                             return;
                         }
 
-                        // Sélectionner l'utilisateur
+                        // Set the selected user state
                         this.selectedUser = user;
                         this.searchQuery = '';
                         this.searchResults = [];
@@ -312,9 +322,9 @@
 
                     <form action="{{ route('teams.add-member', $team->team_id) }}" method="POST" class="p-4 sm:p-6 space-y-4">
                         @csrf
+                        {{-- Hidden input mapped to the Alpine.js selectedUser ID --}}
                         <input type="hidden" name="user_id" x-bind:value="selectedUser ? selectedUser.id : ''" required>
 
-                        <!-- Recherche d'utilisateur -->
                         <div class="space-y-3">
                             <label class="block text-sm font-medium text-gray-700">
                                 <span class="flex items-center gap-2">
@@ -325,7 +335,6 @@
                                 </span>
                             </label>
 
-                            <!-- Champ de recherche (masqué si utilisateur sélectionné) -->
                             <div x-show="!selectedUser" class="relative">
                                 <input type="text"
                                        x-model="searchQuery"
@@ -334,7 +343,6 @@
                                        placeholder="Nom, prénom ou email..."
                                        class="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] focus:outline-none">
 
-                                <!-- Loading indicator -->
                                 <div x-show="isSearching" class="absolute right-3 top-2.5">
                                     <svg class="animate-spin h-5 w-5 text-[#44843c]" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -342,7 +350,6 @@
                                     </svg>
                                 </div>
 
-                                <!-- Résultats de recherche -->
                                 <div x-show="showResults && searchResults.length > 0"
                                      @click.away="showResults = false"
                                      class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
@@ -365,7 +372,6 @@
                                     </template>
                                 </div>
 
-                                <!-- Message aucun résultat -->
                                 <div x-show="showResults && searchResults.length === 0 && !isSearching && searchQuery.length >= 2"
                                      @click.away="showResults = false"
                                      class="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg p-4">
@@ -373,7 +379,6 @@
                                 </div>
                             </div>
 
-                            <!-- Carte utilisateur sélectionné -->
                             <div x-show="selectedUser" class="bg-green-50 border-2 border-[#44843c] rounded-lg p-4">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="flex-1">
@@ -404,7 +409,6 @@
                             </div>
                         </div>
 
-                        <!-- PPS (si non licencié) -->
                         <template x-if="selectedUser && selectedUser.hasLicense === false">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -425,7 +429,6 @@
                             </div>
                         </template>
 
-                        <!-- Bouton d'ajout -->
                         <div>
                             <button type="submit"
                                     :disabled="!selectedUser"
@@ -447,11 +450,9 @@
                     @enderror
                     </div>
                 @else
-                    <!-- Placeholder pour non-responsable -->
                     <div></div>
                 @endif
 
-                <!-- Colonne droite : Participants -->
                 <div class="bg-white shadow-md rounded-lg border border-gray-200">
                     <div class="bg-gray-100 px-4 sm:px-6 py-3 sm:py-4 rounded-t-lg border-b border-gray-200">
                         <div class="flex items-center gap-2 mb-2">
@@ -526,7 +527,7 @@
                                         </div>
                                     </div>
 
-                                    {{-- Formulaire PPS pour le responsable --}}
+                                    {{-- PPS Update Form: Allows the captain to add/update PPS for a member --}}
                                     @if(auth()->id() === $team->user_id && !$participant->hasLicence())
                                         <div class="mt-3 pt-3 border-t border-gray-200">
                                             <form action="{{ route('teams.update-member-pps', ['teamId' => $team->team_id, 'userId' => $participant->user_id]) }}" method="POST" class="flex flex-col sm:flex-row gap-2">
@@ -562,7 +563,8 @@
                 </div>
             </div>
 
-            <!-- Gestion des liaisons Majeur-Mineur -->
+            {{-- SECTION: Minor/Major Responsibility Linking --}}
+            {{-- Requires captain access AND presence of minors who need a guardian --}}
             @if(auth()->id() === $team->user_id && count($minorsNeedingResponsible) > 0)
                 <div class="bg-white shadow-md rounded-lg border border-gray-200 mb-6">
                     <div class="bg-[#FF9800] text-white px-4 sm:px-6 py-3 sm:py-4 rounded-t-lg">
@@ -578,6 +580,7 @@
                     </div>
 
                     <div class="p-4 sm:p-6">
+                        {{-- Error: No majors available to take responsibility --}}
                         @if(count($availableMajors) === 0)
                             <div class="bg-red-50 border border-red-200 rounded-lg p-4">
                                 <div class="flex items-start gap-2">
@@ -625,6 +628,7 @@
                                     </ul>
                                 </div>
 
+                                {{-- Iterate through minors to assign a responsible adult --}}
                                 @foreach($minorsNeedingResponsible as $minor)
                                     @php
                                         $minorAge = \Carbon\Carbon::parse($minor->user_birth_date)->diffInYears($team->race->race_start);
@@ -678,7 +682,8 @@
                 </div>
             @endif
 
-            <!-- Alertes PPS manquants -->
+            {{-- SECTION: Global Missing PPS Alert --}}
+            {{-- Checks for any participant who is not licensed and missing their medical doc --}}
             @php
                 $missingPps = $team->participants->filter(function($p) {
                     return !$p->hasLicence() && !$p->user_medical_doc_path;
@@ -719,7 +724,6 @@
                 </div>
             @endif
 
-            <!-- Actions -->
             <div class="mt-4 sm:mt-6 flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <a href="{{ route('teams.index') }}" class="w-full sm:w-auto px-6 py-3 bg-[#44843c] text-white rounded-lg hover:bg-[#2d5a27] font-medium transition inline-flex items-center justify-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

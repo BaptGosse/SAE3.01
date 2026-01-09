@@ -1,29 +1,43 @@
+/**
+ * Global function to load more items via AJAX.
+ * @param {string} type - The context type (e.g., 'raids' or 'races').
+ */
 window.loadMore = function(type) {
+    // DOM Elements selection
     const btn = document.getElementById('btn-' + type);
     const container = document.getElementById(type + '-container');
+    
+    // Retrieve data attributes set in the Blade template
     const page = btn.getAttribute('data-page');
     const routeUrl = btn.getAttribute('data-url');
     const originalText = btn.innerText;
     
-    // On définit l'image de secours ici (chemin vers le dossier public)
+    // Define fallback image path (must exist in public folder)
     const fallbackImage = '/images/default.jpg'; 
 
+    // UI Feedback: Set button to loading state
     btn.innerText = "Chargement...";
     btn.disabled = true;
 
+    // URL Construction: Append the specific page number query param
     const currentParams = new URLSearchParams(window.location.search);
     currentParams.set('page_' + type, page);
     
     const url = routeUrl + "?" + currentParams.toString();
 
+    // AJAX Request
+    // Headers are crucial for Laravel to detect $request->ajax()
     fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } })
         .then(res => res.json())
         .then(data => {
+            // Iterate through received data items
             data.data.forEach(item => {
                 let html = '';
 
                 if (type === 'raids') {
-                    // Gestion du bouton Admin
+                    // --- RAID CARD GENERATION ---
+
+                    // Conditional Admin Button Logic
                     let adminBtn = '';
                     if (item.is_admin) {
                         adminBtn = `
@@ -33,7 +47,8 @@ window.loadMore = function(type) {
                         </a>`;
                     }
 
-                    // HTML du RAID avec la correction sur l'image (onerror)
+                    // Build HTML string for Raid Card
+                    // Note: 'onerror' handles broken image links inline
                     html = `
                     <div class="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition border border-gray-100">
                         <div class="h-40 bg-gray-200 w-full object-cover relative">
@@ -56,7 +71,9 @@ window.loadMore = function(type) {
                         </div>
                     </div>`;
                 } else {
-                    // HTML des courses (si tu décides de les remettre un jour)
+                    // --- RACE CARD GENERATION (Fallback/Future use) ---
+                    
+                    // Auth check for button display
                     let btnHtml = item.auth 
                         ? `<button class="bg-black text-white px-4 py-2 rounded text-sm hover:bg-gray-800">S'inscrire</button>`
                         : `<span class="text-xs text-gray-400 italic">Connexion requise</span>`;
@@ -80,19 +97,23 @@ window.loadMore = function(type) {
                     </div>`;
                 }
 
+                // Efficiently append new HTML to the container
                 container.insertAdjacentHTML('beforeend', html);
             });
 
+            // Pagination Logic: Update button or remove it
             if (data.hasMore) {
+                // Prepare for next page
                 btn.setAttribute('data-page', parseInt(page) + 1);
                 btn.innerText = originalText;
                 btn.disabled = false;
             } else {
+                // No more data, remove the button
                 btn.remove();
             }
         })
         .catch(err => {
-            console.error(err);
+            console.error('LoadMore Error:', err);
             btn.innerText = "Erreur !";
         });
 };

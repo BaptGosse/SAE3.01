@@ -4,9 +4,11 @@
 <div class="bg-gray-50 py-12">
     <div class="container mx-auto px-6">
         <div class="max-w-4xl mx-auto">
-            <!-- Header -->
+            
             <div class="bg-white shadow-md rounded-lg p-6 mb-6 border border-gray-200">
                 <h1 class="text-3xl font-bold text-gray-900 mb-4">Créer une équipe</h1>
+                
+                {{-- Display basic Raid/Race info --}}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
                     <div>
                         <span class="font-semibold text-gray-700">Raid:</span>
@@ -21,6 +23,8 @@
                         <p class="text-gray-900">{{ $race->race_start->format('d/m/Y H:i') }}</p>
                     </div>
                 </div>
+
+                {{-- Pricing & Payment Information (if applicable) --}}
                 <div class="mt-4 pt-4 border-t border-gray-200 space-y-3">
                     @if($race->race_licprice)
                         <div class="flex items-center gap-2">
@@ -41,6 +45,8 @@
                             </p>
                         </div>
                     @endif
+
+                    {{-- Capacity Check: Show registration progress --}}
                     @if($race->race_max_team)
                         <p class="text-sm text-gray-600">
                             <span class="font-semibold text-gray-700">Équipes inscrites:</span>
@@ -55,7 +61,6 @@
                 </div>
             </div>
 
-            <!-- Messages de session (erreurs et succès) -->
             @if(session('error'))
                 <div class="bg-red-50 border-l-4 border-red-400 p-6 mb-6">
                     <div class="flex">
@@ -92,6 +97,7 @@
                 </div>
             @endif
 
+            {{-- Laravel Validation Errors --}}
             @if($errors->any())
                 <div class="bg-red-50 border-l-4 border-red-400 p-6 mb-6">
                     <div class="flex">
@@ -114,6 +120,7 @@
                 </div>
             @endif
 
+            {{-- Block form if max teams reached --}}
             @if($maxTeamsReached)
                 <div class="bg-red-50 border-l-4 border-red-400 p-6 mb-6">
                     <div class="flex">
@@ -141,7 +148,6 @@
                 </div>
             @endif
 
-            <!-- Form -->
             @if(!$maxTeamsReached)
             <div class="bg-white shadow-md rounded-lg p-8 border border-gray-200"
                  x-data="teamForm()"
@@ -152,7 +158,6 @@
                     @csrf
                     <input type="hidden" name="race_id" value="{{ $race->race_id }}">
 
-                    <!-- Team Name -->
                     <div class="mb-8">
                         <label for="team_name" class="block text-sm font-medium text-gray-700 mb-2">
                             Nom de l'équipe <span class="text-red-500">*</span>
@@ -169,7 +174,6 @@
                         @enderror
                     </div>
 
-                    <!-- Participants Section -->
                     <div class="mb-8">
                         <h2 class="text-xl font-semibold text-gray-900 mb-2">Membres de l'équipe</h2>
 
@@ -181,6 +185,7 @@
 
                         </p>
 
+                        {{-- License Warning: Display if chip or special allocation is enabled --}}
                         @if($race->race_puce == 1 || $race->race_id_vik_allocate == 1)
                             <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
                                 <div class="flex">
@@ -203,7 +208,6 @@
                             </div>
                         @endif
 
-                        <!-- Search Input -->
                         <div class="relative mb-6">
                             <label for="search_member" class="block text-sm font-medium text-gray-700 mb-2">
                                 Rechercher un membre
@@ -216,12 +220,12 @@
                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] focus:outline-none"
                                    placeholder="Tapez un nom, prénom ou email...">
 
-                            <!-- Search Results Dropdown -->
                             <div x-show="showResults && searchResults.length > 0"
                                  @click.away="showResults = false"
                                  class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                                 <template x-for="user in searchResults" :key="user.id">
                                     <div @click="addParticipant(user)"
+                                         {{-- Conditional styling for disabled/ineligible users --}}
                                          :class="user.hasScheduleConflict || user.isAlreadyParticipant || user.notEligible ? 'bg-red-50 border-red-200 cursor-not-allowed opacity-75' : 'hover:bg-[#e8f5e8] cursor-pointer'"
                                          class="px-4 py-3 border-b border-gray-200 last:border-0">
                                         <div class="flex items-center justify-between">
@@ -231,12 +235,12 @@
                                             </div>
 
                                             <div x-show="user.hasScheduleConflict || user.isAlreadyParticipant || user.notEligible" class="ml-2">
-
                                                 <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                                 </svg>
                                             </div>
                                         </div>
+                                        {{-- Various Error Messages for ineligible users --}}
                                         <div x-show="user.isAlreadyParticipant" class="mt-2 text-xs text-red-700 flex items-start gap-1">
                                             <svg class="w-3 h-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
@@ -250,7 +254,6 @@
                                             <span x-text="user.notEligibleReason"></span>
                                         </div>
                                         <div x-show="user.hasScheduleConflict && !user.isAlreadyParticipant && !user.notEligible" class="mt-2 text-xs text-red-700 flex items-start gap-1">
-
                                             <svg class="w-3 h-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                             </svg>
@@ -260,7 +263,6 @@
                                 </template>
                             </div>
 
-                            <!-- No Results Message -->
                             <div x-show="showResults && searchQuery.length >= 2 && searchResults.length === 0 && !searching"
                                  @click.away="showResults = false"
                                  class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg p-4">
@@ -273,7 +275,6 @@
                             </div>
                         </div>
 
-                        <!-- Invite Form -->
                         <div x-show="showInviteForm" class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
                             <h3 class="font-medium text-gray-900 mb-4">Inviter une personne non inscrite</h3>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -310,7 +311,6 @@
                             </div>
                         </div>
 
-                        <!-- Pending Invitations -->
                         <div x-show="invitations.length > 0" class="space-y-3 mb-6">
                             <h3 class="text-sm font-medium text-gray-700">Invitations en attente:</h3>
                             <template x-for="(invitation, index) in invitations" :key="index">
@@ -328,6 +328,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                                         </svg>
                                     </button>
+                                    {{-- Hidden inputs to send invitations array to backend --}}
                                     <input type="hidden" :name="'invitations[' + index + '][firstname]'" :value="invitation.firstname">
                                     <input type="hidden" :name="'invitations[' + index + '][name]'" :value="invitation.name">
                                     <input type="hidden" :name="'invitations[' + index + '][email]'" :value="invitation.email">
@@ -335,7 +336,6 @@
                             </template>
                         </div>
 
-                        <!-- Selected Participants -->
                         <div class="space-y-3 mb-6">
                             <div class="flex items-center justify-between">
                                 <h3 class="text-sm font-medium text-gray-700">Participants sélectionnés:</h3>
@@ -368,7 +368,6 @@
                                         </button>
                                     </div>
 
-                                    <!-- Champ PPS pour les non-licenciés -->
                                     <div x-show="!participant.hasLicense" class="mt-3 pt-3 border-t border-green-300">
                                         <label class="block text-sm font-medium text-gray-700 mb-2">
                                             Numéro PPS (certificat médical)
@@ -377,7 +376,6 @@
                                         <input type="text"
                                                x-model="participant.pps"
                                                placeholder="PABC123EFG4"
-
                                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#44843c] focus:border-[#44843c] focus:outline-none text-sm">
 
                                         <p class="text-xs text-gray-500 mt-1">
@@ -391,8 +389,8 @@
                                         </p>
                                     </div>
 
+                                    {{-- Hidden inputs to send participants array to backend --}}
                                     <input type="hidden" name="participants[]" :value="participant.id">
-                                    <!-- N'envoyer le PPS que pour les non-licenciés -->
                                     <template x-if="!participant.hasLicense">
                                         <input type="hidden" :name="'pps[' + participant.id + ']'" :value="participant.pps || ''">
                                     </template>
@@ -402,7 +400,6 @@
                         </div>
                     </div>
 
-                    <!-- Submit Button -->
                     <div class="flex gap-4">
                         <button type="submit"
                                 onclick="console.log('Button clicked!'); return true;"
@@ -426,6 +423,7 @@
 <script>
 function teamForm() {
     return {
+        // Alpine.js Reactive Data
         searchQuery: '',
         searchResults: [],
         showResults: false,
@@ -439,14 +437,13 @@ function teamForm() {
             email: ''
         },
         raceId: {{ $race->race_id }},
-
         maxParticipants: {{ $race->race_max_participant_team ?? 'null' }},
 
-
         init() {
-            // Initialization if needed
+            // Initialization hook
         },
 
+        // API User Search
         async searchUsers() {
             if (this.searchQuery.length < 2) {
                 this.searchResults = [];
@@ -471,41 +468,43 @@ function teamForm() {
             }
         },
 
+        // Add user to the participant list (with validation)
         addParticipant(user) {
-            // Check if already added
+            // Check if already in current list
             if (this.participants.find(p => p.id === user.id)) {
                 alert('Ce participant est déjà dans la liste.');
                 return;
             }
 
-
-            // Vérifier si le nombre maximum de participants est atteint
+            // Check max participants limit
             if (this.maxParticipants && this.participants.length >= this.maxParticipants) {
                 alert(`❌ Impossible d'ajouter ${user.name}.\n\nLe nombre maximum de participants (${this.maxParticipants}) pour cette équipe est atteint.`);
                 return;
             }
-            // Vérifier si déjà participant à cette course
+            
+            // Check if user is already registered elsewhere for this race
             if (user.isAlreadyParticipant) {
                 alert(`❌ Impossible d'ajouter ${user.name}.\n\nCette personne est déjà inscrite en tant que participant à cette course.\nElle ne peut pas rejoindre une autre équipe.`);
                 return;
             }
 
-            // Vérifier si non éligible (non-licencié pour course avec puce ou compétition)
+            // Check eligibility (License rules)
             if (user.notEligible) {
                 alert(`❌ Impossible d'ajouter ${user.name}.\n\n${user.notEligibleReason}.\nSeuls les membres licenciés peuvent participer à cette course.`);
                 return;
             }
-            // Vérifier les conflits d'horaires
+            
+            // Check schedule conflicts
             if (user.hasScheduleConflict) {
                 const conflictDetails = user.conflictingRaces.map(r => `${r.name} (${r.start} - ${r.end})`).join(', ');
                 alert(`❌ Impossible d'ajouter ${user.name}.\n\nCette personne a un conflit d'horaires avec : ${conflictDetails}`);
                 return;
             }
 
-            // Ajouter le participant avec son PPS existant ou vide
+            // Add user to list, preserving any existing PPS data
             this.participants.push({
                 ...user,
-                pps: user.pps || '' // Utiliser le PPS existant de l'utilisateur
+                pps: user.pps || '' 
             });
             this.searchQuery = '';
             this.searchResults = [];
@@ -516,6 +515,7 @@ function teamForm() {
             this.participants = this.participants.filter(p => p.id !== userId);
         },
 
+        // Add external invitation
         addInvitation() {
             if (!this.inviteForm.firstname || !this.inviteForm.name || !this.inviteForm.email) {
                 alert('Veuillez remplir tous les champs de l\'invitation.');

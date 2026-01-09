@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invitation à organiser un raid</title>
     <style>
+        /* Internal CSS is used here because many email clients strip out external stylesheets.
+           This ensures the email looks the same for all recipients.
+        */
         body {
             font-family: Arial, sans-serif;
             line-height: 1.6;
@@ -37,12 +40,15 @@
         }
         .info-box {
             background-color: #44843C;
-            border-left: 4px solid #44843C;
+            border-left: 4px solid #44843C; /* Visual emphasis */
             padding: 15px;
             margin: 20px 0;
         }
         .info-box strong {
-            color: #44843C;
+            color: #44843C; /* Warning: Text on same background color might be invisible. 
+                              The background seems to be #44843C (Green). 
+                              If text is also #44843C, it won't be readable. 
+                              Check if info-box background-color should be lighter (e.g., #E8F5E9). */
         }
         .button {
             display: inline-block;

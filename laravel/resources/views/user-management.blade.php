@@ -4,6 +4,7 @@
 <div class="flex min-h-screen bg-white relative">
 
     {{-- Sidebar left --}}
+    {{-- Static sidebar navigation for desktop views. Hidden on mobile. --}}
     <aside class="w-72 bg-[#FDF8F6] border-r border-gray-200 flex flex-col sticky top-16 h-[calc(100vh-64px)] shadow-sm z-10 hidden md:flex">
         <div class="p-6 flex-1 overflow-y-auto">
             <div class="bg-[#44843C] text-white p-4 rounded-xl font-bold text-center text-lg shadow-lg mb-10 tracking-tight">
@@ -11,6 +12,7 @@
             </div>
 
             <nav class="space-y-2">
+                {{-- Navigation links passing parameters to routes --}}
                 <a href="{{ route('admin.dashboard', ['section' => 'clubs']) }}"
                     class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all text-gray-600 hover:bg-[#E8F5E9] hover:text-[#44843C]">
                     <span class="text-xl"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus-icon lucide-circle-plus"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg></span> Gestion des Clubs
@@ -32,420 +34,441 @@
             <p class="text-gray-600 mt-2">Administration des utilisateurs et de leurs informations</p>
         </div>
 
-        {{-- Conteneur des notifications toast --}}
-    <div id="toast-container" class="fixed top-6 right-6 z-[9999] space-y-4"></div>
+        {{-- Toast Notification Container --}}
+        {{-- This container is populated by JS when success/error events occur --}}
+        <div id="toast-container" class="fixed top-6 right-6 z-[9999] space-y-4"></div>
 
-    {{-- Messages de succès (affichés comme toast) --}}
-    @if(session('success'))
-        <div id="success-notification" class="hidden">{{ session('success') }}</div>
-    @endif
+        {{-- Blade Session Flash Messages --}}
+        {{-- These hidden divs hold server-side messages that JS will grab to create toasts on page load --}}
+        @if(session('success'))
+            <div id="success-notification" class="hidden">{{ session('success') }}</div>
+        @endif
 
-    {{-- Messages d'erreur (affichés comme toast) --}}
-    @if(session('error'))
-        <div id="error-notification" class="hidden">{{ session('error') }}</div>
-    @endif
+        @if(session('error'))
+            <div id="error-notification" class="hidden">{{ session('error') }}</div>
+        @endif
 
-    {{-- Statistiques rapides --}}
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #1976D2;">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">Total Utilisateurs</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->count() }}</p>
+        {{-- Quick Statistics Dashboard --}}
+        {{-- Uses Laravel Collection methods (count, filter) to compute stats on the fly from the $users variable --}}
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #1976D2;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Total Utilisateurs</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->count() }}</p>
+                    </div>
+                    {{-- Icons omitted for brevity --}}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
                 </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
+            </div>
+
+            <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #D32F2F;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Administrateurs</p>
+                        {{-- Filter: Count users where isAdmin() returns true --}}
+                        <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isAdmin())->count() }}</p>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #D32F2F;">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #FBC02D;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Gestionnaires Club</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isClubManager())->count() }}</p>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #5D4037;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Organisateurs Raid</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isRaidOrganizer())->count() }}</p>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                        <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #44843C;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Utilisateurs Licenciés</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->hasLicence())->count() }}</p>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                        <rect width="20" height="16" x="2" y="4" rx="2"/>
+                        <path d="M7 15h0M2 9.5h20"/>
+                    </svg>
+                </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #D32F2F;">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">Administrateurs</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isAdmin())->count() }}</p>
-                </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #D32F2F;">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                    <path d="m9 12 2 2 4-4"/>
-                </svg>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #FBC02D;">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">Gestionnaires Club</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isClubManager())->count() }}</p>
-                </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #5D4037;">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">Organisateurs Raid</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->isRaidOrganizer())->count() }}</p>
-                </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
-                    <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
-                </svg>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-lg shadow p-6 border-l-4" style="border-color: #44843C;">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-gray-600 text-sm font-medium">Utilisateurs Licenciés</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-1">{{ $users->filter(fn($u) => $u->hasLicence())->count() }}</p>
-                </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
-                    <rect width="20" height="16" x="2" y="4" rx="2"/>
-                    <path d="M7 15h0M2 9.5h20"/>
-                </svg>
-            </div>
-        </div>
-    </div>
-
-    {{-- Liste des utilisateurs --}}
-    <div class="bg-white rounded-xl shadow-md overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full" id="usersTable">
-                <thead class="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(0)">
-                            <div class="flex items-center gap-2">
-                                Utilisateur
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
-                                    <path d="m7 15 5 5 5-5"/>
-                                    <path d="m7 9 5-5 5 5"/>
-                                </svg>
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(1)">
-                            <div class="flex items-center gap-2">
-                                Email
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
-                                    <path d="m7 15 5 5 5-5"/>
-                                    <path d="m7 9 5-5 5 5"/>
-                                </svg>
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(2)">
-                            <div class="flex items-center gap-2">
-                                Téléphone
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
-                                    <path d="m7 15 5 5 5-5"/>
-                                    <path d="m7 9 5-5 5 5"/>
-                                </svg>
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(3)">
-                            <div class="flex items-center gap-2">
-                                Licencié
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
-                                    <path d="m7 15 5 5 5-5"/>
-                                    <path d="m7 9 5-5 5 5"/>
-                                </svg>
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(4)">
-                            <div class="flex items-center gap-2">
-                                Rôles
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
-                                    <path d="m7 15 5 5 5-5"/>
-                                    <path d="m7 9 5-5 5 5"/>
-                                </svg>
-                            </div>
-                        </th>
-                        <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    @foreach($users as $user)
-                        <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="toggleDetails('user-{{ $user->user_id }}')">
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-gradient-to-br flex items-center justify-center text-white font-bold" style="background: linear-gradient(135deg, #44843C 0%, #1976D2 100%);">
-                                        {{ strtoupper(substr($user->user_firstname, 0, 1)) }}{{ strtoupper(substr($user->user_name, 0, 1)) }}
-                                    </div>
-                                    <div>
-                                        <div class="font-bold text-gray-900">{{ $user->user_firstname }} {{ $user->user_name }}</div>
-                                        <div class="text-sm text-gray-500">ID: {{ $user->user_id }}</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-2 text-gray-700">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
-                                        <rect width="20" height="16" x="2" y="4" rx="2"/>
-                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+        {{-- User List Table --}}
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full" id="usersTable">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            {{-- Sorting headers calling JS function sortTable(columnIndex) --}}
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(0)">
+                                <div class="flex items-center gap-2">
+                                    Utilisateur
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                        <path d="m7 15 5 5 5-5"/>
+                                        <path d="m7 9 5-5 5 5"/>
                                     </svg>
-                                    <span class="text-sm">{{ $user->user_email }}</span>
                                 </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex items-center gap-2 text-gray-700">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
-                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                            </th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(1)">
+                                <div class="flex items-center gap-2">
+                                    Email
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                        <path d="m7 15 5 5 5-5"/>
+                                        <path d="m7 9 5-5 5 5"/>
                                     </svg>
-                                    <span class="text-sm">{{ $user->user_phone ?? 'Non renseigné' }}</span>
                                 </div>
-                            </td>
-                            <td class="px-6 py-4">
-                                @if($user->hasLicence())
-                                    @php
-                                        $firstMembership = $user->clubs->first();
-                                        $licenseNumber = $firstMembership ? $firstMembership->pivot->memb_license_number : null;
-                                    @endphp
-                                    <div class="flex items-center gap-2">
-                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white" style="background-color: #44843C;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                                                <polyline points="22 4 12 14.01 9 11.01"/>
-                                            </svg>
-                                            Oui
-                                        </span>
-                                        @if($licenseNumber)
-                                            <span class="text-xs text-gray-600 font-mono bg-gray-100 px-2 py-1 rounded">{{ $licenseNumber }}</span>
-                                        @endif
+                            </th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(2)">
+                                <div class="flex items-center gap-2">
+                                    Téléphone
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                        <path d="m7 15 5 5 5-5"/>
+                                        <path d="m7 9 5-5 5 5"/>
+                                    </svg>
+                                </div>
+                            </th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(3)">
+                                <div class="flex items-center gap-2">
+                                    Licencié
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                        <path d="m7 15 5 5 5-5"/>
+                                        <path d="m7 9 5-5 5 5"/>
+                                    </svg>
+                                </div>
+                            </th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition" onclick="sortTable(4)">
+                                <div class="flex items-center gap-2">
+                                    Rôles
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sort-icon">
+                                        <path d="m7 15 5 5 5-5"/>
+                                        <path d="m7 9 5-5 5 5"/>
+                                    </svg>
+                                </div>
+                            </th>
+                            <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        @foreach($users as $user)
+                            {{-- Main row: Clicking toggles the detail view (toggleDetails) --}}
+                            <tr class="hover:bg-gray-50 transition cursor-pointer" onclick="toggleDetails('user-{{ $user->user_id }}')">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3">
+                                        {{-- Generates User Avatar based on initials --}}
+                                        <div class="w-10 h-10 rounded-full bg-gradient-to-br flex items-center justify-center text-white font-bold" style="background: linear-gradient(135deg, #44843C 0%, #1976D2 100%);">
+                                            {{ strtoupper(substr($user->user_firstname, 0, 1)) }}{{ strtoupper(substr($user->user_name, 0, 1)) }}
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-gray-900">{{ $user->user_firstname }} {{ $user->user_name }}</div>
+                                            <div class="text-sm text-gray-500">ID: {{ $user->user_id }}</div>
+                                        </div>
                                     </div>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-600">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="12" cy="12" r="10"/>
-                                            <line x1="15" x2="9" y1="9" y2="15"/>
-                                            <line x1="9" x2="15" y1="9" y2="15"/>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2 text-gray-700">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+                                            <rect width="20" height="16" x="2" y="4" rx="2"/>
+                                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                                         </svg>
-                                        Non
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex flex-wrap gap-2">
-                                    @forelse($user->roles as $role)
-                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white"
-                                            style="background-color:
-                                            @if($role->role_id === 1) #D32F2F
-                                            @elseif($role->role_id === 2) #FBC02D
-                                            @elseif($role->role_id === 3) #5D4037
-                                            @elseif($role->role_id === 4) #1976D2
-                                            @endif;">
+                                        <span class="text-sm">{{ $user->user_email }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-2 text-gray-700">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400">
+                                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                        </svg>
+                                        <span class="text-sm">{{ $user->user_phone ?? 'Non renseigné' }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    @if($user->hasLicence())
+                                        @php
+                                            // Retrieval of the first license for display
+                                            $firstMembership = $user->clubs->first();
+                                            $licenseNumber = $firstMembership ? $firstMembership->pivot->memb_license_number : null;
+                                        @endphp
+                                        <div class="flex items-center gap-2">
+                                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white" style="background-color: #44843C;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                                    <polyline points="22 4 12 14.01 9 11.01"/>
+                                                </svg>
+                                                Oui
+                                            </span>
+                                            @if($licenseNumber)
+                                                <span class="text-xs text-gray-600 font-mono bg-gray-100 px-2 py-1 rounded">{{ $licenseNumber }}</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-600">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <line x1="15" x2="9" y1="9" y2="15"/>
+                                                <line x1="9" x2="15" y1="9" y2="15"/>
+                                            </svg>
+                                            Non
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex flex-wrap gap-2">
+                                        @forelse($user->roles as $role)
+                                            {{-- Dynamic coloring based on role ID --}}
+                                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold text-white"
+                                                style="background-color:
+                                                @if($role->role_id === 1) #D32F2F
+                                                @elseif($role->role_id === 2) #FBC02D
+                                                @elseif($role->role_id === 3) #5D4037
+                                                @elseif($role->role_id === 4) #1976D2
+                                                @endif;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                                </svg>
+                                                {{ $role->role_name }}
+                                            </span>
+                                        @empty
+                                            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                                                Aucun rôle
+                                            </span>
+                                        @endforelse
+                                    </div>
+                                </td>
+                                {{-- Action Buttons: stopPropagation prevents opening the detail row when clicking a button --}}
+                                <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
+                                    <div class="flex gap-2 justify-center">
+                                        <button
+                                            onclick="openEditModal('{{ $user->user_id }}')"
+                                            class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
+                                            style="background-color: #1976D2;"
+                                            title="Modifier l'utilisateur">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                                <path d="m15 5 4 4"/>
+                                            </svg>
+                                        </button>
+                                        {{-- Passes user roles as JSON to the modal to pre-check boxes --}}
+                                        <button
+                                            onclick="openRoleModal('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}', {{ $user->roles->pluck('role_id')->toJson() }})"
+                                            class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
+                                            style="background-color: #44843C;"
+                                            title="Gérer les rôles">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
                                             </svg>
-                                            {{ $role->role_name }}
-                                        </span>
-                                    @empty
-                                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
-                                            Aucun rôle
-                                        </span>
-                                    @endforelse
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
-                                <div class="flex gap-2 justify-center">
-                                    <button
-                                        onclick="openEditModal('{{ $user->user_id }}')"
-                                        class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
-                                        style="background-color: #1976D2;"
-                                        title="Modifier l'utilisateur">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-                                            <path d="m15 5 4 4"/>
-                                        </svg>
-                                    </button>
-                                    <button
-                                        onclick="openRoleModal('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}', {{ $user->roles->pluck('role_id')->toJson() }})"
-                                        class="inline-flex items-center gap-2 text-white px-3 py-2 rounded-lg transition font-medium text-sm hover:opacity-90"
-                                        style="background-color: #44843C;"
-                                        title="Gérer les rôles">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                                        </svg>
-                                        Rôles
-                                    </button>
-                                    <button
-                                        onclick="confirmDelete('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}')"
-                                        class="inline-flex items-center justify-center text-white p-2 rounded-lg transition hover:opacity-90"
-                                        style="background-color: #D32F2F;"
-                                        title="Supprimer le compte">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M3 6h18"/>
-                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                                            <line x1="10" x2="10" y1="11" y2="17"/>
-                                            <line x1="14" x2="14" y1="11" y2="17"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr id="user-{{ $user->user_id }}" class="hidden bg-gray-50">
-                            <td colspan="6" class="px-6 py-6">
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                    {{-- Informations Personnelles --}}
-                                    <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
-                                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #1976D2;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                                                <circle cx="9" cy="7" r="4"/>
+                                            Rôles
+                                        </button>
+                                        <button
+                                            onclick="confirmDelete('{{ $user->user_id }}', '{{ $user->user_firstname }} {{ $user->user_name }}')"
+                                            class="inline-flex items-center justify-center text-white p-2 rounded-lg transition hover:opacity-90"
+                                            style="background-color: #D32F2F;"
+                                            title="Supprimer le compte">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M3 6h18"/>
+                                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                                <line x1="10" x2="10" y1="11" y2="17"/>
+                                                <line x1="14" x2="14" y1="11" y2="17"/>
                                             </svg>
-                                            Informations Personnelles
-                                        </h4>
-                                        <dl class="space-y-3 text-sm">
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Date de naissance :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->user_birth_date ? $user->user_birth_date->format('d/m/Y') : 'Non renseignée' }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Adresse :</dt>
-                                                <dd class="font-medium text-gray-900 text-right">{{ $user->user_address ?? 'Non renseignée' }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Ville :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->user_city ?? 'Non renseignée' }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Code postal :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->user_postal_code ?? 'Non renseigné' }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Pays :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->user_country ?? 'Non renseigné' }}</dd>
-                                            </div>
-                                        </dl>
+                                        </button>
                                     </div>
+                                </td>
+                            </tr>
 
-                                    {{-- Informations Compte --}}
-                                    <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
-                                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #44843C;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                                                <circle cx="9" cy="7" r="4"/>
-                                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                                            </svg>
-                                            Informations Compte
-                                        </h4>
-                                        <dl class="space-y-3 text-sm">
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Membre depuis :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->created_at ? $user->created_at->format('d/m/Y') : 'N/A' }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Dernière MAJ :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->updated_at ? $user->updated_at->format('d/m/Y H:i') : 'N/A' }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Numéro PPS :</dt>
-                                                <dd class="font-medium">
-                                                    @if($user->user_medical_doc_path)
-                                                        <span class="font-mono font-bold px-2 py-1 rounded text-xs" style="background-color: #44843C; color: white;">
-                                                            {{ $user->user_medical_doc_path }}
-                                                        </span>
-                                                    @else
-                                                        <span class="text-white px-2 py-1 rounded text-xs" style="background-color: #FBC02D;">✗ Non renseigné</span>
-                                                    @endif
-                                                </dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Équipes participantes :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->teams->count() }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-gray-600">Équipes responsables :</dt>
-                                                <dd class="font-medium text-gray-900">{{ $user->captainedTeams->count() }}</dd>
-                                            </div>
-                                        </dl>
-                                    </div>
-
-                                    {{-- Clubs et Licences --}}
-                                    <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
-                                        <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #5D4037;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
-                                                <circle cx="12" cy="12" r="10"/>
-                                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                                                <path d="M2 12h20"/>
-                                            </svg>
-                                            Clubs & Licences
-                                        </h4>
-                                        @if($user->clubs->count() > 0)
-                                            <div class="space-y-3">
-                                                @foreach($user->clubs as $club)
-                                                    <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
-                                                        <div class="font-bold text-gray-900 mb-1 flex items-center gap-2">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
-                                                                <circle cx="12" cy="12" r="10"/>
-                                                            </svg>
-                                                            {{ $club->club_name }}
-                                                        </div>
-                                                        @if($club->pivot->memb_license_number)
-                                                            <div class="text-xs text-gray-600 flex items-center gap-2 mt-2">
-                                                                <span class="text-gray-500">Licence :</span>
-                                                                <span class="font-mono font-bold px-2 py-1 rounded" style="background-color: #44843C; color: white;">
-                                                                    {{ $club->pivot->memb_license_number }}
-                                                                </span>
-                                                            </div>
-                                                        @endif
-                                                        <div class="text-xs flex items-center gap-2 mt-2">
-                                                            <span class="text-gray-500">Statut :</span>
-                                                            @if($club->pivot->validated_status == 1)
-                                                                <span class="px-2 py-1 rounded font-medium" style="background-color: #E8F5E9; color: #44843C;">
-                                                                    ✓ Validé
-                                                                </span>
-                                                            @else
-                                                                <span class="px-2 py-1 rounded font-medium" style="background-color: #FFF9E5; color: #F57C00;">
-                                                                    ⏳ En attente de validation
-                                                                </span>
-                                                            @endif
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <div class="text-center py-6 text-gray-500">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 text-gray-400">
-                                                    <circle cx="12" cy="12" r="10"/>
-                                                    <line x1="15" x2="9" y1="9" y2="15"/>
-                                                    <line x1="9" x2="15" y1="9" y2="15"/>
+                            {{-- Hidden Detail Row: Revealed via JS toggleDetails() --}}
+                            <tr id="user-{{ $user->user_id }}" class="hidden bg-gray-50">
+                                <td colspan="6" class="px-6 py-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        {{-- Section 1: Personal Info --}}
+                                        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                            <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #1976D2;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #1976D2;">
+                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                                    <circle cx="9" cy="7" r="4"/>
                                                 </svg>
-                                                <p class="text-sm">Aucun club</p>
-                                            </div>
-                                        @endif
+                                                Informations Personnelles
+                                            </h4>
+                                            <dl class="space-y-3 text-sm">
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Date de naissance :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->user_birth_date ? $user->user_birth_date->format('d/m/Y') : 'Non renseignée' }}</dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Adresse :</dt>
+                                                    <dd class="font-medium text-gray-900 text-right">{{ $user->user_address ?? 'Non renseignée' }}</dd>
+                                                </div>
+                                                {{-- Other address fields omitted for brevity --}}
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Ville :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->user_city ?? 'Non renseignée' }}</dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Code postal :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->user_postal_code ?? 'Non renseigné' }}</dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Pays :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->user_country ?? 'Non renseigné' }}</dd>
+                                                </div>
+                                            </dl>
+                                        </div>
 
-                                        @if($user->ownedClubs->count() > 0)
-                                            <div class="mt-4 pt-4 border-t border-gray-200">
-                                                <p class="text-xs font-bold text-gray-700 mb-2">Clubs dont il est le responsable :</p>
-                                                <div class="space-y-2">
-                                                    @foreach($user->ownedClubs as $ownedClub)
-                                                        <div class="text-xs px-3 py-2 rounded" style="background-color: #FBC02D; color: #5D4037;">
-                                                            <strong>{{ $ownedClub->club_name }}</strong>
+                                        {{-- Section 2: Account & Stats --}}
+                                        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                            <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #44843C;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #44843C;">
+                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                                    <circle cx="9" cy="7" r="4"/>
+                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                                </svg>
+                                                Informations Compte
+                                            </h4>
+                                            <dl class="space-y-3 text-sm">
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Membre depuis :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->created_at ? $user->created_at->format('d/m/Y') : 'N/A' }}</dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Dernière MAJ :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->updated_at ? $user->updated_at->format('d/m/Y H:i') : 'N/A' }}</dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Numéro PPS :</dt>
+                                                    <dd class="font-medium">
+                                                        @if($user->user_medical_doc_path)
+                                                            <span class="font-mono font-bold px-2 py-1 rounded text-xs" style="background-color: #44843C; color: white;">
+                                                                {{ $user->user_medical_doc_path }}
+                                                            </span>
+                                                        @else
+                                                            <span class="text-white px-2 py-1 rounded text-xs" style="background-color: #FBC02D;">✗ Non renseigné</span>
+                                                        @endif
+                                                    </dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Équipes participantes :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->teams->count() }}</dd>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <dt class="text-gray-600">Équipes responsables :</dt>
+                                                    <dd class="font-medium text-gray-900">{{ $user->captainedTeams->count() }}</dd>
+                                                </div>
+                                            </dl>
+                                        </div>
+
+                                        {{-- Section 3: Clubs & Memberships --}}
+                                        <div class="bg-white rounded-lg p-5 shadow-sm border border-gray-200">
+                                            <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2 pb-3 border-b" style="border-color: #5D4037;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                                                    <circle cx="12" cy="12" r="10"/>
+                                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                                    <path d="M2 12h20"/>
+                                                </svg>
+                                                Clubs & Licences
+                                            </h4>
+                                            @if($user->clubs->count() > 0)
+                                                <div class="space-y-3">
+                                                    @foreach($user->clubs as $club)
+                                                        <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                                                            <div class="font-bold text-gray-900 mb-1 flex items-center gap-2">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
+                                                                    <circle cx="12" cy="12" r="10"/>
+                                                                </svg>
+                                                                {{ $club->club_name }}
+                                                            </div>
+                                                            @if($club->pivot->memb_license_number)
+                                                                <div class="text-xs text-gray-600 flex items-center gap-2 mt-2">
+                                                                    <span class="text-gray-500">Licence :</span>
+                                                                    <span class="font-mono font-bold px-2 py-1 rounded" style="background-color: #44843C; color: white;">
+                                                                        {{ $club->pivot->memb_license_number }}
+                                                                    </span>
+                                                                </div>
+                                                            @endif
+                                                            <div class="text-xs flex items-center gap-2 mt-2">
+                                                                <span class="text-gray-500">Statut :</span>
+                                                                @if($club->pivot->validated_status == 1)
+                                                                    <span class="px-2 py-1 rounded font-medium" style="background-color: #E8F5E9; color: #44843C;">
+                                                                        ✓ Validé
+                                                                    </span>
+                                                                @else
+                                                                    <span class="px-2 py-1 rounded font-medium" style="background-color: #FFF9E5; color: #F57C00;">
+                                                                        ⏳ En attente de validation
+                                                                    </span>
+                                                                @endif
+                                                            </div>
                                                         </div>
                                                     @endforeach
                                                 </div>
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
+                                            @else
+                                                <div class="text-center py-6 text-gray-500">
+                                                    {{-- Empty state icon --}}
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto mb-2 text-gray-400">
+                                                        <circle cx="12" cy="12" r="10"/>
+                                                        <line x1="15" x2="9" y1="9" y2="15"/>
+                                                        <line x1="9" x2="15" y1="9" y2="15"/>
+                                                    </svg>
+                                                    <p class="text-sm">Aucun club</p>
+                                                </div>
+                                            @endif
 
-    {{-- Modal de modification d'utilisateur --}}
+                                            {{-- Display clubs owned/managed by the user --}}
+                                            @if($user->ownedClubs->count() > 0)
+                                                <div class="mt-4 pt-4 border-t border-gray-200">
+                                                    <p class="text-xs font-bold text-gray-700 mb-2">Clubs dont il est le responsable :</p>
+                                                    <div class="space-y-2">
+                                                        @foreach($user->ownedClubs as $ownedClub)
+                                                            <div class="text-xs px-3 py-2 rounded" style="background-color: #FBC02D; color: #5D4037;">
+                                                                <strong>{{ $ownedClub->club_name }}</strong>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    {{-- 
+        MODALS SECTION 
+        All modals are hidden by default ('hidden' class) and toggled via JS 
+    --}}
+
+    {{-- Edit User Modal --}}
     <div id="editModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onclick="closeEditModal()">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between p-6 border-b border-gray-200 sticky top-0 bg-white">
@@ -469,6 +492,7 @@
                 @method('PUT')
 
                 <div class="p-6 space-y-6">
+                    {{-- Input fields for basic info --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-bold text-gray-700 mb-2">Prénom</label>
@@ -481,7 +505,7 @@
                                 class="w-full border-2 border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-blue-500">
                         </div>
                     </div>
-
+                    {{-- Other fields (Email, Phone, Address) omitted for brevity --}}
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-2">Email</label>
                         <input type="email" name="user_email" id="edit_user_email" required
@@ -543,7 +567,7 @@
                         </div>
                     </div>
 
-                    {{-- Section de gestion des clubs --}}
+                    {{-- Club Management Section inside the Edit Modal --}}
                     <div class="border-t border-gray-200 pt-6 mt-2">
                         <h4 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #5D4037;">
@@ -555,9 +579,8 @@
                             Gestion des Clubs
                         </h4>
 
-                        <div id="userClubsList" class="space-y-3 mb-4">
-                            {{-- Les clubs seront chargés dynamiquement ici --}}
-                        </div>
+                        {{-- Populated by JS loadUserClubs() --}}
+                        <div id="userClubsList" class="space-y-3 mb-4"></div>
 
                         <button type="button" onclick="showAddClubForm()"
                             class="w-full px-4 py-3 border-2 rounded-lg font-bold transition flex items-center justify-center gap-2"
@@ -569,7 +592,7 @@
                             Ajouter un club
                         </button>
 
-                        {{-- Formulaire d'ajout de club (caché par défaut) --}}
+                        {{-- Hidden sub-form to add a new club --}}
                         <div id="addClubForm" class="hidden mt-4 p-4 border-2 border-gray-200 rounded-lg" style="background-color: #F9F9F9;">
                             <h5 class="font-bold text-gray-900 mb-3">Ajouter un nouveau club</h5>
 
@@ -597,6 +620,7 @@
                                         class="flex-1 px-3 py-2 border-2 border-gray-300 text-gray-700 rounded-lg font-bold hover:bg-gray-100 transition">
                                         Annuler
                                     </button>
+                                    {{-- Triggers a separate form submission via JS --}}
                                     <button type="button" onclick="addClubToUser()"
                                         class="flex-1 px-3 py-2 text-white rounded-lg font-bold hover:opacity-90 transition"
                                         style="background-color: #44843C;">
@@ -623,7 +647,7 @@
         </div>
     </div>
 
-    {{-- Modal de gestion des rôles --}}
+    {{-- Role Management Modal --}}
     <div id="roleModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onclick="closeRoleModal()">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between p-6 border-b border-gray-200">
@@ -658,60 +682,62 @@
                     <div class="space-y-3">
                         @foreach($roles as $role)
                             @if(in_array($role->role_id, [1, 2, 5]))
-                            @if($role->role_id === 2)
-                                {{-- Role Responsable de Club avec sélection de club --}}
-                                <div class="border-2 border-gray-200 rounded-lg p-4 hover:border-gray-400 transition hover:shadow-sm">
-                                    <label class="flex items-center gap-3 cursor-pointer">
-                                        <input type="checkbox" name="roles[]" value="{{ $role->role_id }}" id="role_club_manager"
+                                @if($role->role_id === 2)
+                                    {{-- Special logic for "Club Manager" (ID 2): Requires selecting a specific club --}}
+                                    <div class="border-2 border-gray-200 rounded-lg p-4 hover:border-gray-400 transition hover:shadow-sm">
+                                        <label class="flex items-center gap-3 cursor-pointer">
+                                            <input type="checkbox" name="roles[]" value="{{ $role->role_id }}" id="role_club_manager"
+                                                class="w-5 h-5 border-gray-300 rounded focus:ring-2"
+                                                style="color: #FBC02D;"
+                                                onchange="toggleClubManagerOptions()">
+                                            <div class="flex-1">
+                                                <div class="flex items-center gap-2">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                                                    </svg>
+                                                    <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                        {{-- Hidden dropdown, shown if Club Manager checkbox is checked --}}
+                                        <div id="club_manager_options" class="hidden mt-4 pl-8 space-y-3">
+                                            <div>
+                                                <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionnez le club à gérer :</label>
+                                                <select id="selected_club_id" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500" onchange="checkClubManager()">
+                                                    <option value="">-- Sélectionner un club --</option>
+                                                    @foreach($clubs as $club)
+                                                        <option value="{{ $club->club_id }}" data-owner-id="{{ $club->user_id }}" data-owner-name="{{ $club->owner ? $club->owner->user_firstname . ' ' . $club->owner->user_name : 'Aucun' }}">
+                                                            {{ $club->club_name }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            {{-- Warning if replacing an existing owner --}}
+                                            <div id="club_replacement_info" class="hidden p-3 rounded-lg" style="background-color: #FFF9E5; border: 2px solid #FBC02D;">
+                                                <p class="text-sm font-bold text-gray-900 mb-1">⚠️ Remplacement de responsable</p>
+                                                <p class="text-xs text-gray-700">
+                                                    Le responsable actuel <strong id="current_owner_name"></strong> perdra son rôle de responsable et deviendra membre du club.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @else
+                                    {{-- Standard roles (Admin, Runner, etc.) --}}
+                                    <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
+                                        <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
                                             class="w-5 h-5 border-gray-300 rounded focus:ring-2"
-                                            style="color: #FBC02D;"
-                                            onchange="toggleClubManagerOptions()">
+                                            style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
                                         <div class="flex-1">
                                             <div class="flex items-center gap-2">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #FBC02D;">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                    style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
                                                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
                                                 </svg>
                                                 <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
                                             </div>
                                         </div>
                                     </label>
-                                    <div id="club_manager_options" class="hidden mt-4 pl-8 space-y-3">
-                                        <div>
-                                            <label class="block text-sm font-bold text-gray-700 mb-2">Sélectionnez le club à gérer :</label>
-                                            <select id="selected_club_id" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-yellow-500" onchange="checkClubManager()">
-                                                <option value="">-- Sélectionner un club --</option>
-                                                @foreach($clubs as $club)
-                                                    <option value="{{ $club->club_id }}" data-owner-id="{{ $club->user_id }}" data-owner-name="{{ $club->owner ? $club->owner->user_firstname . ' ' . $club->owner->user_name : 'Aucun' }}">
-                                                        {{ $club->club_name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div id="club_replacement_info" class="hidden p-3 rounded-lg" style="background-color: #FFF9E5; border: 2px solid #FBC02D;">
-                                            <p class="text-sm font-bold text-gray-900 mb-1">⚠️ Remplacement de responsable</p>
-                                            <p class="text-xs text-gray-700">
-                                                Le responsable actuel <strong id="current_owner_name"></strong> perdra son rôle de responsable et deviendra membre du club.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            @else
-                                {{-- Autres rôles --}}
-                                <label class="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg hover:border-gray-400 transition cursor-pointer hover:shadow-sm">
-                                    <input type="checkbox" name="roles[]" value="{{ $role->role_id }}"
-                                        class="w-5 h-5 border-gray-300 rounded focus:ring-2"
-                                        style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
-                                    <div class="flex-1">
-                                        <div class="flex items-center gap-2">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                                style="color: @if($role->role_id === 1) #D32F2F @else #44843C @endif;">
-                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                                            </svg>
-                                            <span class="font-bold text-gray-900">{{ $role->role_name }}</span>
-                                        </div>
-                                    </div>
-                                </label>
-                            @endif
+                                @endif
                             @endif
                         @endforeach
                     </div>
@@ -732,16 +758,18 @@
         </div>
     </div>
 
-    {{-- Formulaire caché pour suppression --}}
+    {{-- Hidden form for delete actions (populated dynamically by JS) --}}
     <form id="deleteForm" method="POST" action="" style="display: none;">
         @csrf
         @method('DELETE')
     </form>
 
-    {{-- Modal de confirmation de suppression --}}
+    {{-- 
+        Confirm Delete Modal 
+        Standard confirmation when user has no complex responsibilities 
+    --}}
     <div id="confirmDeleteModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmDeleteModal()">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all" onclick="event.stopPropagation()">
-            {{-- Header --}}
             <div class="p-6 border-b border-gray-100">
                 <div class="flex items-center gap-4">
                     <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFEBEE;">
@@ -764,7 +792,6 @@
                 </div>
             </div>
 
-            {{-- Body --}}
             <div class="p-6">
                 <p class="text-gray-700 leading-relaxed">
                     Êtes-vous sûr de vouloir supprimer le compte de <span id="confirmDeleteUserName" class="font-bold text-gray-900"></span> ?
@@ -781,7 +808,6 @@
                 </div>
             </div>
 
-            {{-- Footer --}}
             <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
                 <button type="button" onclick="closeConfirmDeleteModal()"
                     class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
@@ -801,91 +827,88 @@
         </div>
     </div>
 
-    {{-- Modal de remplacement de responsable --}}
-<div id="replacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeReplacementModal()">
+    {{-- 
+        Replacement Modal (Deletion)
+        Shows up if user deletion is requested BUT the user manages a club/raid.
+        Forces admin to pick a replacement before deleting.
+    --}}
+    <div id="replacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeReplacementModal()">
 
-    {{-- AJOUT ICI : max-h-[90vh] pour limiter la hauteur et flex flex-col pour la structure --}}
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+        {{-- Added max-height and flex-col for scrollable inner content --}}
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
 
-        {{-- Header (Reste fixe en haut) --}}
-        <div class="p-6 border-b border-gray-100 flex-shrink-0">
-            <div class="flex items-center gap-4">
-                <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
+            <div class="p-6 border-b border-gray-100 flex-shrink-0">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #F57C00;">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900">Désigner un remplaçant</h3>
+                        <p class="text-sm text-gray-500 mt-1">Cet utilisateur a des responsabilités</p>
+                    </div>
+                    <button onclick="closeReplacementModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
                 </div>
-                <div class="flex-1">
-                    <h3 class="text-xl font-bold text-gray-900">Désigner un remplaçant</h3>
-                    <p class="text-sm text-gray-500 mt-1">Cet utilisateur a des responsabilités</p>
+            </div>
+
+            {{-- Scrollable content area --}}
+            <div class="p-6 overflow-y-auto">
+                <p class="text-gray-700 leading-relaxed mb-4">
+                    <span id="replacementUserName" class="font-bold text-gray-900"></span> est responsable de :
+                </p>
+
+                {{-- Populated by JS showReplacementModal() --}}
+                <div id="responsibilitiesList" class="space-y-3 mb-6"></div>
+
+                <div class="mt-6 p-4 rounded-lg border-2 border-yellow-200" style="background-color: #FFF9E5;">
+                    <p class="text-sm font-medium text-gray-900 mb-3">Sélectionnez un remplaçant pour chaque responsabilité :</p>
+
+                    <div id="replacementSelectors" class="space-y-4"></div>
                 </div>
-                <button onclick="closeReplacementModal()" class="text-gray-400 hover:text-gray-600 transition p-2 hover:bg-gray-100 rounded-lg">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" x2="6" y1="6" y2="18"/>
-                        <line x1="6" x2="18" y1="6" y2="18"/>
+
+                <div class="mt-4 p-4 rounded-lg" style="background-color: #FFEBEE; border-left: 4px solid #D32F2F;">
+                    <p class="text-sm" style="color: #C62828;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" x2="12" y1="8" y2="12"/>
+                            <line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                        Les remplaçants recevront automatiquement les rôles correspondants.
+                    </p>
+                </div>
+            </div>
+
+            <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3 flex-shrink-0">
+                <button type="button" onclick="closeReplacementModal()"
+                    class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeDeleteWithReplacement()"
+                    class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
+                    style="background-color: #D32F2F;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
                     </svg>
+                    Confirmer et supprimer
                 </button>
             </div>
         </div>
-
-        {{-- Body (C'est ICI que ça scroll) --}}
-        {{-- AJOUT ICI : overflow-y-auto pour scroller si le contenu dépasse --}}
-        <div class="p-6 overflow-y-auto">
-            <p class="text-gray-700 leading-relaxed mb-4">
-                <span id="replacementUserName" class="font-bold text-gray-900"></span> est responsable de :
-            </p>
-
-            <div id="responsibilitiesList" class="space-y-3 mb-6">
-                {{-- Les responsabilités seront listées ici dynamiquement --}}
-            </div>
-
-            <div class="mt-6 p-4 rounded-lg border-2 border-yellow-200" style="background-color: #FFF9E5;">
-                <p class="text-sm font-medium text-gray-900 mb-3">Sélectionnez un remplaçant pour chaque responsabilité :</p>
-
-                <div id="replacementSelectors" class="space-y-4">
-                    {{-- Les sélecteurs de remplacement seront ajoutés ici --}}
-                </div>
-            </div>
-
-            <div class="mt-4 p-4 rounded-lg" style="background-color: #FFEBEE; border-left: 4px solid #D32F2F;">
-                <p class="text-sm" style="color: #C62828;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline mr-1">
-                        <circle cx="12" cy="12" r="10"/>
-                        <line x1="12" x2="12" y1="8" y2="12"/>
-                        <line x1="12" x2="12.01" y1="16" y2="16"/>
-                    </svg>
-                    Les remplaçants recevront automatiquement les rôles correspondants.
-                </p>
-            </div>
-        </div>
-
-        {{-- Footer (Reste fixe en bas) --}}
-        <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3 flex-shrink-0">
-            <button type="button" onclick="closeReplacementModal()"
-                class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
-                Annuler
-            </button>
-            <button type="button" onclick="executeDeleteWithReplacement()"
-                class="flex-1 px-6 py-3 text-white rounded-xl font-bold hover:opacity-90 transition flex items-center justify-center gap-2"
-                style="background-color: #D32F2F;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 6h18"/>
-                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                </svg>
-                Confirmer et supprimer
-            </button>
-        </div>
     </div>
-</div>
 
-    {{-- Modal de confirmation de suppression de club --}}
+    {{-- Confirm Remove Club Modal (Simple confirmation) --}}
     <div id="confirmRemoveClubModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeConfirmRemoveClubModal()">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md transform transition-all" onclick="event.stopPropagation()">
-            {{-- Header --}}
             <div class="p-6 border-b border-gray-100">
                 <div class="flex items-center gap-4">
                     <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
@@ -908,14 +931,12 @@
                 </div>
             </div>
 
-            {{-- Body --}}
             <div class="p-6">
                 <p class="text-gray-700 leading-relaxed">
                     Êtes-vous sûr de vouloir retirer cet utilisateur du club <span id="confirmRemoveClubName" class="font-bold text-gray-900"></span> ?
                 </p>
             </div>
 
-            {{-- Footer --}}
             <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3">
                 <button type="button" onclick="closeConfirmRemoveClubModal()"
                     class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
@@ -934,10 +955,12 @@
         </div>
     </div>
 
-    {{-- Modal de remplacement des clubs lors du retrait du rôle --}}
+    {{-- 
+        Replacement Modal (Role Removal)
+        Triggers when a "Club Manager" role is removed from a user, forcing designation of a new manager.
+    --}}
     <div id="clubRoleReplacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeClubRoleReplacementModal()">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[85vh] flex flex-col" onclick="event.stopPropagation()">
-            {{-- Header (Reste fixe en haut) --}}
             <div class="p-6 border-b border-gray-100 flex-shrink-0">
                 <div class="flex items-center gap-4">
                     <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center" style="background-color: #FFF3E0;">
@@ -960,15 +983,12 @@
                 </div>
             </div>
 
-            {{-- Body (scrollable) --}}
             <div class="p-6 overflow-y-auto">
                 <p class="text-gray-700 leading-relaxed mb-4">
                     <span id="clubRoleReplacementUserName" class="font-bold text-gray-900"></span> est responsable de clubs. Sélectionnez un remplaçant pour chaque club :
                 </p>
 
-                <div id="clubRoleReplacementList" class="space-y-4 mb-6">
-                    {{-- Les clubs seront listés ici dynamiquement --}}
-                </div>
+                <div id="clubRoleReplacementList" class="space-y-4 mb-6"></div>
 
                 <div class="mt-4 p-4 rounded-lg" style="background-color: #E8F5E9; border-left: 4px solid #44843C;">
                     <p class="text-sm" style="color: #2D5C28;">
@@ -982,7 +1002,6 @@
                 </div>
             </div>
 
-            {{-- Footer (Reste fixe en bas) --}}
             <div class="p-6 bg-gray-50 rounded-b-2xl flex gap-3 flex-shrink-0">
                 <button type="button" onclick="closeClubRoleReplacementModal()"
                     class="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-100 transition">
@@ -1000,7 +1019,6 @@
         </div>
     </div>
 
-        {{-- Bouton retour --}}
         <div class="mt-8">
             <a href="{{ route('home') }}" class="text-gray-600 hover:text-gray-900 transition flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1014,12 +1032,18 @@
 </div>
 
 <script>
-// Fonction de tri du tableau
+// Global sorting direction state
 let sortDirection = {};
 
+/**
+ * Sorts the main table by column index.
+ * Handles strings, numbers, and boolean states (Oui/Non).
+ * Also includes custom logic for role hierarchy sorting.
+ */
 function sortTable(columnIndex) {
     const table = document.getElementById('usersTable');
     const tbody = table.querySelector('tbody');
+    // Filter out detail rows (ids starting with user-)
     const rows = Array.from(tbody.querySelectorAll('tr')).filter(row => !row.id.startsWith('user-'));
 
     if (!sortDirection[columnIndex]) {
@@ -1034,21 +1058,21 @@ function sortTable(columnIndex) {
         let aValue, bValue;
 
         switch(columnIndex) {
-            case 0:
+            case 0: // Name
                 aValue = a.cells[columnIndex].querySelector('.font-bold').textContent.trim();
                 bValue = b.cells[columnIndex].querySelector('.font-bold').textContent.trim();
                 break;
-            case 1:
-            case 2:
+            case 1: // Email
+            case 2: // Phone
                 aValue = a.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
                 bValue = b.cells[columnIndex].querySelector('span.text-sm').textContent.trim();
                 break;
-            case 3:
+            case 3: // License (Oui/Non) -> converted to 1/0
                 aValue = a.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
                 bValue = b.cells[columnIndex].textContent.trim().includes('Oui') ? 1 : 0;
                 break;
             case 4:
-                // Tri par hiérarchie de rôles
+                // Custom hierarchy for role sorting: Admin > Manager > etc.
                 const roleHierarchy = {
                     'Administrateur': 1,
                     'Responsable Club': 2,
@@ -1060,11 +1084,11 @@ function sortTable(columnIndex) {
                 const aRoles = Array.from(a.cells[columnIndex].querySelectorAll('span.inline-flex')).map(span => span.textContent.trim());
                 const bRoles = Array.from(b.cells[columnIndex].querySelectorAll('span.inline-flex')).map(span => span.textContent.trim());
 
-                // Récupérer le rôle le plus élevé (plus petit nombre)
+                // Find the highest ranking role (lowest number) for each user
                 aValue = Math.min(...aRoles.map(role => roleHierarchy[role] || 999));
                 bValue = Math.min(...bRoles.map(role => roleHierarchy[role] || 999));
 
-                // Si aucun rôle, mettre à la fin
+                // Handle users with no roles (push to bottom)
                 if (aRoles.length === 0) aValue = 999;
                 if (bRoles.length === 0) bValue = 999;
                 break;
@@ -1082,6 +1106,7 @@ function sortTable(columnIndex) {
         }
     });
 
+    // Re-append rows in sorted order, ensuring detail rows follow their parent row
     rows.forEach(row => {
         const userId = row.onclick.toString().match(/user-([^']+)/)[1];
         const detailsRow = document.getElementById(`user-${userId}`);
@@ -1090,11 +1115,17 @@ function sortTable(columnIndex) {
     });
 }
 
+/**
+ * Toggles visibility of the detail row below a user entry.
+ */
 function toggleDetails(id) {
     const element = document.getElementById(id);
     element.classList.toggle('hidden');
 }
 
+/**
+ * Fetches user data via AJAX and populates the Edit Modal.
+ */
 function openEditModal(userId) {
     fetch(`/admin/users/${userId}/edit`)
         .then(response => response.json())
@@ -1102,6 +1133,7 @@ function openEditModal(userId) {
             const form = document.getElementById('editForm');
             form.action = `/admin/users/${userId}`;
 
+            // Populate inputs
             document.getElementById('edit_user_firstname').value = data.user.user_firstname || '';
             document.getElementById('edit_user_name').value = data.user.user_name || '';
             document.getElementById('edit_user_email').value = data.user.user_email || '';
@@ -1112,11 +1144,11 @@ function openEditModal(userId) {
             document.getElementById('edit_user_country').value = data.user.user_country || '';
             document.getElementById('edit_user_medical_doc_path').value = data.user.user_medical_doc_path || '';
 
-            // Charger la liste des clubs de l'utilisateur
+            // Load club list dynamically
             loadUserClubs(data.user);
 
             document.getElementById('editModal').classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden'; // Prevent background scrolling
         });
 }
 
@@ -1125,17 +1157,19 @@ function closeEditModal() {
     document.body.style.overflow = 'auto';
 }
 
-// Variables pour stocker les informations de l'utilisateur lors de l'édition du rôle
+// Variables to store state for Role Modal logic
 let roleModalUserId = null;
 let roleModalUserName = null;
 let roleModalOriginalRoles = [];
 
+/**
+ * Opens the role management modal and pre-checks existing roles.
+ */
 function openRoleModal(userId, userName, currentRoles) {
     const modal = document.getElementById('roleModal');
     const form = document.getElementById('roleForm');
     const userNameSpan = document.getElementById('modalUserName');
 
-    // Stocker les informations de l'utilisateur
     roleModalUserId = userId;
     roleModalUserName = userName;
     roleModalOriginalRoles = currentRoles;
@@ -1145,6 +1179,7 @@ function openRoleModal(userId, userName, currentRoles) {
 
     userNameSpan.textContent = userName;
 
+    // Check appropriate boxes based on current roles
     const checkboxes = form.querySelectorAll('input[type="checkbox"]');
     checkboxes.forEach(checkbox => {
         checkbox.checked = currentRoles.includes(parseInt(checkbox.value));
@@ -1156,14 +1191,16 @@ function openRoleModal(userId, userName, currentRoles) {
 
 function closeRoleModal() {
     document.getElementById('roleModal').classList.add('hidden');
-    // Reset club manager options
+    // Reset specific UI elements for Club Manager logic
     document.getElementById('club_manager_options').classList.add('hidden');
     document.getElementById('club_replacement_info').classList.add('hidden');
     document.getElementById('selected_club_id').value = '';
     document.body.style.overflow = 'auto';
 }
 
-// Gestion du rôle de responsable de club
+/**
+ * Shows/Hides extra options when "Club Manager" checkbox is toggled.
+ */
 function toggleClubManagerOptions() {
     const checkbox = document.getElementById('role_club_manager');
     const options = document.getElementById('club_manager_options');
@@ -1177,6 +1214,10 @@ function toggleClubManagerOptions() {
     }
 }
 
+/**
+ * Checks if the selected club already has an owner.
+ * If yes, displays a warning that the current owner will be replaced.
+ */
 function checkClubManager() {
     const select = document.getElementById('selected_club_id');
     const selectedOption = select.options[select.selectedIndex];
@@ -1191,19 +1232,24 @@ function checkClubManager() {
     }
 }
 
+/**
+ * Validates and submits the role form.
+ * Handles the edge case where a user LOSES the "Club Manager" role.
+ * If they do, we must check if they manage clubs and trigger replacement logic.
+ */
 async function submitRoleForm() {
     const form = document.getElementById('roleForm');
     const clubManagerCheckbox = document.getElementById('role_club_manager');
     const clubSelect = document.getElementById('selected_club_id');
 
-    // Si le rôle de responsable de club est coché, vérifier qu'un club est sélectionné
+    // Validation: If Club Manager is checked, a club must be selected
     if (clubManagerCheckbox && clubManagerCheckbox.checked) {
         if (!clubSelect.value) {
             showToast('Veuillez sélectionner un club pour le rôle de responsable de club.', 'error');
             return;
         }
 
-        // Ajouter le club_id au formulaire
+        // Add club_id hidden input
         const clubIdInput = document.createElement('input');
         clubIdInput.type = 'hidden';
         clubIdInput.name = 'club_id';
@@ -1211,12 +1257,12 @@ async function submitRoleForm() {
         form.appendChild(clubIdInput);
     }
 
-    // Vérifier si le rôle de responsable de club (role_id = 2) est retiré
+    // Logic: Check if the Club Manager role (ID 2) is being REMOVED
     const hadClubManagerRole = roleModalOriginalRoles.includes(2);
     const hasClubManagerRole = clubManagerCheckbox && clubManagerCheckbox.checked;
 
     if (hadClubManagerRole && !hasClubManagerRole) {
-        // L'utilisateur perd le rôle de responsable de club, vérifier s'il a des clubs
+        // User is losing manager status. Async check if they own clubs.
         try {
             const response = await fetch(`/admin/users/${roleModalUserId}/owned-clubs`, {
                 headers: {
@@ -1232,9 +1278,9 @@ async function submitRoleForm() {
             const data = await response.json();
 
             if (data.ownedClubs && data.ownedClubs.length > 0) {
-                // L'utilisateur a des clubs, afficher le modal de remplacement
+                // User owns clubs -> Stop submission -> Show Replacement Modal
                 await showClubRoleReplacementModal(data.ownedClubs, data.validatedMembers);
-                return; // Ne pas soumettre le formulaire maintenant
+                return; 
             }
         } catch (error) {
             console.error('Erreur:', error);
@@ -1246,9 +1292,12 @@ async function submitRoleForm() {
     form.submit();
 }
 
-// Charger la liste des clubs de l'utilisateur
+// Stores the ID of the user currently being edited via AJAX
 let currentUserId = null;
 
+/**
+ * Generates the HTML list of clubs for a user inside the Edit Modal.
+ */
 function loadUserClubs(user) {
     currentUserId = user.user_id;
     const clubsList = document.getElementById('userClubsList');
@@ -1286,21 +1335,21 @@ function loadUserClubs(user) {
     `).join('');
 }
 
-// Afficher le formulaire d'ajout de club
+// UI Toggles for Add Club sub-form
 function showAddClubForm() {
     document.getElementById('addClubForm').classList.remove('hidden');
     document.getElementById('new_club_id').value = '';
 }
 
-// Masquer le formulaire d'ajout de club
 function hideAddClubForm() {
     document.getElementById('addClubForm').classList.add('hidden');
-    // Réinitialiser les champs
     document.getElementById('new_club_id').value = '';
     document.getElementById('edit_memb_license_number').value = '';
 }
 
-// Ajouter un club à l'utilisateur
+/**
+ * Creates a dynamic form to submit a new club association.
+ */
 function addClubToUser() {
     const clubId = document.getElementById('new_club_id').value;
     const license = document.getElementById('edit_memb_license_number').value;
@@ -1329,18 +1378,20 @@ function addClubToUser() {
     form.submit();
 }
 
-// Variables globales pour les modales de confirmation
+// Variables for managing state across delete/remove confirmation modals
 let pendingDeleteUserId = null;
 let pendingRemoveClubId = null;
 let pendingRemoveClubName = null;
 let pendingRemoveClubData = null;
 
-// Confirmer la suppression d'un club
+/**
+ * Initiates the process to remove a user from a club.
+ * Checks via AJAX if the user owns the club. If so, triggers replacement flow.
+ */
 async function confirmRemoveClub(clubId, clubName) {
     pendingRemoveClubId = clubId;
     pendingRemoveClubName = clubName;
 
-    // Vérifier si l'utilisateur est responsable du club
     try {
         const response = await fetch(`/admin/users/${currentUserId}/clubs/${clubId}/check-ownership`, {
             headers: {
@@ -1356,10 +1407,10 @@ async function confirmRemoveClub(clubId, clubName) {
         const data = await response.json();
 
         if (data.isOwner) {
-            // L'utilisateur est responsable, afficher le modal de remplacement
+            // User owns the club -> Show Replacement Modal
             await showRemoveClubReplacementModal(data.club, data.members);
         } else {
-            // L'utilisateur n'est pas responsable, afficher le modal de confirmation simple
+            // User is a member -> Show Standard Confirmation
             document.getElementById('confirmRemoveClubName').textContent = clubName;
             document.getElementById('confirmRemoveClubModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
@@ -1393,15 +1444,19 @@ function executeRemoveClub() {
     form.submit();
 }
 
-// Modal de remplacement lors de la suppression d'un club dont l'utilisateur est responsable
+// State for replacement logic when removing a club owner
 let removeClubReplacementData = {};
 
+/**
+ * Reuses the "Club Role Replacement" modal structure but adapts it 
+ * for the "Remove Club" action instead of "Update Role" action.
+ */
 async function showRemoveClubReplacementModal(club, members) {
-    // Utiliser le même modal que pour le rôle
     document.getElementById('clubRoleReplacementUserName').textContent = `${document.getElementById('editUserName').textContent}`;
 
     const clubRoleReplacementList = document.getElementById('clubRoleReplacementList');
 
+    // Build the selection UI dynamically
     clubRoleReplacementList.innerHTML = `
         <div class="p-4 rounded-lg border-2 border-gray-200 bg-white">
             <div class="flex items-center gap-3 mb-3">
@@ -1428,6 +1483,7 @@ async function showRemoveClubReplacementModal(club, members) {
                     </select>
                 </div>
 
+                {{-- Hidden license field, shown if selected user has no license --}}
                 <div id="license_field_remove_${club.club_id}" class="hidden">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Numéro de licence *</label>
                     <input type="text"
@@ -1447,7 +1503,7 @@ async function showRemoveClubReplacementModal(club, members) {
     document.getElementById('clubRoleReplacementModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 
-    // Modifier le texte du bouton de confirmation
+    // Hijack the confirm button of the modal for this specific action
     const confirmButton = document.querySelector('#clubRoleReplacementModal button[onclick="executeRoleChangeWithReplacement()"]');
     confirmButton.setAttribute('onclick', 'executeRemoveClubWithReplacement()');
     confirmButton.innerHTML = `
@@ -1460,6 +1516,10 @@ async function showRemoveClubReplacementModal(club, members) {
     `;
 }
 
+/**
+ * Updates logic when a replacement user is selected.
+ * Checks if license is required.
+ */
 function updateRemoveClubReplacement(clubId) {
     const select = document.getElementById(`replacement_club_remove_${clubId}`);
     const selectedOption = select.options[select.selectedIndex];
@@ -1470,11 +1530,11 @@ function updateRemoveClubReplacement(clubId) {
         const existingLicense = selectedOption.dataset.license;
 
         if (!existingLicense) {
-            // Afficher le champ de licence
+            // Show input if license missing
             licenseField.classList.remove('hidden');
             licenseInput.value = '';
         } else {
-            // Cacher le champ de licence
+            // Hide input if license exists
             licenseField.classList.add('hidden');
             removeClubReplacementData.replacement_user_id = select.value;
             removeClubReplacementData.replacement_license = existingLicense;
@@ -1497,13 +1557,11 @@ function updateRemoveClubReplacementLicense(clubId) {
 }
 
 function executeRemoveClubWithReplacement() {
-    // Vérifier que le remplaçant est sélectionné
     if (!removeClubReplacementData.replacement_user_id) {
         showToast('Veuillez sélectionner un remplaçant pour le club.', 'error');
         return;
     }
 
-    // Vérifier que la licence est fournie si nécessaire
     if (!removeClubReplacementData.replacement_license) {
         showToast('Veuillez saisir le numéro de licence pour le nouveau responsable.', 'error');
         return;
@@ -1520,23 +1578,24 @@ function executeRemoveClubWithReplacement() {
         <input type="hidden" name="replacement_license" value="${removeClubReplacementData.replacement_license}">
     `;
 
-    // Fermer le modal et soumettre
     closeClubRoleReplacementModal();
     document.body.appendChild(form);
     form.submit();
 }
 
-// Variables pour le modal de remplacement lors du retrait du rôle
+// Variable to store replacement mapping when roles change
 let clubRoleReplacements = {};
 
+/**
+ * Shows a modal to pick replacements for clubs when a User Role (Manager) is being removed.
+ */
 async function showClubRoleReplacementModal(ownedClubs, validatedMembersByClub) {
-    // Fermer le modal des rôles
-    closeRoleModal();
+    closeRoleModal(); // Close the previous modal
 
     document.getElementById('clubRoleReplacementUserName').textContent = roleModalUserName;
-
     const clubRoleReplacementList = document.getElementById('clubRoleReplacementList');
 
+    // Generate UI for each club needing a new owner
     clubRoleReplacementList.innerHTML = ownedClubs.map(club => {
         const members = validatedMembersByClub['club_' + club.club_id] || [];
 
@@ -1586,7 +1645,7 @@ async function showClubRoleReplacementModal(ownedClubs, validatedMembersByClub) 
     document.getElementById('clubRoleReplacementModal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
 
-    // Réinitialiser le bouton de confirmation au comportement par défaut
+    // Reset button to default Role Change behavior
     const confirmButton = document.querySelector('#clubRoleReplacementModal button[onclick*="execute"]');
     if (confirmButton) {
         confirmButton.setAttribute('onclick', 'executeRoleChangeWithReplacement()');
@@ -1599,6 +1658,7 @@ async function showClubRoleReplacementModal(ownedClubs, validatedMembersByClub) 
     }
 }
 
+// Logic handles mapping selected users to club IDs and checking license requirements
 function updateClubRoleReplacement(clubId) {
     const select = document.getElementById(`replacement_club_${clubId}`);
     const selectedOption = select.options[select.selectedIndex];
@@ -1609,7 +1669,6 @@ function updateClubRoleReplacement(clubId) {
         const existingLicense = selectedOption.dataset.license;
 
         if (!existingLicense) {
-            // Afficher le champ de licence
             licenseField.classList.remove('hidden');
             licenseInput.value = '';
             clubRoleReplacements[clubId] = {
@@ -1617,7 +1676,6 @@ function updateClubRoleReplacement(clubId) {
                 license: null
             };
         } else {
-            // Cacher le champ de licence
             licenseField.classList.add('hidden');
             clubRoleReplacements[clubId] = {
                 user_id: select.value,
@@ -1644,10 +1702,14 @@ function closeClubRoleReplacementModal() {
     clubRoleReplacements = {};
 }
 
+/**
+ * Final execution of role updates including the replacement mapping.
+ * Submits the original Role Form with added hidden inputs.
+ */
 function executeRoleChangeWithReplacement() {
     const form = document.getElementById('roleForm');
 
-    // Vérifier que tous les clubs ont un remplaçant et une licence
+    // Validation: Check all clubs have a replacement
     const selects = document.querySelectorAll('[id^="replacement_club_"]');
     let allSelected = true;
     let allLicensesProvided = true;
@@ -1663,7 +1725,6 @@ function executeRoleChangeWithReplacement() {
         return;
     }
 
-    // Vérifier que toutes les licences sont fournies
     for (const clubId in clubRoleReplacements) {
         if (!clubRoleReplacements[clubId].license) {
             allLicensesProvided = false;
@@ -1676,38 +1737,40 @@ function executeRoleChangeWithReplacement() {
         return;
     }
 
-    // Convertir les remplacements en format attendu par le backend
+    // Prepare JSON data for backend
     const replacements = Object.keys(clubRoleReplacements).map(clubId => ({
         club_id: parseInt(clubId),
         replacement_user_id: parseInt(clubRoleReplacements[clubId].user_id),
         license: clubRoleReplacements[clubId].license
     }));
 
-    // Ajouter les remplacements au formulaire
+    // Inject hidden input into existing form
     const replacementsInput = document.createElement('input');
     replacementsInput.type = 'hidden';
     replacementsInput.name = 'club_replacements';
     replacementsInput.value = JSON.stringify(replacements);
     form.appendChild(replacementsInput);
 
-    // Fermer le modal et soumettre le formulaire
     closeClubRoleReplacementModal();
     form.submit();
 }
 
+/**
+ * Initiates User Deletion.
+ * Checks via AJAX if user has responsibilities (Club/Raid/Race).
+ * If yes -> Show Replacement Modal.
+ * If no -> Show Simple Confirmation.
+ */
 async function confirmDelete(userId, userName) {
     pendingDeleteUserId = userId;
 
-    // Vérifier si l'utilisateur a des responsabilités
     try {
         const response = await fetch(`/admin/users/${userId}/check-responsibilities`);
         const data = await response.json();
 
         if (data.hasResponsibilities) {
-            // Afficher la modale de remplacement
             showReplacementModal(userId, userName, data.responsibilities, data.usersByResponsibility);
         } else {
-            // Afficher la modale de confirmation simple
             document.getElementById('confirmDeleteUserName').textContent = userName;
             document.getElementById('confirmDeleteModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
@@ -1718,13 +1781,15 @@ async function confirmDelete(userId, userName) {
     }
 }
 
-// Gestion de la modale de remplacement
 let pendingReplacements = {};
 
+/**
+ * Generates dynamic UI for replacing a user who manages Raids/Clubs/Races.
+ */
 function showReplacementModal(userId, userName, responsibilities, usersByResponsibility) {
     document.getElementById('replacementUserName').textContent = userName;
 
-    // Afficher la liste des responsabilités
+    // List the current responsibilities
     const responsibilitiesList = document.getElementById('responsibilitiesList');
     responsibilitiesList.innerHTML = responsibilities.map(resp => {
         const icons = {
@@ -1743,7 +1808,7 @@ function showReplacementModal(userId, userName, responsibilities, usersByRespons
         `;
     }).join('');
 
-    // Créer les sélecteurs de remplacement
+    // Generate dropdowns for replacements
     const replacementSelectors = document.getElementById('replacementSelectors');
     replacementSelectors.innerHTML = responsibilities.map(resp => {
         const responsibilityKey = `${resp.type}_${resp.id}`;
@@ -1804,11 +1869,9 @@ function handleReplacementChange(type, id) {
             const existingLicense = selectedOption.dataset.license;
 
             if (!existingLicense) {
-                // Afficher le champ de licence
                 licenseField.classList.remove('hidden');
                 licenseInput.value = '';
             } else {
-                // Cacher le champ de licence
                 licenseField.classList.add('hidden');
             }
         } else {
@@ -1824,7 +1887,6 @@ function closeReplacementModal() {
 }
 
 function executeDeleteWithReplacement() {
-    // Récupérer tous les sélecteurs
     const selectors = document.querySelectorAll('.replacement-selector');
     const replacements = [];
     let allSelected = true;
@@ -1843,7 +1905,7 @@ function executeDeleteWithReplacement() {
             replacement_user_id: replacementUserId
         };
 
-        // Si c'est un club, récupérer le numéro de licence
+        // If it's a club, capture license info
         if (selector.dataset.type === 'club') {
             const selectedOption = selector.options[selector.selectedIndex];
             const existingLicense = selectedOption.dataset.license;
@@ -1873,7 +1935,7 @@ function executeDeleteWithReplacement() {
         return;
     }
 
-    // Créer le formulaire avec les données de remplacement
+    // Submit deletion with serialized replacement data
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = `/admin/users/${pendingDeleteUserId}`;
@@ -1912,7 +1974,10 @@ document.addEventListener('keydown', function(event) {
     }
 });
 
-// Système de notifications toast
+/**
+ * Custom Toast Notification System
+ * creates a floating alert and removes it after 5s
+ */
 function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
@@ -1954,19 +2019,19 @@ function showToast(message, type = 'success') {
 
     container.appendChild(toast);
 
-    // Animation d'entrée
+    // Entrance Animation
     setTimeout(() => {
         toast.classList.remove('translate-x-full', 'opacity-0');
     }, 10);
 
-    // Auto-suppression après 5 secondes
+    // Auto removal
     setTimeout(() => {
         toast.classList.add('translate-x-full', 'opacity-0');
         setTimeout(() => toast.remove(), 300);
     }, 5000);
 }
 
-// Afficher les notifications au chargement de la page
+// On Page Load: Check for flash messages in DOM and trigger toasts
 document.addEventListener('DOMContentLoaded', function() {
     const successNotif = document.getElementById('success-notification');
     const errorNotif = document.getElementById('error-notification');

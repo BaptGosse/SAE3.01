@@ -8,20 +8,30 @@
         <p class="text-gray-600 mt-1">Modifiez les informations de votre raid</p>
     </div>
 
+    {{-- 
+        Edit Form
+        - 'enctype="multipart/form-data"': Required for file uploads (images).
+        - '@method('PATCH')': Spoofs the HTTP verb to PATCH, conforming to RESTful standards for updates.
+    --}}
     <form action="{{ route('raids.update', $raid) }}" method="POST" enctype="multipart/form-data" class="bg-white rounded-xl shadow-md p-8">
         @csrf
         @method('PATCH')
 
-        {{-- Informations générales --}}
+        {{-- General Information Section --}}
         <div class="mb-8">
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Informations générales</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Nom du raid --}}
+                {{-- Raid Name --}}
                 <div class="md:col-span-2">
                     <label for="raid_name" class="block text-sm font-medium text-gray-700 mb-2">
                         Nom du raid <span class="text-red-500">*</span>
                     </label>
+                    {{-- 
+                        old('raid_name', $raid->raid_name): 
+                        1. First checks if there's an 'old' input (from a failed validation).
+                        2. If not, falls back to the database value ($raid->raid_name).
+                    --}}
                     <input type="text" 
                            id="raid_name" 
                            name="raid_name" 
@@ -34,7 +44,10 @@
                     @enderror
                 </div>
 
-                {{-- Responsable du raid --}}
+                {{-- 
+                    Organizer Selection Logic 
+                    Includes a visible search input and a hidden input for the actual User ID.
+                --}}
                 <div class="md:col-span-2">
                     <label for="organizer_search" class="block text-sm font-medium text-gray-700 mb-2">
                         Responsable du raid <span class="text-red-500">*</span>
@@ -43,8 +56,13 @@
                            id="organizer_search" 
                            placeholder="Rechercher un utilisateur..."
                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                    
+                    {{-- Hidden Input: This is what actually gets sent to the controller --}}
                     <input type="hidden" id="organizer_id" name="organizer_id" value="{{ old('organizer_id', $raid->user_id) }}">
+                    
                     <div id="organizer_results" class="mt-2 border border-gray-200 rounded-lg hidden max-h-48 overflow-y-auto"></div>
+                    
+                    {{-- Display currently selected organizer (if exists) --}}
                     <div id="selected_organizer" class="mt-2">
                         @if($raid->organizer)
                             <div class="flex items-center justify-between bg-green-100 p-3 rounded-lg">
@@ -60,7 +78,7 @@
                         @endif
                     </div>
                     
-                    {{-- Invitation par email si non trouvé --}}
+                    {{-- Fallback: Manual entry fields if the user is not found in the DB --}}
                     <div id="email_invitation" class="mt-4 hidden">
                         <p class="text-sm text-gray-600 mb-3">Personne non trouvée ? Invitez-la par email :</p>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -86,7 +104,7 @@
                     @enderror
                 </div>
 
-                {{-- Lieu du raid --}}
+                {{-- Location --}}
                 <div class="md:col-span-2">
                     <label for="raid_address" class="block text-sm font-medium text-gray-700 mb-2">
                         Lieu du raid
@@ -104,12 +122,18 @@
             </div>
         </div>
 
-        {{-- Dates --}}
+        {{-- Dates Configuration --}}
         <div class="mb-8">
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Dates</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Début inscriptions --}}
+                {{-- 
+                    Date Inputs:
+                    Carbon instances must be formatted to 'Y-m-d\TH:i' to work correctly 
+                    with HTML5 <input type="datetime-local">.
+                --}}
+                
+                {{-- Registration Start --}}
                 <div>
                     <label for="raid_start_insc" class="block text-sm font-medium text-gray-700 mb-2">
                         Début des inscriptions <span class="text-red-500">*</span>
@@ -125,7 +149,7 @@
                     @enderror
                 </div>
 
-                {{-- Fin inscriptions --}}
+                {{-- Registration End --}}
                 <div>
                     <label for="raid_end_insc" class="block text-sm font-medium text-gray-700 mb-2">
                         Fin des inscriptions <span class="text-red-500">*</span>
@@ -141,7 +165,7 @@
                     @enderror
                 </div>
 
-                {{-- Début du raid --}}
+                {{-- Event Start --}}
                 <div>
                     <label for="raid_start" class="block text-sm font-medium text-gray-700 mb-2">
                         Début du raid <span class="text-red-500">*</span>
@@ -157,7 +181,7 @@
                     @enderror
                 </div>
 
-                {{-- Fin du raid --}}
+                {{-- Event End --}}
                 <div>
                     <label for="raid_end" class="block text-sm font-medium text-gray-700 mb-2">
                         Fin du raid <span class="text-red-500">*</span>
@@ -175,12 +199,15 @@
             </div>
         </div>
 
-        {{-- Contact et informations complémentaires --}}
+        {{-- Contact Info Section --}}
         <div class="mb-8">
             <h2 class="text-xl font-bold text-gray-900 mb-4 pb-2 border-b">Contact et informations</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Contact (readonly - provenant du club) --}}
+                {{-- 
+                    Read-only fields: These values come from the Club model relationship.
+                    They are displayed for context but cannot be edited here (must edit the Club).
+                --}}
                 <div class="md:col-span-2">
                     <label for="club_contact_info" class="block text-sm font-medium text-gray-700 mb-2">
                         Contact (informations du club)
@@ -195,7 +222,6 @@
                     </p>
                 </div>
 
-                {{-- Site web (readonly - provenant du club) --}}
                 <div class="md:col-span-2">
                     <label for="club_website" class="block text-sm font-medium text-gray-700 mb-2">
                         Site web (informations du club)
@@ -210,12 +236,13 @@
                     </p>
                 </div>
 
-                {{-- Illustration --}}
+                {{-- Image Upload --}}
                 <div class="md:col-span-2">
                     <label for="raid_image" class="block text-sm font-medium text-gray-700 mb-2">
                         Illustration du raid
                     </label>
                     
+                    {{-- If image exists, show preview and option to delete --}}
                     @if($raid->raid_image)
                         <div class="mb-4 flex items-center gap-4">
                             <img src="{{ asset('images/raids/' . $raid->raid_image) }}" 
@@ -249,7 +276,7 @@
             </div>
         </div>
 
-        {{-- Boutons d'action --}}
+        {{-- Actions --}}
         <div class="flex justify-between items-center pt-6 border-t">
             <a href="{{ route('raids.index') }}" 
                class="text-gray-600 hover:text-gray-900 transition">
@@ -266,6 +293,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // DOM Elements
     const searchInput = document.getElementById('organizer_search');
     const resultsDiv = document.getElementById('organizer_results');
     const selectedDiv = document.getElementById('selected_organizer');
@@ -273,8 +301,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const emailInvitationDiv = document.getElementById('email_invitation');
     let searchTimeout;
 
+    // Event Listener: Input on search field
     searchInput.addEventListener('input', function() {
-        clearTimeout(searchTimeout);
+        clearTimeout(searchTimeout); // Debouncing: clear previous timer
         const query = this.value.trim();
 
         if (query.length < 2) {
@@ -283,15 +312,20 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        // Wait 300ms after last keystroke before fetching
         searchTimeout = setTimeout(() => {
             fetch(`/api/raids/search-organizers?q=${encodeURIComponent(query)}`)
                 .then(response => response.json())
                 .then(data => {
+                    // Logic: If no user found, show manual invite fields.
+                    // If users found, show list.
                     if (data.length === 0) {
                         resultsDiv.classList.add('hidden');
                         emailInvitationDiv.classList.remove('hidden');
                     } else {
                         emailInvitationDiv.classList.add('hidden');
+                        
+                        // Generate HTML for results
                         resultsDiv.innerHTML = data.map(user => `
                             <div class="p-3 hover:bg-gray-100 cursor-pointer border-b" 
                                  data-user-id="${user.id}" 
@@ -303,7 +337,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         `).join('');
                         resultsDiv.classList.remove('hidden');
                         
-                        // Ajouter les événements de clic
+                        // Add click listeners to new result items
                         resultsDiv.querySelectorAll('[data-user-id]').forEach(div => {
                             div.addEventListener('click', function() {
                                 const id = this.getAttribute('data-user-id');
@@ -318,8 +352,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 300);
     });
 
+    // Function to handle selection of a user from the dropdown
     function selectOrganizer(id, name, email) {
-        organizerIdInput.value = id;
+        organizerIdInput.value = id; // Update hidden input
+        // Render selected user badge
         selectedDiv.innerHTML = `
             <div class="flex items-center justify-between bg-green-100 p-3 rounded-lg">
                 <div>
@@ -336,6 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
         emailInvitationDiv.classList.add('hidden');
     }
 
+    // Expose clear function to global scope so the 'X' button works
     window.clearSelection = function() {
         organizerIdInput.value = '';
         selectedDiv.innerHTML = '';

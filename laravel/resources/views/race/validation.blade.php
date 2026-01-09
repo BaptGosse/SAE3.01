@@ -4,6 +4,7 @@
 <div class="bg-gradient-to-br from-[#FDF8F6] via-white to-[#FDF8F6] min-h-screen py-8 px-4">
     <div class="max-w-7xl mx-auto">
         
+        {{-- Navigation --}}
         <div class="mb-8">
             <a href="{{ route('my-races.index') }}" class="inline-flex items-center text-[#5D4037] hover:text-[#5D4037] transition">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -13,12 +14,14 @@
             </a>
         </div>
 
+        {{-- Page Title: Displays Race and Raid context --}}
         <div class="text-center mb-10">
             <h1 class="text-5xl font-bold text-[#5D4037] mb-3">Vérification de la course</h1>
             <p class="text-xl text-gray-600">{{ $race->race_name }}</p>
             <p class="text-gray-500 mt-2">{{ $race->raid->raid_name }} - {{ Carbon\Carbon::parse($race->race_start)->format('d/m/Y à H:i') }}</p>
         </div>
 
+        {{-- Flash Messages --}}
         @if(session('success'))
             <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6 rounded-lg">
                 <p class="text-green-800 font-semibold">{{ session('success') }}</p>
@@ -31,7 +34,12 @@
             </div>
         @endif
 
+        {{-- 
+            KPI Dashboard (Key Performance Indicators)
+            Displays summary statistics passed from the controller via $validationResults
+        --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            {{-- Team Count --}}
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <div class="text-center">
                     <div class="text-4xl font-bold text-[#5D4037] mb-2">{{ $validationResults['teams_count'] }}</div>
@@ -39,6 +47,7 @@
                 </div>
             </div>
             
+            {{-- Participant Count --}}
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <div class="text-center">
                     <div class="text-4xl font-bold text-[#5D4037] mb-2">{{ $validationResults['total_participants'] }}</div>
@@ -49,6 +58,7 @@
                 </div>
             </div>
             
+            {{-- Global Validation Status --}}
             <div class="bg-white rounded-xl shadow-lg p-6">
                 <div class="text-center">
                     @if($validationResults['is_valid'])
@@ -62,6 +72,7 @@
             </div>
         </div>
 
+        {{-- Blocking Errors List --}}
         @if(count($validationResults['errors']) > 0)
             <div class="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-8">
                 <h2 class="text-2xl font-bold text-red-800 mb-4 flex items-center gap-2">
@@ -81,6 +92,7 @@
             </div>
         @endif
 
+        {{-- Warnings List (Non-blocking issues) --}}
         @if(count($validationResults['warnings']) > 0)
             <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-6 mb-8">
                 <h2 class="text-2xl font-bold text-yellow-800 mb-4 flex items-center gap-2">
@@ -100,15 +112,20 @@
             </div>
         @endif
 
+        {{-- Detailed Team List --}}
         <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
             <h2 class="text-3xl font-bold text-[#5D4037] mb-6">Détails des équipes et liaisons majeur-mineur</h2>
 
             <div class="space-y-6">
                 @forelse($race->teams as $team)
                     @php
+                        // Pre-calculate age logic for all participants in this team
                         $raceDate = $race->race_start;
+                        
+                        // Map over participants to attach calculated properties (age, major status)
                         $participantsWithAge = $team->participants->map(function ($participant) use ($raceDate) {
                             $birthDate = \Carbon\Carbon::parse($participant->user_birth_date);
+                            // Important: Age is calculated relative to the RACE START DATE, not today
                             $age = $birthDate->diffInYears($raceDate);
                             return [
                                 'participant' => $participant,
@@ -117,16 +134,20 @@
                             ];
                         });
 
+                        // Fetch existing relationships from the pivot table (vik_participates_in)
+                        // This identifies who is responsible for whom within this specific team context
                         $currentResponsibles = DB::table('vik_participates_in')
                             ->where('team_id', $team->team_id)
                             ->get()
                             ->pluck('responsible_user_id', 'user_id')
                             ->toArray();
 
+                        // Check if team contains any minors
                         $hasMinors = $participantsWithAge->filter(fn($data) => !$data['is_major'])->isNotEmpty();
                     @endphp
 
                     <div class="border-2 border-gray-200 rounded-lg overflow-hidden">
+                        {{-- Team Header --}}
                         <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
                             <div class="flex justify-between items-center">
                                 <div>
@@ -134,6 +155,7 @@
                                     <p class="text-sm text-gray-600">Capitaine: {{ $team->captain->user_firstname }} {{ $team->captain->user_name }}</p>
                                 </div>
                                 <div class="text-right">
+                                    {{-- Bib Number Display Logic --}}
                                     @if($team->team_bib_number && !is_numeric($team->team_bib_number))
                                         <span class="inline-block bg-[#44843C] text-white px-3 py-1 rounded-full font-mono font-bold text-sm">
                                             {{ $team->team_bib_number }}
@@ -147,6 +169,7 @@
                             </div>
                         </div>
 
+                        {{-- Participants Table --}}
                         <div class="p-6">
                             <table class="w-full">
                                 <thead class="border-b border-gray-200">
@@ -164,9 +187,13 @@
                                             $participant = $data['participant'];
                                             $age = $data['age'];
                                             $isMajor = $data['is_major'];
+                                            
+                                            // Find linked responsible adult if exists
                                             $responsibleId = $currentResponsibles[$participant->user_id] ?? null;
                                             $responsible = $responsibleId ? \App\Models\User::find($responsibleId) : null;
 
+                                            // Determine if this specific participant requires a responsible adult
+                                            // based on Race Rules (min_age, limit_age, major_age)
                                             $needsResponsible = false;
                                             if ($race->race_min_age < 18) {
                                                 if ($race->race_limit_age && $age < $race->race_limit_age) {
@@ -191,6 +218,7 @@
                                                 @endif
                                             </td>
                                             <td class="py-3">
+                                                {{-- Display Linked Responsible or Warning if missing --}}
                                                 @if($needsResponsible)
                                                     @if($responsible)
                                                         <span class="text-[#44843C] font-semibold">✓ {{ $responsible->user_firstname }} {{ $responsible->user_name }}</span>
@@ -223,6 +251,10 @@
                 @endforelse
             </div>
 
+            {{-- 
+                Action Button: Generate Bibs
+                Only shown if the race is strictly valid (no blocking errors) AND has teams.
+            --}}
             @if($validationResults['is_valid'] && $race->teams->count() > 0)
                 <div class="mt-8 flex justify-center">
                     <form method="POST" action="{{ route('race.generate-bibs', $race->race_id) }}" onsubmit="return confirm('Confirmer la génération des dossards pour toutes les équipes ?')">
