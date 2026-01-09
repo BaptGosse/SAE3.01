@@ -39,28 +39,49 @@ class AdminController extends Controller
             'club_address' => 'required|max:255',
             'club_postal_code' => 'required|string|max:20',
             'responsible_id' => 'required|exists:vik_user,user_id',
+            'license_number' => 'required|integer',
         ], [
             'required' => 'Ce champ est obligatoire.',
             'exists' => 'Le responsable sélectionné est invalide.',
         ]);
 
-        // Générer un ID de club unique
-        $clubCount = Club::count() + 1;
-        $clubId = 'CLB'.str_pad((string) $clubCount, 3, '0', STR_PAD_LEFT);
+        \DB::beginTransaction();
 
-        Club::create([
-            'club_id' => $clubId,
-            'user_id' => $request->responsible_id,
-            'club_name' => $request->club_name,
-            'club_address' => $request->club_address,
-            'club_postal_code' => $request->club_postal_code,
-        ]);
+        try {
+            // Générer un ID de club unique (integer)
+            $clubId = Club::max('club_id') ? Club::max('club_id') + 1 : 1;
 
-        $user = User::find($request->responsible_id);
-        $user->roles()->attach(2);
+            $club = Club::create([
+                'club_id' => $clubId,
+                'user_id' => $request->responsible_id,
+                'club_name' => $request->club_name,
+                'club_address' => $request->club_address,
+                'club_postal_code' => $request->club_postal_code,
+            ]);
 
-        return redirect()->route('admin.dashboard', ['section' => 'clubs'])
-            ->with('status', 'Le club a été ajouté avec succès !');
+            // Ajouter le responsable comme membre licencié avec validated_status = 1
+            $club->members()->attach($request->responsible_id, [
+                'memb_license_number' => $request->license_number,
+                'validated_status' => 1,
+            ]);
+
+            // Ajouter le rôle de responsable de club (role_id = 2) si pas déjà présent
+            $user = User::find($request->responsible_id);
+            if ($user && ! $user->hasRole(2)) {
+                $user->roles()->attach(2);
+            }
+
+            \DB::commit();
+
+            return redirect()->route('admin.dashboard', ['section' => 'clubs'])
+                ->with('status', 'Le club a été ajouté avec succès ! Le responsable a été automatiquement ajouté comme membre licencié.');
+        } catch (\Exception $e) {
+            \DB::rollBack();
+
+            return redirect()->back()
+                ->with('error', 'Erreur lors de la création du club : '.$e->getMessage())
+                ->withInput();
+        }
     }
 
     public function searchUsers(Request $request): JsonResponse
@@ -84,7 +105,8 @@ class AdminController extends Controller
         return response()->json($users);
     }
 
-    public function destroyClub($id) {
+    public function destroyClub($id)
+    {
         $club = Club::findOrFail($id);
         $ownerId = $club->user_id;
 

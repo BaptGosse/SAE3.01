@@ -15,7 +15,12 @@ class Club extends Model
 
     protected $primaryKey = 'club_id';
 
+    public $incrementing = true;
+
+    protected $keyType = 'int';
+
     protected $fillable = [
+        'club_id',
         'user_id',
         'club_name',
         'club_address',
@@ -32,7 +37,7 @@ class Club extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'vik_member', 'club_id', 'user_id')
-            ->withPivot('memb_license_number')
+            ->withPivot('memb_license_number', 'validated_status')
             ->withTimestamps();
     }
 }
