@@ -38,7 +38,7 @@ class RaceResultsController extends Controller
     public function update(Request $request, string $teamId): RedirectResponse
     {
         $team = Team::with('race')->findOrFail($teamId);
-        
+
         $this->authorizeRaceOrganizer($team->race);
 
         $validated = $request->validate([
@@ -71,16 +71,16 @@ class RaceResultsController extends Controller
         try {
             $file = $request->file('csv_file');
             $path = $file->getRealPath();
-            
+
             Log::info("Starting CSV import for race {$raceId}");
-            
+
             $content = file_get_contents($path);
             $content = preg_replace('/^\xEF\xBB\xBF/', '', $content);
-            
+
             $lines = explode("\n", $content);
             $lines = array_map('trim', $lines);
             $lines = array_filter($lines);
-            
+
             $csvData = array_map(function($line) {
                 return str_getcsv($line, ';');
             }, $lines);
@@ -93,11 +93,11 @@ class RaceResultsController extends Controller
             }
 
             $headers = array_map('trim', array_map('strtolower', $csvData[0]));
-            
+
             Log::info('CSV Headers detected:', $headers);
-            
+
             $columnMapping = $this->detectColumnMapping($headers);
-            
+
             if (!$columnMapping) {
                 return redirect()->back()
                     ->with('error', 'Format CSV non reconnu. Colonnes attendues : dossard/clt, temps, points');
@@ -111,7 +111,7 @@ class RaceResultsController extends Controller
 
             for ($i = 1; $i < count($csvData); $i++) {
                 $row = $csvData[$i];
-                
+
                 if (empty(array_filter($row))) {
                     continue;
                 }
@@ -168,11 +168,11 @@ class RaceResultsController extends Controller
             Log::info("CSV import completed: {$updatedCount} teams updated");
 
             $message = "Import terminé : {$updatedCount} équipe(s) mise(s) à jour.";
-            
+
             if (!empty($notFoundBibs)) {
                 $message .= " Dossards non trouvés : " . implode(', ', $notFoundBibs) . ".";
             }
-            
+
             if (!empty($errors)) {
                 $message .= " Erreurs : " . implode(' | ', array_slice($errors, 0, 3));
                 if (count($errors) > 3) {
@@ -205,11 +205,11 @@ class RaceResultsController extends Controller
 
         return response()->stream(function () use ($race) {
             $handle = fopen('php://output', 'w');
-            
+
             fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
-            
+
             fputcsv($handle, ['dossard', 'equipe', 'temps', 'points'], ';');
-            
+
             foreach ($race->teams as $team) {
                 if ($team->team_bib_number) {
                     fputcsv($handle, [
@@ -220,7 +220,7 @@ class RaceResultsController extends Controller
                     ], ';');
                 }
             }
-            
+
             fclose($handle);
         }, 200, $headers);
     }
@@ -228,23 +228,23 @@ class RaceResultsController extends Controller
     private function detectColumnMapping(array $headers): ?array
     {
         $mapping = [];
-        
+
         foreach ($headers as $index => $header) {
             $normalizedHeader = strtolower(trim($header));
-            
+
             if (in_array($normalizedHeader, ['dossard', 'clt', 'classement', 'bib'])) {
                 $mapping['bib'] = $index;
             }
-            
+
             if (in_array($normalizedHeader, ['temps', 'time', 'durée', 'duree'])) {
                 $mapping['time'] = $index;
             }
-            
+
             if (in_array($normalizedHeader, ['points', 'pts', 'point'])) {
                 $mapping['points'] = $index;
             }
         }
-        
+
         if (!isset($mapping['bib']) || !isset($mapping['time']) || !isset($mapping['points'])) {
             Log::warning('Missing required columns in CSV mapping', [
                 'found' => $mapping,
@@ -252,14 +252,14 @@ class RaceResultsController extends Controller
             ]);
             return null;
         }
-        
+
         return $mapping;
     }
 
     private function parseTime(string $timeStr): ?int
     {
         $timeStr = trim($timeStr);
-        
+
         if (empty($timeStr)) {
             return null;
         }

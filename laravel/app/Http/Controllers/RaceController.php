@@ -18,7 +18,7 @@ class RaceController extends Controller
     /**
      * Affiche le formulaire de création
      */
-    public function create(Request $request) 
+    public function create(Request $request)
     {
         $raidId = $request->query('raid_id');
 
@@ -35,14 +35,14 @@ class RaceController extends Controller
         }
 
         $membres = User::orderBy('user_name')->get();
-        
+
         return view('race.create', compact('raid', 'membres'));
     }
 
     /**
      * Enregistre la nouvelle course dans la BDD
      */
-    public function store(Request $request) 
+    public function store(Request $request)
 
     {
         // 1. Validation des données

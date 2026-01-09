@@ -109,6 +109,7 @@
                             <input type="number" name="race_min_age" value="0" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
+<<<<<<< HEAD
                             <label class="block text-sm font-medium mb-1">Âge d'autonomie *</label>
                             <input type="number" name="race_limit_age" value="99" class="w-full border p-2 rounded" required>
                         </div>
@@ -117,6 +118,15 @@
                             <input type="number" name="race_major_age" value="18" class="w-full border p-2 rounded" required>
                         </div>
                         
+=======
+                            <label class="block text-sm font-medium mb-1">Âge Majorité (Tarif adulte) *</label>
+                            <input type="number" name="race_major_age" value="18" class="w-full border p-2 rounded" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Âge Limite *</label>
+                            <input type="number" name="race_limit_age" value="99" class="w-full border p-2 rounded" required>
+                        </div>
+>>>>>>> origin/stable
                     </div>
                 </div>
 
@@ -135,7 +145,11 @@
                             <input type="number" step="0.01" name="race_price_adult" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
+<<<<<<< HEAD
                             <label class="block font-semibold text-sm mb-1">Prix Licenciés (€) *</label>
+=======
+                            <label class="block font-semibold text-sm mb-1">Réduction Licenciés (€) *</label>
+>>>>>>> origin/stable
                             <input type="number" step="0.01" name="race_licprice" class="w-full border p-2 rounded" required>
                         </div>
                         <div>

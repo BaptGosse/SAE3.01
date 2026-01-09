@@ -112,6 +112,7 @@
                             <input type="number" name="race_min_age" value="{{ old('race_min_age', $race->race_min_age) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
+<<<<<<< HEAD
                             <label class="block text-sm font-medium mb-1">Âge d'autonomie *</label>
                             <input type="number" name="race_limit_age" value="{{ old('race_limit_age', $race->race_limit_age) }}" class="w-full border p-2 rounded" required>
                         </div>
@@ -120,6 +121,15 @@
                             <input type="number" name="race_major_age" value="{{ old('race_major_age', $race->race_major_age) }}" class="w-full border p-2 rounded" required>
                         </div>
                         
+=======
+                            <label class="block text-sm font-medium mb-1">Âge Majorité (Tarif adulte) *</label>
+                            <input type="number" name="race_major_age" value="{{ old('race_major_age', $race->race_major_age) }}" class="w-full border p-2 rounded" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Âge Limite *</label>
+                            <input type="number" name="race_limit_age" value="{{ old('race_limit_age', $race->race_limit_age) }}" class="w-full border p-2 rounded" required>
+                        </div>
+>>>>>>> origin/stable
                     </div>
                 </div>
 
@@ -138,7 +148,11 @@
                             <input type="number" step="0.01" name="race_price_adult" value="{{ old('race_price_adult', $race->race_price_adult) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>
+<<<<<<< HEAD
                             <label class="block font-semibold text-sm mb-1">Prix Licenciés (€) *</label>
+=======
+                            <label class="block font-semibold text-sm mb-1">Réduction Licenciés (€) *</label>
+>>>>>>> origin/stable
                             <input type="number" step="0.01" name="race_licprice" value="{{ old('race_licprice', $race->race_licprice) }}" class="w-full border p-2 rounded" required>
                         </div>
                         <div>

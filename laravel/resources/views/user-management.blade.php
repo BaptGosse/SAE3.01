@@ -803,10 +803,10 @@
 
     {{-- Modal de remplacement de responsable --}}
 <div id="replacementModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="closeReplacementModal()">
-    
+
     {{-- AJOUT ICI : max-h-[90vh] pour limiter la hauteur et flex flex-col pour la structure --}}
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl transform transition-all max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
-        
+
         {{-- Header (Reste fixe en haut) --}}
         <div class="p-6 border-b border-gray-100 flex-shrink-0">
             <div class="flex items-center gap-4">
