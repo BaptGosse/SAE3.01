@@ -27,7 +27,7 @@ class TeamFactory extends Factory
             'team_name' => $this->faker->words(2, true),
             'team_image' => null,
             'team_bib_number' => $this->faker->unique()->numberBetween(1, 9999),
-            'team_is_paid' => 0.00,
+            'team_has_paid' => 0,
             'team_total_time' => null,
             'team_total_point' => null,
         ];

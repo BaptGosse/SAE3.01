@@ -13,7 +13,6 @@ Route::prefix('v1')->group(function () {
     // Authentication routes
     Route::post('/register', [RegisteredUserController::class, 'storeApi'])->name('api.register');
     Route::post('/login', [AuthenticatedSessionController::class, 'storeApi'])->name('api.login');
-    Route::post('/logout', [AuthenticatedSessionController::class, 'destroyApi'])->name('api.logout');
 
     // Raids routes (public read)
     Route::get('/raids', [RaidController::class, 'indexApi'])->name('api.raids.index');
@@ -30,12 +29,16 @@ Route::prefix('v1')->group(function () {
     // Clubs routes (public read)
     Route::get('/clubs', [ClubController::class, 'indexApi'])->name('api.clubs.index');
     Route::get('/clubs/{id}', [ClubController::class, 'showApi'])->name('api.clubs.show');
+    Route::get('/clubs/{id}/members', [ClubController::class, 'membersApi'])->name('api.clubs.members');
 
     // Search endpoint (public for autocomplete)
     Route::get('/users/search', [TeamController::class, 'searchUsers'])->name('api.users.search');
 
     // Protected routes (require authentication)
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware('auth:web')->group(function () {
+        // Logout (requires authentication)
+        Route::post('/logout', [AuthenticatedSessionController::class, 'destroyApi'])->name('api.logout');
+
         // Raids management
         Route::post('/raids', [RaidController::class, 'storeApi'])->name('api.raids.store');
         Route::put('/raids/{raid}', [RaidController::class, 'updateApi'])->name('api.raids.update');
@@ -54,7 +57,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/clubs', [ClubController::class, 'storeApi'])->name('api.clubs.store');
         Route::put('/clubs/{id}', [ClubController::class, 'updateApi'])->name('api.clubs.update');
         Route::delete('/clubs/{id}', [ClubController::class, 'destroyApi'])->name('api.clubs.destroy');
-        Route::get('/clubs/{id}/members', [ClubController::class, 'membersApi'])->name('api.clubs.members');
         Route::post('/clubs/{id}/members', [ClubController::class, 'addMemberApi'])->name('api.clubs.addMember');
         Route::delete('/clubs/{id}/members/{userId}', [ClubController::class, 'removeMemberApi'])->name('api.clubs.removeMember');
 

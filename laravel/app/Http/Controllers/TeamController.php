@@ -147,7 +147,7 @@ class TeamController extends Controller
                 'team_name' => $request->team_name,
                 'team_image' => null,
                 'team_bib_number' => $teamId, // On pourrait générer un dossard unique
-                'team_has_paid' => 0,
+                'team_is_paid' => 0,
                 'team_total_time' => null,
                 'team_total_point' => null,
             ]);
@@ -996,7 +996,7 @@ class TeamController extends Controller
                 'team_name' => $request->team_name,
                 'team_image' => null,
                 'team_bib_number' => $teamId,
-                'team_has_paid' => 0,
+                'team_is_paid' => 0,
                 'team_total_time' => null,
                 'team_total_point' => null,
             ]);

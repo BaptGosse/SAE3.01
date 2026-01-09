@@ -29,8 +29,6 @@ class RaidFactory extends Factory
             'raid_end_insc' => now()->addDays(60),
             'raid_start' => now()->addDays(30),
             'raid_end' => now()->addDays(32),
-            'raid_contact_info' => $this->faker->email,
-            'raid_website' => $this->faker->url,
             'raid_address' => $this->faker->address,
             'raid_image' => null,
         ];
